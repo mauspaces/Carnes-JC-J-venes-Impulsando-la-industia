@@ -36,7 +36,19 @@ El gateway debe asignar `camera` a partir de la instalación física: por ejempl
 
 ### Evento de temperatura
 
-El mismo WebSocket puede enviar telemetría de sensores ambientales:
+El mismo WebSocket puede enviar telemetría térmica:
+
+```json
+{
+  "type": "sensor.temperature",
+  "camera": "C1",
+  "sensor": "TEMP-01",
+  "celsius": -18.3,
+  "seenAt": "2026-11-30T18:00:00.000Z"
+}
+```
+
+`camera` debe ser una zona válida y `celsius` debe ser un valor numérico entre -60 y 60. UbicaJC conserva la última lectura por cámara y muestra el sensor y la hora. Las lecturas de temperatura no generan alarmas ni alteran los valores térmicos simulados del mapa: los límites de operación deben definirse con Carnes JC antes de activar alarmas.
 
 ### Evento de humedad y puerta
 
@@ -54,20 +66,6 @@ Cada cámara también puede reportar humedad relativa y el estado de su puerta:
 ```
 
 `camera` debe ser una de las seis cámaras, `humidityPct` un número entre 0 y 100 y `door` debe ser `open` o `closed`. UbicaJC conserva la última lectura por cámara y muestra ambos valores. El estado abierto es informativo: no se genera una alarma por duración hasta acordar y validar el tiempo máximo permitido con la operación.
-
-
-
-```json
-{
-  "type": "sensor.temperature",
-  "camera": "C1",
-  "sensor": "TEMP-01",
-  "celsius": -18.3,
-  "seenAt": "2026-11-30T18:00:00.000Z"
-}
-```
-
-`camera` debe ser una zona válida y `celsius` debe ser un valor numérico entre -60 y 60. UbicaJC conserva la última lectura por cámara y muestra el sensor y la hora. Las lecturas de temperatura no generan alarmas ni alteran los valores térmicos simulados del mapa: los límites de operación deben definirse con Carnes JC antes de activar alarmas.
 
 ## 3. Comportamiento del navegador
 
