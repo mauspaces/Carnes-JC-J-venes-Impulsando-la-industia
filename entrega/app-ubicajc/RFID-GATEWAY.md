@@ -25,7 +25,7 @@ El gateway debe enviar un mensaje JSON por cada observación de etiqueta:
 
 | Campo | Requerido | Descripción |
 |---|---|---|
-| `type` | Sí | Debe ser `rfid.read`. |
+| `type` | Sí | `rfid.read` para etiquetas o `sensor.temperature` para telemetría térmica. |
 | `epc` | Sí | EPC en hexadecimal, de 8 a 64 caracteres. |
 | `camera` | Sí | Una de estas zonas: `C1`, `C2`, `C3A`, `C3B`, `C4`, `C5`. |
 | `antenna` | No | Identificador de antena. |
@@ -34,16 +34,34 @@ El gateway debe enviar un mensaje JSON por cada observación de etiqueta:
 
 El gateway debe asignar `camera` a partir de la instalación física: por ejemplo, todas las antenas que cubren la cámara C3A deben reportar `C3A`. No debe inferir el rack a partir del RSSI sin un modelo espacial calibrado.
 
+### Evento de temperatura
+
+El mismo WebSocket puede enviar telemetría de sensores ambientales:
+
+```json
+{
+  "type": "sensor.temperature",
+  "camera": "C1",
+  "sensor": "TEMP-01",
+  "celsius": -18.3,
+  "seenAt": "2026-11-30T18:00:00.000Z"
+}
+```
+
+`camera` debe ser una zona válida y `celsius` debe ser un valor numérico entre -60 y 60. UbicaJC conserva la última lectura por cámara y muestra el sensor y la hora. Las lecturas de temperatura no generan alarmas ni alteran los valores térmicos simulados del mapa: los límites de operación deben definirse con Carnes JC antes de activar alarmas.
+
 ## 3. Comportamiento del navegador
 
 - Reconoce eventos `rfid.read` y valida EPC y cámara.
+- Reconoce eventos `sensor.temperature` y conserva la última lectura recibida por cada cámara.
 - Agrupa lecturas repetidas de la misma combinación EPC–cámara–antena durante aproximadamente 1.8 segundos.
 - Permite asociar un EPC con una etiqueta master que exista en el inventario local.
 - Compara la cámara detectada con la cámara de la ubicación de inventario.
 - Si detecta discrepancia, permite iniciar el flujo normal de reubicación. El operador debe confirmar la ubicación exacta.
 - La lectura RFID por sí sola no cambia posiciones, estados ni movimientos del inventario.
+- La telemetría térmica no genera alarmas hasta que se definan y validen límites de operación.
 
-Las asociaciones EPC–master y las últimas lecturas se guardan en `localStorage` del navegador. No son una base de datos compartida y se pueden perder al limpiar los datos del sitio.
+Las asociaciones EPC–master, las últimas lecturas RFID y la última temperatura por cámara se guardan en `localStorage` del navegador. Los vínculos EPC–master se pueden exportar e importar con un archivo JSON. No son una base de datos compartida y se pueden perder al limpiar los datos del sitio.
 
 ## 4. Red y despliegue
 
