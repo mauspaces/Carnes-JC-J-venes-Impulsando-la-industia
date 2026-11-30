@@ -1,0 +1,291 @@
+{
+  "nota": "SIMULADO con datos sintéticos; supuestos en 'supuestos'. No son mediciones de Carnes JC.",
+  "supuestos": {
+    "dias_entrenamiento": 30,
+    "dias_prueba": 60,
+    "tarimas_dia": 26,
+    "fraccion_congelado": 0.6,
+    "ocupacion_inicial": {
+      "C": 0.7,
+      "F": 0.6
+    },
+    "kg_tarima": 800,
+    "precio_kg": 120,
+    "conteos_dia": 10,
+    "p_captura_manual": 0.05,
+    "p_captura_manual_riesgo": 0.2,
+    "p_error_si_manual": 0.35,
+    "p_salida_sin_registro": 0.03,
+    "reubic_sin_registro_dia": 0.8,
+    "reubic_registradas_dia": 3,
+    "p_reporta_no_encontrado": 0.35,
+    "lectura_portal": 0.85,
+    "arboles": 60,
+    "muestra_arbol": 256,
+    "horizonte_alerta_dias": 10,
+    "anticipacion_minima_dias": 7
+  },
+  "semillas": 5,
+  "variables": [
+    "dias_quieta_rel",
+    "fefo_saltada",
+    "captura_manual",
+    "nocturno",
+    "espera_h",
+    "reportes_rack_7d",
+    "reportes_posicion_14d"
+  ],
+  "resultados": {
+    "azar": {
+      "fantasmas_promedio": {
+        "media": 43.31,
+        "min": 32.45,
+        "max": 54.983333333333334
+      },
+      "fantasmas_encontrados": {
+        "media": 52.8,
+        "min": 37,
+        "max": 62
+      },
+      "precision_conteo": {
+        "media": 0.088,
+        "min": 0.06166666666666667,
+        "max": 0.10333333333333333
+      },
+      "fraccion_fantasmas_encontrados_dia": {
+        "media": 0.021254483883862182,
+        "min": 0.012251552183369211,
+        "max": 0.02767543569466636
+      },
+      "busquedas_fallidas": {
+        "media": 2070.2,
+        "min": 1407,
+        "max": 3054
+      },
+      "merma_kg": {
+        "media": 30400,
+        "min": 16000,
+        "max": 45600
+      },
+      "alertas_caducidad": {
+        "media": 197,
+        "min": 87,
+        "max": 287
+      },
+      "alertas_que_terminaron_en_merma": {
+        "media": 38,
+        "min": 20,
+        "max": 57
+      },
+      "merma_anticipada_kg": {
+        "media": 21280,
+        "min": 7200,
+        "max": 35200
+      }
+    },
+    "modelo": {
+      "fantasmas_promedio": {
+        "media": 28.546666666666667,
+        "min": 21.566666666666666,
+        "max": 32.78333333333333
+      },
+      "fantasmas_encontrados": {
+        "media": 86.6,
+        "min": 79,
+        "max": 102
+      },
+      "precision_conteo": {
+        "media": 0.14433333333333334,
+        "min": 0.13166666666666665,
+        "max": 0.17
+      },
+      "fraccion_fantasmas_encontrados_dia": {
+        "media": 0.051113121568728534,
+        "min": 0.043855953019184206,
+        "max": 0.059844649402934505
+      },
+      "busquedas_fallidas": {
+        "media": 669.8,
+        "min": 349,
+        "max": 958
+      },
+      "merma_kg": {
+        "media": 15840,
+        "min": 3200,
+        "max": 23200
+      },
+      "alertas_caducidad": {
+        "media": 130.2,
+        "min": 14,
+        "max": 180
+      },
+      "alertas_que_terminaron_en_merma": {
+        "media": 19.8,
+        "min": 4,
+        "max": 29
+      },
+      "merma_anticipada_kg": {
+        "media": 11200,
+        "min": 1600,
+        "max": 20800
+      }
+    },
+    "modelo_portal": {
+      "fantasmas_promedio": {
+        "media": 21.150000000000002,
+        "min": 15.383333333333333,
+        "max": 28.533333333333335
+      },
+      "fantasmas_encontrados": {
+        "media": 110.4,
+        "min": 94,
+        "max": 129
+      },
+      "precision_conteo": {
+        "media": 0.184,
+        "min": 0.15666666666666668,
+        "max": 0.215
+      },
+      "fraccion_fantasmas_encontrados_dia": {
+        "media": 0.08707456187901075,
+        "min": 0.06950880123904105,
+        "max": 0.1066792546667025
+      },
+      "busquedas_fallidas": {
+        "media": 441.2,
+        "min": 248,
+        "max": 642
+      },
+      "merma_kg": {
+        "media": 19840,
+        "min": 1600,
+        "max": 27200
+      },
+      "alertas_caducidad": {
+        "media": 148.4,
+        "min": 13,
+        "max": 220
+      },
+      "alertas_que_terminaron_en_merma": {
+        "media": 24.8,
+        "min": 2,
+        "max": 34
+      },
+      "merma_anticipada_kg": {
+        "media": 14080,
+        "min": 800,
+        "max": 23200
+      }
+    }
+  },
+  "ejemplo_lista_de_hoy": [
+    {
+      "posicion": "C4-R21-N3",
+      "puntaje": 0.704,
+      "era_fantasma": false,
+      "razones": [
+        "su último movimiento se tecleó, no se escaneó",
+        "se acomodó de noche",
+        "esperó mucho para acomodarse"
+      ]
+    },
+    {
+      "posicion": "C3A-R15-N1",
+      "puntaje": 0.701,
+      "era_fantasma": false,
+      "razones": [
+        "su último movimiento se tecleó, no se escaneó",
+        "se acomodó de noche"
+      ]
+    },
+    {
+      "posicion": "C5-R27-N2",
+      "puntaje": 0.684,
+      "era_fantasma": false,
+      "razones": [
+        "mucho tiempo sin moverse para su producto",
+        "se acomodó de noche",
+        "esperó mucho para acomodarse",
+        "reportes de 'no encontrado' en su rack esta semana"
+      ]
+    },
+    {
+      "posicion": "C2-R24-N2",
+      "puntaje": 0.678,
+      "era_fantasma": false,
+      "razones": [
+        "su último movimiento se tecleó, no se escaneó",
+        "se acomodó de noche",
+        "esperó mucho para acomodarse"
+      ]
+    },
+    {
+      "posicion": "C1-R24-N2",
+      "puntaje": 0.663,
+      "era_fantasma": false,
+      "razones": [
+        "se acomodó de noche",
+        "esperó mucho para acomodarse"
+      ]
+    },
+    {
+      "posicion": "C3A-R16-N1",
+      "puntaje": 0.654,
+      "era_fantasma": false,
+      "razones": [
+        "se acomodó de noche",
+        "esperó mucho para acomodarse"
+      ]
+    },
+    {
+      "posicion": "C1-R18-N5",
+      "puntaje": 0.651,
+      "era_fantasma": false,
+      "razones": [
+        "se acomodó de noche",
+        "esperó mucho para acomodarse",
+        "reportada como 'no encontrada'"
+      ]
+    },
+    {
+      "posicion": "C4-R29-N1",
+      "puntaje": 0.649,
+      "era_fantasma": false,
+      "razones": [
+        "mucho tiempo sin moverse para su producto",
+        "ya salieron tarimas más nuevas de su producto (FEFO saltado)",
+        "su último movimiento se tecleó, no se escaneó",
+        "reportada como 'no encontrada'"
+      ]
+    },
+    {
+      "posicion": "C4-R20-N4",
+      "puntaje": 0.646,
+      "era_fantasma": true,
+      "razones": [
+        "su último movimiento se tecleó, no se escaneó",
+        "esperó mucho para acomodarse",
+        "reportada como 'no encontrada'"
+      ]
+    },
+    {
+      "posicion": "C1-R27-N3",
+      "puntaje": 0.646,
+      "era_fantasma": false,
+      "razones": [
+        "se acomodó de noche",
+        "esperó mucho para acomodarse"
+      ]
+    }
+  ],
+  "pesos_merma_anticipada": {
+    "azar": 2553600,
+    "modelo": 1344000,
+    "modelo_portal": 1689600
+  },
+  "pesos_merma_total": {
+    "azar": 3648000,
+    "modelo": 1900800,
+    "modelo_portal": 2380800
+  }
+}

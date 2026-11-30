@@ -92,7 +92,9 @@ UbicaJC no sustituye a Odoo ni a la plataforma nueva de sistemas; es una capa de
 5. **Conteo cíclico dirigido.** Cuando alguien reporta que una tarima "no está", la posición queda en verificación y se programa un conteo. Los conteos se priorizan por riesgo (posiciones con más movimientos y más tiempo sin revisar). El personal de logística mencionó los conteos cíclicos, así que esto coincide con su práctica.
 6. **Funcionamiento sin internet y conexión con Odoo.** El sistema corre en un servidor dentro de la planta y sincroniza con Odoo cuando hay red. La lectura de productos y lotes se haría por la API de Odoo; no tuvimos acceso, así que se presenta como diseño.
 
-**Modelo de análisis.** Planteamos un modelo de detección de anomalías que marque tarimas con movimientos sospechosos (salidas sin registro, tiempos fuera de lo normal) y priorice los conteos. Con los datos que tenemos solo puede entrenarse con datos sintéticos; lo presentamos como demostración del método, que se reentrenaría con los datos reales del piloto [DATO: resultado del modelo de Héctor].
+**Modelo de análisis (IA).** Construimos un modelo que cada día decide qué posiciones contar, en lugar de contarlas al azar. Usa Isolation Forest [5], un método de aprendizaje automático que detecta registros fuera de lo común sin necesitar ejemplos etiquetados; eso importa porque en la planta no se sabe de antemano qué registros están mal. Revisa siete variables que el sistema ya registra: el tiempo que la tarima lleva sin moverse comparado con su producto, si ya salieron tarimas más nuevas del mismo producto (FEFO saltado), si el último movimiento se tecleó en vez de escanearse, si se acomodó de noche, cuánto esperó para acomodarse y los reportes de "no encontrado" en su posición y en su rack. Con el portal RFID se suma una regla, que no es IA: si el portal vio salir una tarima sin orden de surtido, esa posición se cuenta primero. Un segundo modelo pronostica las salidas de cada producto y avisa qué tarimas no alcanzarán a salir antes de caducar.
+
+Como no tuvimos datos de la operación, lo probamos con 90 días **sintéticos** de las seis cámaras, con errores de registro inyectados a tasas supuestas (Anexo I). Con el mismo número de conteos (10 posiciones por día), las ubicaciones fantasma en el sistema bajan en promedio de 43 a 28, y a 21 con la regla del portal; las búsquedas fallidas bajan entre 68% y 79%, y la alerta de caducidad anticipó con al menos 7 días cerca del 70% de los kilos que se perdieron. Son resultados de un modelo con supuestos, no mediciones: el modelo se reentrenaría con los datos del piloto.
 
 ### Simulación de la planta
 Construimos un modelo de eventos discretos (SimPy) de todo el flujo, desde la llegada de los 2 camiones con 120 canales hasta el andén, con 6 cámaras y 2 montacargas. De los 120 canales sale la carga logística: con los supuestos del modelo (250 kg por canal, 70% de rendimiento y 800 kg por tarima) son unas 26 tarimas por día. Todos los tiempos de proceso y las proporciones son supuestos nuestros, declarados en el Anexo B; **los resultados son simulados, no medidos**.
@@ -209,6 +211,8 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 
 [4] Laniel y Émond, lectura RFID a 915 MHz en un contenedor refrigerado, 2010. https://agris.fao.org/search/en/records/65dec9ac0f3e94b9e5d15f3b [V]
 
+[5] F. T. Liu, K. M. Ting y Z.-H. Zhou, "Isolation Forest," en *Proc. IEEE International Conference on Data Mining (ICDM)*, 2008, pp. 413–422.
+
 ## Anexos
 
 - **A.** Contrato de eventos del portal RFID y puente local (`portal/CONTRATO.md`).
@@ -218,5 +222,6 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 - **E.** Control de cambios (`anexos.md`).
 - **F.** Seguimiento semanal con PPC y PAER (`anexos.md`).
 - **G.** Capturas del prototipo y de la animación.
-- **H.** Plano de la planta (solo si la empresa lo autoriza).
-- **I.** Investigación con fuentes (`proyecto-final/investigacion/`).
+- **H.** Fuentes y su nivel de confianza (`proyecto-final/investigacion/`).
+- **I.** Modelo de análisis (IA) con datos sintéticos (`proyecto-final/ia/`).
+- Plano de la planta: solo si la empresa lo autoriza.
