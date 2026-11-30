@@ -129,3 +129,12 @@
 | Jesús Renato Montoya Morales | Asesor / maestro tutor | Acompañamiento académico |
 
 Institución: Instituto Tecnológico de Hermosillo (TecNM). Los datos de contacto (teléfonos y correos) van en la cédula y el formulario, no en el anteproyecto.
+
+## Layout de la planta (fotos del plano de la empresa, 30 nov 2026)
+Las fotos son del plano de protección civil de Carnes JC (rutas de evacuación, botiquines, punto de reunión PR02). No se suben al repo (es público); solo se registran los datos leídos.
+- **Tipos de cámara (confirmados en el plano):** C1 "Congelado Nacional", C2 "Fresco Nacional", C3A, C3B y C4 "Conservación Congelado", C5 "Conservación Fresco". Son 4 de congelados (C1, C3A, C3B, C4) y 2 de frescos (C2, C5).
+- Junto a C1 hay tres cuartos pequeños rotulados R1, R2 y R3 (uso por confirmar).
+- Bloque de cámaras junto a "08 Cuarto de máquinas" y a "03B Procesos"; hay cotas en el plano (por ejemplo 19.9128, 26.4680, 11.2998 y 10.1572 m) cuya asignación a cada cámara se debe confirmar.
+- **Flujo de planta:** 02 Canaleras (3 líneas C1, C2 y C3, con dos posiciones de camión) → 03A Procesos: Sala de corte/empaque → Embalaje → Valor agregado → Área de andén. También: 10 Almacén de cartón (con mezanine), lavado y sanitización de canastillas.
+- **Andén (07):** posiciones numeradas visibles 2, 3, 4, 6 y 7, en un frente de ~43.8 m. Hay otras dos posiciones (1 y 2) cerca del almacén de cartón. Por confirmar cuántas cortinas se usan para producto terminado (antes se mencionaron 4).
+- Cotas útiles de canaleras: ~24.7 m x ~17.0 m; Procesos 03A: ~34.5 m de ancho.
