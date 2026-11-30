@@ -1,0 +1,14 @@
+{
+  "name": "ubicajc-gemelo-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.1.0",
+    "esbuild": "^0.24.0",
+    "three": "^0.170.0"
+  }
+}
