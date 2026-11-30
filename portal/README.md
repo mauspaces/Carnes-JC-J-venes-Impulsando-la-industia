@@ -49,6 +49,22 @@ Pruebas:
 python -m unittest discover -s portal/pruebas -v
 ```
 
+## El prototipo en vivo
+
+Abrir `http://localhost:8080/prototipo/demo.html` (servido por el puente; abierto como archivo o desde githack no se conecta).
+Aparece la franja **Portal RFID en vivo** con puerta y temperatura por cámara, y cada `paso` cambia el inventario:
+
+| Evento | Qué hace el prototipo |
+|---|---|
+| Entrada de tarima | Queda en **Acomodo → Por acomodar** con la nota "entró por el portal"; el montacarguista confirma la posición con doble escaneo |
+| Salida de tarima ya surtida | "Salida confirmada por el portal" en la bitácora |
+| Salida **sin** orden de surtido | Alerta roja y la posición pasa a **En verificación** con tarea de conteo (la ubicación fantasma que se evitó) |
+| Tag sin alta en `tags.json` | Alerta roja |
+| Puerta abierta ≥ 60 s / congelado > -15 °C | Alerta |
+
+Para la demo del "pase sin surtido", poner en `tags.json` el UID de un tag apuntando a una master que esté **almacenada** en el prototipo
+(se ve en Buscar), reiniciar el puente y pasar ese tag.
+
 ## Red para la demo
 
 La laptop y el ESP32 deben estar en la misma red. Lo más seguro para la presentación es
