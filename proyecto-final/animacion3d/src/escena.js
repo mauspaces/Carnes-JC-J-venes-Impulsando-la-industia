@@ -4,15 +4,15 @@
 export const COLORES = {
   rojo: 0xab1a2d, vino: 0x7a1121, hielo: 0xcfe0ee, fresco: 0xd9e8d3, azul: 0x1e6fb8,
   suelo: 0xefebe5, nave: 0xf1ede7, anden: 0xefe5d4, muro: 0xfbfaf8, tinta: 0x1f1b1a,
-  acero: 0x434c57, viga: 0x6f7b88, inox: 0xc3cad0, carton: 0xd6bf98, tarima: 0xb08a5a, canal: 0xd08f8a,
+  acero: 0x7d8a97, viga: 0x9aa6b2, inox: 0xc3cad0, carton: 0xd6bf98, tarima: 0xb08a5a, canal: 0xc98b84,
 };
 
-const MODULO = 3.1, NIVEL = 1.65, RACK_X = 1.2, ALTO_RACK = 8.4, CORTE = 2.4;
-const Z_CAM = 56, FONDO = 28, Z_RACK = Z_CAM + 2.2;
-// Fila de cámaras: el ancho depende de cuántas filas de racks caben (8 racks por fila).
-function filasX(racks) {
-  return racks > 16 ? { ancho: 12, filas: [0.9, 5.2, 6.8, 11.1] } : { ancho: 7, filas: [0.9, 6.1] };
-}
+// Según el plano: cada cámara es un pasillo con una línea de racks a cada lado (8 o 16 racks por lado);
+// cada rack tiene 5 niveles y 3 tarimas de fondo por nivel.
+const PASO = 1.9, FONDO_LINEA = 3.8, PASILLO = 2.6, MURO = 0.2, NIVEL = 1.65, ALTO_RACK = 8.4, CORTE = 2.4;
+const ANCHO_CAM = 2 * MURO + 2 * FONDO_LINEA + PASILLO;
+const Z_CAM = 56, FRENTE = 3, Z_RACK = Z_CAM + FRENTE;
+const SLOT = FONDO_LINEA / 3;
 
 export function crearPlanta(THREE, { camaras }) {
   const grupo = new THREE.Group();
@@ -89,31 +89,33 @@ export function crearPlanta(THREE, { camaras }) {
   camion(8, -1); camion(14, -1);
   for (const x of [98.5, 105.5, 119.5]) camion(x, 27.6);
 
-  // Cámaras con racks de 5 niveles y 3 tarimas por nivel
-  const racksMalla = [];
+  // Cámaras C1..C5 en fila al sur del pasillo; cuartos R1-R3 junto a C1 (como en el plano)
+  for (let k = 0; k < 3; k++) { const z0 = Z_CAM + k * 5.4; rect(50.3, 55.7, z0, z0 + 5.4); piso(COLORES.hielo, 50.3, 55.7, z0, z0 + 5.4, 0.03); }
+  etiquetas.push({ texto: 'R1 · R2 · R3', pos: [53, 3.5, Z_CAM + 8], zona: 'cuartos' });
+  const postesP = [], vigasP = [];
   let x = 56;
   const inicioRack = {};
   for (const [cam, { racks, tipo }] of Object.entries(camaras)) {
-    const { ancho, filas } = filasX(racks);
-    const [x0, x1] = [x, x + ancho];
-    zonas.set(cam, caja(x0, x1, 0, 12, Z_CAM, Z_CAM + FONDO));
-    piso(tipo === 'cong' ? COLORES.hielo : COLORES.fresco, x0, x1, Z_CAM, Z_CAM + FONDO, 0.03);
+    const porLado = racks / 2, largoL = porLado * PASO;
+    const [x0, x1, z1] = [x, x + ANCHO_CAM, Z_RACK + largoL + 0.6];
+    zonas.set(cam, caja(x0, x1, 0, 12, Z_CAM, z1));
+    piso(tipo === 'cong' ? COLORES.hielo : COLORES.fresco, x0, x1, Z_CAM, z1, 0.03);
     const cx = (x0 + x1) / 2;
-    rect(x0, x1, Z_CAM, Z_CAM + FONDO, CORTE, [[cx - 2, cx + 2]]);
-    bloque(tipo === 'cong' ? 0x2c5a80 : 0x3f6b36, cx - 2.2, cx + 2.2, 3.9, 4.3, Z_CAM, Z_CAM + 0.3); // dintel
-    bloque(COLORES.muro, cx - 2.4, cx - 2.0, 0, 4.3, Z_CAM, Z_CAM + 0.3); bloque(COLORES.muro, cx + 2.0, cx + 2.4, 0, 4.3, Z_CAM, Z_CAM + 0.3);
+    rect(x0, x1, Z_CAM, z1, CORTE, [[cx - 1.6, cx + 1.6]]);
+    bloque(tipo === 'cong' ? 0x2c5a80 : 0x3f6b36, cx - 1.8, cx + 1.8, 3.9, 4.3, Z_CAM, Z_CAM + 0.3); // dintel
+    bloque(COLORES.muro, cx - 2.0, cx - 1.6, 0, 4.3, Z_CAM, Z_CAM + 0.3); bloque(COLORES.muro, cx + 1.6, cx + 2.0, 0, 4.3, Z_CAM, Z_CAM + 0.3);
     puertas.set(cam, new THREE.Vector3(cx, 0, 54.5));
-    inicioRack[cam] = { x0, filas };
-    filas.forEach((fx) => {
-      for (let k = 0; k <= 8; k++) {
-        const z = Z_RACK + k * MODULO;
-        for (const dx of [0, RACK_X]) racksMalla.push([x0 + fx - RACK_X / 2 + dx, z]);
-      }
-    });
-    etiquetas.push({ texto: cam, pos: [cx, 9.4, Z_CAM + 4], zona: cam, clase: tipo });
-    x = x1 + 0.4;
+    // líneas: izquierda de x0+MURO a x0+MURO+FONDO_LINEA; derecha simétrica
+    const lineas = [x0 + MURO, x1 - MURO - FONDO_LINEA];
+    inicioRack[cam] = { x0, cx, porLado, lineas };
+    for (const lx of lineas) {
+      for (let k = 0; k <= porLado; k++) for (let j = 0; j <= 3; j++) postesP.push([lx + j * SLOT, Z_RACK + k * PASO]);
+      for (let n = 0; n < 5; n++) for (let j = 0; j <= 3; j++) vigasP.push([lx + j * SLOT, n * NIVEL + 0.15, largoL]);
+    }
+    etiquetas.push({ texto: cam, pos: [cx, 9.4, Z_CAM + 2], zona: cam, clase: tipo });
+    x = x1 + 0.3;
   }
-  layout.camaras = caja(56, x - 0.4, 0, 12, Z_CAM, Z_CAM + FONDO);
+  layout.camaras = caja(56, x - 0.3, 0, 12, Z_CAM, Z_CAM + 40);
 
   // Instancias: cajas estáticas por material
   const unidad = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5);
@@ -125,21 +127,19 @@ export function crearPlanta(THREE, { camaras }) {
     malla.receiveShadow = true;
     grupo.add(malla);
   }
-  const postes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, ALTO_RACK, 0.1).translate(0, ALTO_RACK / 2, 0), mat(COLORES.acero, { roughness: 0.6, metalness: 0.3 }), racksMalla.length);
-  racksMalla.forEach(([px, pz], i) => postes.setMatrixAt(i, m4.makeTranslation(px, 0, pz)));
-  const largo = 8 * MODULO;
-  const vz = [];
-  for (const [cam, { filas, x0 }] of Object.entries(inicioRack)) filas.forEach((fx) => {
-    for (let n = 0; n < 5; n++) for (const dx of [0, RACK_X]) vz.push([x0 + fx - RACK_X / 2 + dx, n * NIVEL + 0.08 + 0.07]);
-  });
-  const vigasM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 0.14, largo).translate(0, 0, largo / 2), mat(COLORES.viga, { roughness: 0.6, metalness: 0.3 }), vz.length);
-  vz.forEach(([px, py], i) => vigasM.setMatrixAt(i, m4.makeTranslation(px, py, Z_RACK)));
-  for (const m of [postes, vigasM]) { m.castShadow = true; m.receiveShadow = true; grupo.add(m); }
+  const acero = mat(COLORES.acero, { roughness: 0.6, metalness: 0.3 });
+  const postes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, ALTO_RACK, 0.09).translate(0, ALTO_RACK / 2, 0), acero, postesP.length);
+  postesP.forEach(([px, pz], i) => postes.setMatrixAt(i, m4.makeTranslation(px, 0, pz)));
+  const vigas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.12, 1).translate(0, 0, 0.5), mat(COLORES.viga, { roughness: 0.6, metalness: 0.3 }), vigasP.length);
+  vigasP.forEach(([px, py, l], i) => vigas.setMatrixAt(i, m4.makeScale(1, 1, l).setPosition(px, py, Z_RACK)));
+  for (const m of [postes, vigas]) { m.castShadow = true; m.receiveShadow = true; grupo.add(m); }
 
+  // rack r: lado izquierdo si r < porLado; slot 0 es la tarima junto al pasillo, 2 la del fondo
   const posicionRack = (cam, rack, nivel, slot) => {
-    const { x0, filas } = inicioRack[cam];
-    const fila = Math.floor(rack / 8), k = rack % 8;
-    return new THREE.Vector3(x0 + filas[fila], nivel * NIVEL + 0.22, Z_RACK + k * MODULO + 0.6 + slot * 0.95);
+    const { porLado, lineas } = inicioRack[cam];
+    const lado = rack < porLado ? 0 : 1, k = rack % porLado;
+    const x = lado === 0 ? lineas[0] + FONDO_LINEA - SLOT * (slot + 0.5) : lineas[1] + SLOT * (slot + 0.5);
+    return new THREE.Vector3(x, nivel * NIVEL + 0.22, Z_RACK + k * PASO + PASO / 2);
   };
 
   for (const [k, v] of Object.entries(layout)) if (!zonas.has(k)) zonas.set(k, v);

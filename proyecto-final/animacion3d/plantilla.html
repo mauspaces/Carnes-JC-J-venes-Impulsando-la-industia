@@ -18,8 +18,12 @@ html, body { height: 100%; overflow: hidden; background: var(--papel); color: va
   font-family: 'Archivo', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--rojo); color: #fff; }
 canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; }
-.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud { position: fixed; inset: 0; pointer-events: none; isolation: isolate; }
 .hud > * { pointer-events: auto; }
+.hud::before, .hud::after { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; z-index: -1; }
+.hud::before { top: 0; height: 15vh; background: linear-gradient(var(--papel) 20%, rgba(243,240,235,0)); }
+.hud::after { bottom: 0; height: 12vh; background: linear-gradient(rgba(243,240,235,0), var(--papel) 70%); }
+#etiquetas::before, #etiquetas::after { display: none; }
 
 .marca { position: absolute; left: 2.2vw; top: 2.4vh; display: flex; align-items: baseline; gap: .9vw; }
 .marca b { font-size: clamp(22px, 2.2vw, 44px); font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; color: var(--rojo); }
@@ -29,15 +33,15 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
   box-shadow: 0 6px 18px -8px rgba(122,17,33,.6); }
 .sello small { font-weight: 500; text-transform: none; letter-spacing: 0; opacity: .85; margin-left: .5em; }
 
-.lado { position: absolute; top: 9.5vh; width: 50%; text-align: center; transition: opacity .6s var(--ease); }
+.lado { position: absolute; top: 9.5vh; width: 50%; text-align: center; }
 .lado.izq { left: 0; } .lado.der { right: 0; }
-.lado h2 { display: inline-block; font-size: clamp(16px, 1.55vw, 31px); font-weight: 800; font-stretch: 105%; letter-spacing: -.01em;
-  background: var(--panel); padding: .25em .7em; box-shadow: 0 10px 30px -18px rgba(31,27,26,.5); }
+.lado > div { display: inline-block; background: var(--panel); padding: .55em 1.1em .6em; box-shadow: 0 10px 30px -18px rgba(31,27,26,.5); }
+.lado h2 { font-size: clamp(16px, 1.55vw, 31px); font-weight: 800; font-stretch: 105%; letter-spacing: -.01em; line-height: 1.1; }
 .lado.izq h2 { color: var(--vino); } .lado.der h2 { color: var(--azul); }
-.lado p { font-size: clamp(11px, .85vw, 17px); color: var(--tinta-2); margin-top: .5em; font-weight: 500; }
-.divisor { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--tinta); opacity: .85; transition: opacity .6s var(--ease); }
+.lado p { font-size: clamp(11px, .85vw, 17px); color: var(--tinta-2); margin-top: .25em; font-weight: 500; }
+.divisor { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--tinta); opacity: .85; }
 
-.kpis { position: absolute; bottom: 12.5vh; width: 50%; display: flex; justify-content: center; gap: 1px; transition: opacity .6s var(--ease); }
+.kpis { position: absolute; bottom: 12.5vh; width: 50%; display: flex; justify-content: center; gap: 1px; }
 .kpis.izq { left: 0; } .kpis.der { right: 0; }
 .kpi { background: var(--panel); padding: .7em 1.1em .65em; min-width: 10.5vw; box-shadow: 0 10px 30px -20px rgba(31,27,26,.55); }
 .kpi .v { font-size: clamp(20px, 2.1vw, 42px); font-weight: 800; font-stretch: 92%; letter-spacing: -.02em; line-height: 1; }
@@ -46,13 +50,13 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 .kpis.izq .v { color: var(--vino); } .kpis.der .v { color: var(--azul); }
 
 .relato { position: absolute; left: 2.2vw; bottom: 12.5vh; max-width: 34vw; background: var(--panel); padding: 1.1em 1.3em;
-  box-shadow: 0 16px 40px -22px rgba(31,27,26,.55); opacity: 0; transform: translateY(12px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+  box-shadow: 0 16px 40px -22px rgba(31,27,26,.55); opacity: 0; }
 .relato.on { opacity: 1; transform: none; }
 .relato h3 { font-size: clamp(18px, 1.7vw, 34px); font-weight: 800; font-stretch: 100%; letter-spacing: -.015em; line-height: 1.1; text-wrap: balance; }
 .relato p { font-size: clamp(12px, 1vw, 20px); line-height: 1.4; color: var(--tinta-2); margin-top: .5em; font-weight: 500; text-wrap: pretty; }
 
-.final { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(243,240,235,.86);
-  backdrop-filter: blur(6px); opacity: 0; transition: opacity .9s var(--ease); pointer-events: none; }
+.final { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(243,240,235,.93);
+  backdrop-filter: blur(6px); opacity: 0; pointer-events: none; }
 .final.on { opacity: 1; }
 .final .caja { width: min(78vw, 1400px); }
 .final h1 { font-size: clamp(26px, 3.2vw, 64px); font-weight: 800; font-stretch: 108%; letter-spacing: -.025em; line-height: 1.02; text-wrap: balance; }
@@ -60,6 +64,7 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 .tabla { display: grid; grid-template-columns: 1.5fr 1fr 1fr; margin-top: 4vh; border-top: 2px solid var(--tinta); }
 .tabla > div { padding: 1.4vh .4vw; border-bottom: 1px solid var(--linea); font-size: clamp(13px, 1.25vw, 25px); font-weight: 500; }
 .tabla .h { font-size: clamp(11px, .85vw, 17px); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--tinta-2); }
+.tabla small { font-weight: 500; opacity: .7; }
 .tabla .a { color: var(--vino); font-weight: 700; } .tabla .b { color: var(--azul); font-weight: 800; }
 .final .nota { margin-top: 2.4vh; font-size: clamp(11px, .85vw, 17px); color: var(--tinta-2); max-width: 70ch; }
 
@@ -75,7 +80,7 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 .pie { position: absolute; left: 2.2vw; right: 2.2vw; bottom: .9vh; font-size: clamp(9px, .62vw, 12px); color: var(--tinta-2); text-align: right; }
 
 .etq { position: absolute; transform: translate(-50%, -100%); font-size: clamp(10px, .78vw, 15px); font-weight: 700; font-stretch: 95%;
-  background: var(--tinta); color: #fff; padding: .25em .55em; white-space: nowrap; pointer-events: none; transition: opacity .4s var(--ease); }
+  background: var(--tinta); color: #fff; padding: .25em .55em; white-space: nowrap; pointer-events: none; }
 .etq::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 14px; background: var(--tinta); }
 .etq.cong { background: #2C5A80; } .etq.cong::after { background: #2C5A80; }
 .etq.fresco { background: #3F6B36; } .etq.fresco::after { background: #3F6B36; }
@@ -89,11 +94,11 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 <div class="hud" id="hud">
   <div class="marca"><b>UbicaJC</b><span>Gemelo digital de la planta · reto Carnes JC</span></div>
   <div class="sello">Simulado<small>con supuestos (Anexo B)</small></div>
-  <div class="divisor oculto" id="divisor"></div>
-  <div class="lado izq oculto" id="ladoIzq"><h2>Hoy</h2><p>Zorro, captura triple y ubicaciones que no coinciden</p></div>
-  <div class="lado der oculto" id="ladoDer"><h2>UbicaJC + portal RFID</h2><p>Una captura, doble escaneo y lectura en la puerta</p></div>
-  <div class="kpis izq oculto" id="kpisIzq"></div>
-  <div class="kpis der oculto" id="kpisDer"></div>
+  <div class="divisor" id="divisor"></div>
+  <div class="lado izq" id="ladoIzq"><div><h2>Hoy</h2><p>Zorro, captura triple y ubicaciones que no coinciden</p></div></div>
+  <div class="lado der" id="ladoDer"><div><h2>UbicaJC + portal RFID</h2><p>Una captura, doble escaneo y lectura en la puerta</p></div></div>
+  <div class="kpis izq" id="kpisIzq"></div>
+  <div class="kpis der" id="kpisDer"></div>
   <div class="relato" id="relato"><h3></h3><p></p></div>
   <div class="final" id="final"></div>
   <div class="tiempo">

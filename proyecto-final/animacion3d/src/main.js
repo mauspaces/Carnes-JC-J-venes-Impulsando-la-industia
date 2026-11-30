@@ -1,30 +1,191 @@
 import * as THREE from 'three';
-import { cargarDatos } from './datos.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { cargarDatos, tarimasEn } from './datos.js';
 import { crearPlanta } from './escena.js';
-const leer = (id) => JSON.parse(document.getElementById(id).textContent);
-const datos = cargarDatos(leer('datos-anim'), leer('datos-kpi'));
+import { crearActores } from './actores.js';
+import { minutosBuscando } from './ruta.js';
+import { ESCENAS, DURACION, escenaEn, camaraEn } from './guion.js';
 
+const $ = (id) => document.getElementById(id);
+const leer = (id) => JSON.parse($(id).textContent);
+const datos = cargarDatos(leer('datos-anim'), leer('datos-kpi'));
+const K = datos.kpis;
+
+// ---------- WebGL ----------
+const prueba = document.createElement('canvas');
+if (!prueba.getContext('webgl2')) {
+  document.body.innerHTML = '<p class="sinwebgl">Esta animación necesita WebGL 2. Ábrela en Chrome o Edge actualizados, o usa el video MP4 que viene en la misma carpeta.</p>';
+  throw new Error('sin WebGL2');
+}
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = THREE.NeutralToneMapping;
 document.body.prepend(renderer.domElement);
-const escena = new THREE.Scene();
-escena.background = new THREE.Color(0xf3f0eb);
-escena.fog = new THREE.Fog(0xf3f0eb, 220, 480);
-escena.add(new THREE.HemisphereLight(0xffffff, 0xd9d0c3, 1.7));
-const sol = new THREE.DirectionalLight(0xfff4e6, 2.6);
-sol.position.set(-10, 120, 90); sol.target.position.set(65, 0, 45);
-sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096);
-Object.assign(sol.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 300 });
-sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.04;
-escena.add(sol, sol.target);
-const planta = crearPlanta(THREE, { camaras: datos.camaras });
-escena.add(planta.grupo);
-const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 800);
-const p = new URLSearchParams(location.search);
-cam.position.fromArray((p.get('pos') || '62,120,178').split(',').map(Number));
-cam.lookAt(...(p.get('mira') || '68,0,36').split(',').map(Number));
-renderer.render(escena, cam);
-window.__ubica = { datos, drawCalls: () => renderer.info.render.calls };
+
+function crearMundo(esc, rfid) {
+  const escena = new THREE.Scene();
+  escena.background = new THREE.Color(0xf3f0eb);
+  escena.fog = new THREE.Fog(0xf3f0eb, 220, 480);
+  escena.add(new THREE.HemisphereLight(0xffffff, 0xe2ddd5, 1.75));
+  const sol = new THREE.DirectionalLight(0xffffff, 2.4);
+  sol.position.set(-10, 120, 90); sol.target.position.set(65, 0, 45);
+  sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096);
+  Object.assign(sol.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 300 });
+  sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.04;
+  escena.add(sol, sol.target);
+  const planta = crearPlanta(THREE, { camaras: datos.camaras });
+  const actores = crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid });
+  escena.add(planta.grupo, actores.grupo);
+  return { esc, escena, planta, actores, alertas: [] };
+}
+const mundos = [crearMundo('S0', false), crearMundo('S3', true)];
+
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 900);
+const controles = new OrbitControls(cam, renderer.domElement);
+controles.enabled = false; controles.enableDamping = true; controles.maxPolarAngle = 1.45;
+
+// ---------- HUD ----------
+const reloj = (t) => { const m = Math.round(6 * 60 + t); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const f1 = (x) => x.toLocaleString('es-MX', { maximumFractionDigits: 1, minimumFractionDigits: x < 10 && x % 1 ? 1 : 0 });
+function tarjetas(id) {
+  $(id).innerHTML = ['buscando', 'capturas', 'acomodadas', 'recepcion'].map((k) => `<div class="kpi"><div class="v" data-k="${k}"></div><div class="n" data-n="${k}"></div></div>`).join('');
+}
+tarjetas('kpisIzq'); tarjetas('kpisDer');
+function pintarKpis(id, esc, tMin) {
+  const ev = datos.eventos[esc], k = K[esc];
+  const canales = ev.filter((e) => e.tipo === 'canal' && e.etapa === 'recepcion' && e.t <= tMin).length;
+  const vals = {
+    buscando: [f1(minutosBuscando(ev, tMin)), 'min', 'buscando tarimas en este día'],
+    capturas: [f1(canales * k.capturas_por_canal), '', `capturas a mano (${f1(k.capturas_por_canal)} por canal)`],
+    acomodadas: [tarimasEn(ev, tMin).filter((p) => p.estado === 'camara').length, '', 'tarimas acomodadas hoy'],
+    recepcion: [f1(k.recepcion_min), 'min', 'por canal en recepción (promedio)'],
+  };
+  for (const [key, [v, u, n]] of Object.entries(vals)) {
+    $(id).querySelector(`[data-k="${key}"]`).innerHTML = `${v}<small>${u}</small>`;
+    $(id).querySelector(`[data-n="${key}"]`).textContent = n;
+  }
+}
+function pintarFinal() {
+  const raw = leer('datos-kpi').base;
+  const fila = (t, k, d = 1) => {
+    const [a, b] = [raw.S0[k], raw.S3[k]];
+    const fmt = ([m, h]) => `${m.toFixed(d)}${h >= 0.05 ? `<small> ± ${h.toFixed(1)}</small>` : ''}`;
+    return `<div>${t}</div><div class="a">${fmt(a)}</div><div class="b">${fmt(b)}</div>`;
+  };
+  $('final').innerHTML = `<div class="caja"><h1>Mismo día, misma planta: <em>menos tiempo buscando</em> y una sola captura.</h1>
+    <div class="tabla"><div class="h">Indicador (promedio de 40 réplicas, IC 95 %)</div><div class="h">Hoy</div><div class="h">UbicaJC + RFID</div>
+    ${fila('Búsqueda por ubicación que no coincide (min/día)', 'busqueda_min_dia')}
+    ${fila('Recepción por canal (min)', 'recepcion_min')}
+    ${fila('Capturas a mano por canal', 'capturas_por_canal', 0)}
+    ${fila('Carga de un camión de salida (min)', 'carga_camion_min')}</div>
+    <p class="nota">Resultados de una simulación de eventos discretos con supuestos declarados (Anexo B). Es un diseño para validar con un piloto en una cámara; no son mediciones de Carnes JC.</p></div>`;
+}
+pintarFinal();
+
+// Etiquetas HTML proyectadas desde 3D
+const capa = $('etiquetas');
+const pool = new Map();
+function etiqueta(clave, texto, clase, x, y, visible) {
+  let el = pool.get(clave);
+  if (!el) { el = document.createElement('div'); capa.appendChild(el); pool.set(clave, el); }
+  el.className = `etq ${clase || ''} ${visible ? '' : 'oculto'}`;
+  if (el.textContent !== texto) el.textContent = texto;
+  el.style.left = `${x}px`; el.style.top = `${y}px`;
+  el.dataset.usada = '1';
+}
+const proy = new THREE.Vector3();
+function etiquetasVista(mundo, x0, ancho, alto, conZonas, sufijo) {
+  const lista = [...(conZonas ? mundo.planta.etiquetas : mundo.planta.etiquetas.filter((e) => datos.camaras[e.zona])), ...mundo.alertas];
+  lista.forEach((e, i) => {
+    proy.fromArray(e.pos).project(cam);
+    const ok = proy.z < 1 && Math.abs(proy.x) < 0.96 && Math.abs(proy.y) < 0.9;
+    etiqueta(`${sufijo}${e.clase === 'alerta' || e.clase === 'rfid' ? e.clase + e.pos[0].toFixed(0) : i}`, e.texto, e.clase, x0 + (proy.x + 1) / 2 * ancho, (1 - proy.y) / 2 * alto, ok);
+  });
+}
+
+// ---------- Estado y render ----------
+let s = 0, reproduciendo = true, libre = false, tLibre = 300, ultimo = performance.now();
+// Las sombras son de la planta (estática): se calculan una vez por mundo.
+function dibujar(m) {
+  renderer.shadowMap.needsUpdate = !m.sombraLista; m.sombraLista = true;
+  renderer.render(m.escena, cam);
+}
+function render() {
+  const w = innerWidth, h = innerHeight;
+  const e = libre ? { modo: 'dividida', tMin: tLibre } : escenaEn(s, K, datos.supuestos);
+  const tMin = e.tMin;
+  for (const m of mundos) m.alertas = m.actores.actualizar(tMin);
+  if (!libre) { const c = camaraEn(s); cam.position.fromArray(c.pos); cam.lookAt(...c.mira); controles.target.fromArray(c.mira); }
+  else controles.update();
+  pool.forEach((el) => { el.dataset.usada = ''; });
+  const dividida = e.modo === 'dividida';
+  renderer.setScissorTest(dividida);
+  if (dividida) {
+    cam.aspect = (w / 2) / h; cam.updateProjectionMatrix();
+    mundos.forEach((m, i) => {
+      renderer.setViewport(i * w / 2, 0, w / 2, h); renderer.setScissor(i * w / 2, 0, w / 2, h);
+      dibujar(m);
+      etiquetasVista(m, i * w / 2, w / 2, h, false, `m${i}`);
+    });
+  } else {
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+    renderer.setViewport(0, 0, w, h);
+    dibujar(mundos[0]);
+    etiquetasVista(mundos[0], 0, w, h, e.zonas, 'm0');
+  }
+  pool.forEach((el) => { if (!el.dataset.usada || (e.final && !libre)) el.classList.add('oculto'); });
+
+  // HUD
+  // Opacidades atadas al segundo del recorrido (no a transiciones CSS) para que el video sea idéntico cuadro a cuadro.
+  const local = libre ? 99 : s - e.s0, resta = libre ? 99 : e.s1 - s;
+  const entra = (x) => Math.max(0, Math.min(1, x / 0.8));
+  const panel = dividida ? (libre ? 1 : e.final ? 1 - entra(local) : entra(local)) : 0;
+  for (const id of ['divisor', 'ladoIzq', 'ladoDer', 'kpisIzq', 'kpisDer']) $(id).style.opacity = panel;
+  if (dividida) { pintarKpis('kpisIzq', 'S0', tMin); pintarKpis('kpisDer', 'S3', tMin); }
+  $('reloj').firstChild.textContent = reloj(tMin);
+  $('avance').style.width = `${(libre ? tLibre / datos.diaMin : s / DURACION) * 100}%`;
+  const r = $('relato'), or = e.relato && !libre ? Math.min(entra(local - 0.3), entra(resta)) : 0;
+  r.style.opacity = or; r.style.transform = `translateY(${(1 - or) * 14}px)`;
+  if (e.relato) { r.querySelector('h3').textContent = e.relato[0]; r.querySelector('p').textContent = e.relato[1]; }
+  $('final').style.opacity = e.final && !libre ? entra(local - 0.2) : 0;
+}
+
+function cuadro(ahora) {
+  const dt = Math.min((ahora - ultimo) / 1000, 0.1); ultimo = ahora;
+  if (reproduciendo) {
+    if (libre) tLibre = (tLibre + dt * 12) % datos.diaMin;
+    else s = (s + dt) % DURACION;
+  }
+  render();
+  requestAnimationFrame(cuadro);
+}
+
+// Controles
+const btnPlay = $('btnPlay'), btnVista = $('btnVista');
+const alternar = () => { reproduciendo = !reproduciendo; btnPlay.textContent = reproduciendo ? 'Pausa' : 'Reproducir'; };
+btnPlay.onclick = alternar;
+btnVista.textContent = 'Explorar';
+btnVista.onclick = () => { libre = !libre; controles.enabled = libre; btnVista.textContent = libre ? 'Recorrido' : 'Explorar'; };
+$('pista').onclick = (ev) => {
+  const f = ev.offsetX / ev.currentTarget.clientWidth;
+  if (libre) tLibre = f * datos.diaMin; else s = f * DURACION;
+};
+addEventListener('keydown', (ev) => {
+  if (ev.key === ' ') { ev.preventDefault(); alternar(); }
+  if (ev.key === 'ArrowRight') s = Math.min(DURACION - 0.01, s + 5);
+  if (ev.key === 'ArrowLeft') s = Math.max(0, s - 5);
+  if (ev.key.toLowerCase() === 'r') s = 0;
+});
+addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
+
+const auto = !new URLSearchParams(location.search).has('quieto');
+window.__ubica = {
+  datos, escenas: ESCENAS, duracion: DURACION,
+  setTime(x) { s = x; }, renderOnce: render, play() { reproduciendo = true; }, pause() { reproduciendo = false; },
+  drawCalls: () => renderer.info.render.calls,
+  hud: () => ({ izq: $('kpisIzq').querySelector('[data-k="buscando"]').textContent, der: $('kpisDer').querySelector('[data-k="buscando"]').textContent }),
+};
+if (auto) requestAnimationFrame(cuadro); else { reproduciendo = false; render(); }

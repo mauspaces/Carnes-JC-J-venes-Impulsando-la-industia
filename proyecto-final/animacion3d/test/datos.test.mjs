@@ -39,7 +39,7 @@ test('UbicaJC + RFID no tiene búsquedas ese día', () => {
 test('Hoy tiene la búsqueda de 15 min activa a mitad de su duración', () => {
   const b = datos.eventos.S0.find((e) => e.tipo === 'busqueda' && e.min === 15);
   const activas = busquedasActivas(datos.eventos.S0, b.t + 7.5);
-  assert.deepEqual(activas, [{ cam: 'C1', inicio: b.t, dur: 15 }]);
+  assert.deepEqual(activas, [{ cam: b.cam, inicio: b.t, dur: 15 }]);
   assert.deepEqual(busquedasActivas(datos.eventos.S0, b.t + 15.1), []);
 });
 

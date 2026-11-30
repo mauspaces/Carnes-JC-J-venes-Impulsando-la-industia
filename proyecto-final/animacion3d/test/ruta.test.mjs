@@ -22,7 +22,8 @@ test('a las 14:22 Hoy ya perdió minutos buscando y UbicaJC + RFID no', () => {
   const t = 14 * 60 + 22 - 6 * 60;
   assert.ok(minutosBuscando(d.escenarios.S0, t) > 0);
   assert.equal(minutosBuscando(d.escenarios.S3, t), 0);
-  assert.ok(Math.abs(minutosBuscando(d.escenarios.S0, 960) - 18.3) < 0.01);
+  const total = d.escenarios.S0.filter((e) => e.tipo === 'busqueda').reduce((s, e) => s + e.min, 0);
+  assert.ok(total > 0 && Math.abs(minutosBuscando(d.escenarios.S0, 960) - total) < 0.01);
 });
 
 test('azar es determinista', () => {
