@@ -51,7 +51,7 @@ La publicación debe habilitarla alguien con permisos de administración del rep
 3. Selecciona la rama `francisco-desarrollo` y la carpeta `/ (root)`.
 4. Guarda y espera a que GitHub termine el despliegue.
 
-La aplicación quedará bajo la ruta `/entrega/app-ubicajc/` del sitio Pages del repositorio. Habilitar Pages no conecta el lector físico: en un sitio HTTPS, el gateway debe ofrecer **WSS** con un certificado válido; un navegador bloqueará una conexión insegura `ws://`.
+La página raíz del proyecto redirige automáticamente a `/entrega/app-ubicajc/`. Cuando Pages esté habilitado, la dirección principal será `https://mauspaces.github.io/Carnes-JC-J-venes-Impulsando-la-industia/`. Habilitar Pages no conecta el lector físico: en un sitio HTTPS, el gateway debe ofrecer **WSS** con un certificado válido; un navegador bloqueará una conexión insegura `ws://`.
 
 ## Equipo
 
