@@ -178,9 +178,9 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 - **A.** Contrato de eventos del portal RFID y puente local (`portal/CONTRATO.md`).
 - **B.** Supuestos de la simulación y su fuente (observado o supuesto): `simulacion/planta_completa.py`.
 - **C.** Resultados completos y sensibilidades: `simulacion/resultados_planta.md` y `simulacion/resultados.md`.
-- **D.** Bitácora de visitas [DATO: fechas y lo que se vio en cada una; fueron 3 o 4].
-- **E.** Control de cambios (menos visitas de las previstas; implementación de una plataforma nueva por la empresa; ajuste del alcance a diseño y simulación).
-- **F.** Seguimiento semanal con PPC y PAER [DATO].
+- **D.** Bitácora de visitas (`anexos.md`).
+- **E.** Control de cambios (`anexos.md`).
+- **F.** Seguimiento semanal con PPC y PAER (`anexos.md`).
 - **G.** Capturas del prototipo y de la animación.
 - **H.** Plano de la planta (solo si la empresa lo autoriza).
 - **I.** Investigación con fuentes (`proyecto-final/investigacion/`).

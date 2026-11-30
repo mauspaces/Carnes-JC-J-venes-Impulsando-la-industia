@@ -63,14 +63,14 @@ body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.45 var(-
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
 button{font:inherit;color:inherit}
 
-.sim-banner{position:sticky;top:0;z-index:20;background:var(--banner);color:var(--banner-ink);font:600 14px/1.25 var(--f-body);padding:7px 16px;text-align:center;border-bottom:1px solid rgba(0,0,0,.2)}
+.sim-banner{position:sticky;top:0;z-index:20;background:var(--banner);color:var(--banner-ink);font:600 clamp(12.5px,3.4vw,14px)/1.25 var(--f-body);padding:7px 16px;text-align:center;border-bottom:1px solid rgba(0,0,0,.2)}
 .sim-banner b{font-weight:800;letter-spacing:.02em}
-.top{background:var(--shell);color:var(--shell-ink);padding:16px 16px 18px}
-.top-in{max-width:1440px;margin:0 auto}
-.top h1{margin:0;font:800 clamp(28px,5.2vw,44px)/1 var(--f-display);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}
-.top p{margin:6px 0 0;max-width:68ch;color:var(--shell-ink-2);font-size:15px}
-main{max-width:1440px;margin:0 auto;padding:16px 16px 8px}
-section{margin:0 0 20px}
+.top{background:var(--shell);color:var(--shell-ink);padding:10px 16px 12px}
+.top-in{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 20px}
+.top h1{margin:0;font:800 clamp(28px,4vw,38px)/1.05 var(--f-display);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}
+.top p{margin:0;max-width:68ch;color:var(--shell-ink-2);font-size:14.5px;line-height:1.3}
+main{max-width:1440px;margin:0 auto;padding:12px 16px 8px}
+section{margin:0 0 16px}
 
 /* controles */
 .controls{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:10px;box-shadow:var(--shadow)}
@@ -85,7 +85,7 @@ section{margin:0 0 20px}
 .seg .btn{padding:0 10px;font-family:var(--f-mono);font-weight:500}
 .clock{font:600 28px/1 var(--f-mono);font-variant-numeric:tabular-nums;min-width:4.4ch}
 .clock small{display:block;font:500 11px/1.2 var(--f-body);color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase}
-.slider{flex:1 1 220px;display:flex;align-items:center;gap:10px;min-height:44px}
+.slider{flex:1 1 200px;display:flex;align-items:center;gap:10px;min-height:44px}
 .slider input{flex:1;min-width:0;height:44px;margin:0;cursor:pointer}
 .spacer{flex:1}
 
@@ -105,8 +105,9 @@ section{margin:0 0 20px}
 /* lentes */
 .lenses{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .lenses .btn{width:100%;padding:0 6px;line-height:1.1;text-align:center;font-size:15px}
-.lens-desc{margin:8px 0 0;color:var(--ink-2);font-size:15px;max-width:90ch}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink-2);margin:10px 0 0}
+.descrow{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:baseline;margin-top:8px}
+.lens-desc{margin:0;flex:1 1 380px;color:var(--ink-2);font-size:15px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink-2);margin:0}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--ink-3)}
 .legend i.t{border-radius:2px;width:12px;height:12px}
@@ -120,13 +121,13 @@ section{margin:0 0 20px}
 .panel[data-esc="S3"]{border-color:var(--accent)}
 .svgwrap{max-width:760px;margin:0 auto}
 .svgwrap svg{display:block;width:100%;height:auto}
-.live{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.live{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px}
 .live div:last-child,.live .big{grid-column:1/-1}
 .live div{background:var(--sunken);border:1px solid var(--line-2);border-radius:8px;padding:6px 10px;min-width:0}
 .live dt{font-size:12.5px;color:var(--ink-2);line-height:1.2}
-.live dd{margin:2px 0 0;font:600 22px/1.15 var(--f-mono);font-variant-numeric:tabular-nums}
+.live dd{margin:2px 0 0;font:600 21px/1.15 var(--f-mono);font-variant-numeric:tabular-nums}
 .live .big{border-color:var(--line)}
-.live .big dd{font-size:32px}
+.live .big dd{font-size:26px}
 .live .big.hot{background:var(--bad-soft);border-color:var(--bad)}
 .live .big.hot dd{color:var(--bad)}
 .live dd small{font:500 12px var(--f-body);color:var(--ink-3)}
@@ -143,16 +144,14 @@ svg text{font-family:var(--f-body)}
 .bx .tg{font-size:11px;font-weight:700;fill:var(--accent);text-anchor:end;paint-order:stroke;stroke:var(--surface);stroke-width:3px;letter-spacing:.03em;text-transform:uppercase}
 .bx.cold .tg{stroke:var(--cold)} .bx.fresh .tg{stroke:var(--fresh)}
 .bx{transition:opacity .25s}
-.dim .bx.dm{opacity:.42}
+.dim .bx.dm{opacity:.62}
 .bx.fc rect.r{stroke:var(--accent);stroke-width:2.5}
-.bx .look{fill:none;stroke:var(--bad);stroke-width:3;opacity:0}
 .bx.srch rect.r{fill:var(--bad-soft)}
-.bx.srch .look{opacity:1}
-.bx .lupa{opacity:0;stroke:var(--bad);fill:none;stroke-width:3;stroke-linecap:round}
-.bx.srch .lupa{opacity:1}
-.bx .stx{font-size:11px;font-weight:700;fill:var(--bad);text-anchor:middle;opacity:0;paint-order:stroke;stroke:var(--bad-soft);stroke-width:3px}
-.bx.srch .stx{opacity:1}
-.bx.srch .lupa,.bx.srch .look{animation:blink .9s ease-in-out infinite}
+.ov .look{fill:none;stroke:var(--bad);stroke-width:3;opacity:0}
+.ov .lupa{opacity:0;stroke:var(--bad);fill:none;stroke-width:3;stroke-linecap:round}
+.ov .stx{font-size:11px;font-weight:700;fill:var(--bad);text-anchor:middle;opacity:0;paint-order:stroke;stroke:var(--bad-soft);stroke-width:3.5px}
+.ov.on .look,.ov.on .lupa,.ov.on .stx{opacity:1}
+.ov.on .lupa,.ov.on .look{animation:blink .9s ease-in-out infinite}
 @keyframes blink{50%{opacity:.45}}
 .arr{stroke:var(--ink-3);stroke-width:2;fill:none}
 .arrh{fill:var(--ink-3)}
@@ -195,7 +194,7 @@ details.sup summary span{color:var(--ink-2);font-size:14px}
 table.sp{width:100%;border-collapse:collapse;font-size:14.5px}
 table.sp th{text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);padding:6px 8px;border-bottom:2px solid var(--line)}
 table.sp td{padding:6px 8px;border-bottom:1px solid var(--line-2);vertical-align:top}
-table.sp td.v{font-family:var(--f-mono);white-space:nowrap}
+table.sp td.v{font-family:var(--f-mono);overflow-wrap:anywhere;min-width:7ch}
 table.sp .nt{display:block;color:var(--ink-3);font-size:12.5px}
 .chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;white-space:nowrap}
 .chip.obs{background:var(--ok-soft);color:var(--ok)}
@@ -210,6 +209,8 @@ footer .sim{font-weight:700;color:var(--ink)}
 
 @media (min-width:560px){
   .lenses{grid-template-columns:repeat(6,1fr)}
+  .live{grid-template-columns:1.35fr 1fr 1fr 1fr}
+  .live div:last-child,.live .big{grid-column:auto}
   .kh,.krow{grid-template-columns:minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.6fr);align-items:start}
   .kh{display:grid}
   .kname{grid-column:auto}
@@ -239,12 +240,10 @@ footer .sim{font-weight:700;color:var(--ink)}
       <button class="btn" id="bStep" type="button" title="Avanzar 15 minutos simulados">+15 min</button>
       <button class="btn" id="bReset" type="button">Reiniciar</button>
       <div class="seg" role="group" aria-label="Velocidad" id="speeds"></div>
-      <span class="spacer"></span>
-      <button class="btn" id="bStory" type="button" aria-pressed="false">Modo historia (3 min)</button>
-    </div>
-    <div class="crow">
+    
       <div class="clock" aria-live="off"><small>Hora del día operativo</small><span id="clock">06:00</span></div>
       <div class="slider"><input id="seek" type="range" min="0" max="960" step="1" value="0" aria-label="Hora del día simulado"></div>
+      <button class="btn" id="bStory" type="button" aria-pressed="false">Historia · 3 min</button>
     </div>
   </section>
 
@@ -262,25 +261,25 @@ footer .sim{font-weight:700;color:var(--ink)}
 
   <section aria-label="Lentes">
     <div class="lenses" role="group" aria-label="Lente de análisis" id="lenses"></div>
-    <p class="lens-desc" id="lensDesc"></p>
+    <div class="descrow"><p class="lens-desc" id="lensDesc"></p>
     <div class="legend" aria-label="Leyenda">
       <span><i></i>canal</span><span><i class="t" style="background:var(--ink)"></i>tarima</span>
       <span><i class="t" style="background:var(--wait-fill)"></i>tarima esperando afuera</span>
       <span><i class="t" style="background:var(--ok)"></i>tarima en cámara o despachada</span>
       <span><i style="background:var(--bad)"></i>búsqueda de una tarima</span>
-    </div>
+    </div></div>
   </section>
 
   <section class="panels" id="panels" aria-label="Animación: hoy contra UbicaJC">
     <article class="panel" data-esc="S0">
       <header><h2>Hoy (Zorro)</h2><span class="sub">Captura manual: 3 por canal</span></header>
-      <div class="svgwrap"><svg role="img" aria-label="Esquema de la planta con el sistema de hoy"></svg></div>
       <dl class="live"></dl>
+      <div class="svgwrap"><svg role="img" aria-label="Esquema de la planta con el sistema de hoy"></svg></div>
     </article>
     <article class="panel" data-esc="S3">
       <header><h2>Con UbicaJC + RFID</h2><span class="sub">Portal RFID y 1 captura por canal</span></header>
-      <div class="svgwrap"><svg role="img" aria-label="Esquema de la planta con UbicaJC y portal RFID"></svg></div>
       <dl class="live"></dl>
+      <div class="svgwrap"><svg role="img" aria-label="Esquema de la planta con UbicaJC y portal RFID"></svg></div>
     </article>
   </section>
 
@@ -450,7 +449,7 @@ function build(P) {
   mk("path", { d: "M0 0L10 5L0 10z", class: "arrh" }, mkr);
   g.arrows.forEach(a => mk("line", { x1: a[0], y1: a[1], x2: a[2], y2: a[3], class: "arr", "marker-end": `url(#${id})` }, svg));
   P.boxes = {}; P.cnt = {};
-  const bxl = mk("g", {}, svg);
+  const bxl = mk("g", {}, svg); P.over = document.createElementNS(NS, "g");
   const addBox = (k, cls) => {
     const r = g.b[k], gr = mk("g", { class: "bx dm " + cls, "data-k": k }, bxl);
     mk("rect", { class: "r", x: r.x, y: r.y, width: r.w, height: r.h, rx: 8 }, gr);
@@ -460,10 +459,11 @@ function build(P) {
     P.cnt[k] = mk("text", { class: "cn", x: r.x + r.w - 8, y: r.y + 18 }, gr); P.cnt[k].textContent = "0";
     P.boxes[k] = { g: gr, r, tg: mk("text", { class: "tg", x: r.x + r.w - 7, y: r.y + r.h - 7 }, gr), bd: mk("text", { class: "tg", x: r.x + r.w - 7, y: r.y + 31 }, gr) };
     if (cell) {
-      mk("rect", { class: "look", x: r.x + 1.5, y: r.y + 1.5, width: r.w - 3, height: r.h - 3, rx: 7 }, gr);
-      const lp = mk("g", { class: "lupa", transform: `translate(${r.x + r.w / 2 - 4},${r.y + r.h / 2 + 2})` }, gr);
+      const ov = mk("g", { class: "ov" }, P.over);
+      mk("rect", { class: "look", x: r.x + 1.5, y: r.y + 1.5, width: r.w - 3, height: r.h - 3, rx: 7 }, ov);
+      const lp = mk("g", { class: "lupa", transform: `translate(${r.x + r.w / 2 - 4},${r.y + r.h / 2 + 2})` }, ov);
       mk("circle", { cx: 0, cy: 0, r: 11 }, lp); mk("line", { x1: 8, y1: 8, x2: 18, y2: 18 }, lp);
-      P.boxes[k].stx = mk("text", { class: "stx", x: r.x + r.w / 2, y: r.y + r.h - 7 }, gr);
+      P.boxes[k].stx = mk("text", { class: "stx", x: r.x + r.w / 2, y: r.y + r.h - 7 }, ov); P.boxes[k].ov = ov;
     }
   };
   Object.keys(BOXES).forEach(k => addBox(k, "st"));
@@ -476,7 +476,7 @@ function build(P) {
     mk("text", { class: "ptx", x: p.lx, y: p.ly }, pg).textContent = "RFID";
     if (p.horiz) pg.lastChild.setAttribute("text-anchor", "start");
   }
-  P.layer = mk("g", { class: "dots" }, svg);
+  P.layer = mk("g", { class: "dots" }, svg); svg.appendChild(P.over);
   P.dots = new Map();
   svg.setAttribute("aria-label", P.key === "S0" ? "Esquema de la planta con el sistema de hoy" : "Esquema de la planta con UbicaJC y portal RFID");
   applyLens(P);
@@ -554,18 +554,18 @@ function drawPanel(P, snap, dt, jump) {
   for (const cm of CAMS) {
     setT(P.cnt[cm], c.camara[cm]);
     const flash = P.flash[cm] > performance.now(), on = snap.act[cm] !== undefined || flash;
-    P.boxes[cm].g.classList.toggle("srch", on);
+    P.boxes[cm].g.classList.toggle("srch", on); P.boxes[cm].ov.classList.toggle("on", on);
     setT(P.boxes[cm].stx, on ? (snap.act[cm] !== undefined ? `buscando ${fmt(snap.act[cm], 0)} min` : "búsqueda") : "");
   }
   if (P.portal) P.portal.classList.toggle("hit", P.pulse > performance.now());
   /* contadores HTML */
   const L = S.lens, extra = {
-    oper: ["Tarimas despachadas al camión", c.anden],
-    cal: ["Fuera de la cámara ahora", c.espera + (c.espera ? ` · la más vieja ${fmt(snap.oldest, 0)} min` : "")],
+    oper: ["Tarimas despachadas", c.anden],
+    cal: ["Fuera de la cámara" + (c.espera ? ` (la más vieja ${fmt(snap.oldest, 0)} min)` : ""), c.espera],
     per: ["Min buscando en cámaras congeladas", fmt(snap.lostCold, 1)],
     din: ["Movimientos de montacargas", snap.movs],
-    sis: P.key === "S3" ? ["Lecturas del portal RFID", snap.movs] : ["Lecturas del portal RFID", "sin portal"],
-    sup: ["Búsquedas en este día simulado", snap.nSearch]
+    sis: ["Lecturas del portal RFID", P.key === "S3" ? snap.movs : "sin portal"],
+    sup: ["Búsquedas en este día", snap.nSearch]
   }[L];
   const v = P.v;
   setT(v.lost, fmt(snap.lost, 1) + " min"); v.lostBox.classList.toggle("hot", snap.lost > 0);
