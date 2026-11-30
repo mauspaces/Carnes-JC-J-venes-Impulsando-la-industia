@@ -38,6 +38,25 @@ El gateway debe asignar `camera` a partir de la instalación física: por ejempl
 
 El mismo WebSocket puede enviar telemetría de sensores ambientales:
 
+### Evento de humedad y puerta
+
+Cada cámara también puede reportar humedad relativa y el estado de su puerta:
+
+```json
+{
+  "type": "sensor.environment",
+  "camera": "C1",
+  "sensor": "ENV-01",
+  "humidityPct": 76.5,
+  "door": "closed",
+  "seenAt": "2026-11-30T18:00:00.000Z"
+}
+```
+
+`camera` debe ser una de las seis cámaras, `humidityPct` un número entre 0 y 100 y `door` debe ser `open` o `closed`. UbicaJC conserva la última lectura por cámara y muestra ambos valores. El estado abierto es informativo: no se genera una alarma por duración hasta acordar y validar el tiempo máximo permitido con la operación.
+
+
+
 ```json
 {
   "type": "sensor.temperature",
@@ -54,12 +73,14 @@ El mismo WebSocket puede enviar telemetría de sensores ambientales:
 
 - Reconoce eventos `rfid.read` y valida EPC y cámara.
 - Reconoce eventos `sensor.temperature` y conserva la última lectura recibida por cada cámara.
+- Reconoce eventos `sensor.environment` y conserva humedad relativa y estado de puerta por cámara.
 - Agrupa lecturas repetidas de la misma combinación EPC–cámara–antena durante aproximadamente 1.8 segundos.
 - Permite asociar un EPC con una etiqueta master que exista en el inventario local.
 - Compara la cámara detectada con la cámara de la ubicación de inventario.
 - Si detecta discrepancia, permite iniciar el flujo normal de reubicación. El operador debe confirmar la ubicación exacta.
 - La lectura RFID por sí sola no cambia posiciones, estados ni movimientos del inventario.
 - La telemetría térmica no genera alarmas hasta que se definan y validen límites de operación.
+- La humedad y el estado de puerta se muestran por cámara; una puerta abierta no dispara una alarma temporizada hasta configurar un umbral validado.
 
 Las asociaciones EPC–master, las últimas lecturas RFID y la última temperatura por cámara se guardan en `localStorage` del navegador. Los vínculos EPC–master se pueden exportar e importar con un archivo JSON. No son una base de datos compartida y se pueden perder al limpiar los datos del sitio.
 
