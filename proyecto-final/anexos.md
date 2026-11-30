@@ -19,7 +19,7 @@ Fotografía de la visita 2 (equipo con las batas de la empresa): **[anexar solo 
 |---|---|---|---|---|---|
 | 1 | Entrega del anteproyecto con prórroga | 5 de octubre de 2026 | Suspensión de actividades por clima los días 29 y 30 de septiembre; el COECYT amplió el plazo | Se entregó el anteproyecto el 5 de octubre | COECYT |
 | 2 | La empresa implementó una plataforma nueva de ubicaciones | **[fecha]** | Sistemas de Carnes JC la puso en operación después de nuestro anteproyecto | El proyecto deja de proponer lo que ya existe y se enfoca en RFID en cámaras de frío, análisis de datos y simulación de procesos | Equipo, con la orientación del subdirector de Carnes JC |
-| 3 | Menos visitas de las previstas | Octubre y noviembre | El plan suponía visitas semanales; se realizaron 3 o 4 y no hubo acceso a datos de la operación | El alcance cambia de "piloto en una cámara" a "diseño validado por simulación más plan de piloto". Los resultados se presentan como simulados | Equipo y asesor **[confirmar]** |
+| 3 | Las visitas semanales de los viernes no se concretaron | Octubre y noviembre | El plan de la convocatoria preveía trabajar con la empresa de forma periódica y los equipos contábamos con visitas los viernes; la empresa no las pudo concretar, y solo hubo 3 o 4 visitas en total **[anexar los mensajes o correos donde se acordaron o se cancelaron las visitas]** | No hubo acceso a datos de la operación ni a la cámara. El alcance cambia de "piloto en una cámara" a "diseño validado por simulación más plan de piloto" y los resultados se presentan como simulados | Equipo y asesor **[confirmar]** |
 | 4 | Se descarta la realidad virtual en Unity | 12 de noviembre | Falta de tiempo y de equipo propio; la plataforma de la empresa ya tiene vista 3D | Se sustituye por una animación web de la simulación, que muestra "hoy" contra "UbicaJC más RFID" | Equipo |
 | 5 | Se cambia de lector RFID de prueba | 30 de noviembre | El módulo RC522 es de 13.56 MHz y solo lee a centímetros; no sirve para tarimas | Se mantiene para demostrar el contrato de eventos; el portal real será UHF y se cotizará | Equipo |
 
@@ -31,14 +31,14 @@ Plan original del anteproyecto (13 de octubre a 27 de noviembre), y lo que se hi
 
 | Sem. | Programado (anteproyecto) | Realizado | Tareas prog. | Tareas comp. | PPC | Observaciones |
 |---|---|---|---|---|---|---|
-| 1 | Línea base y alcance con la empresa | **[completar]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
-| 2 | Codificación, pruebas de etiquetas, cotización | **[completar]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
-| 3 | Lectura de Odoo y registro de entradas | **[completar]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
-| 4 | Acomodo, salidas, conteos y mapa | **[completar]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
-| 5 | Pruebas completas, manual y capacitación | **[completar]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
+| 1 | Línea base y alcance con la empresa | Visita de los viernes no realizada: la empresa no pudo recibirnos. **[completar con lo que se hizo en remoto]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
+| 2 | Codificación, pruebas de etiquetas, cotización | Sin acceso a la planta ni a Odoo (ver Anexo E, cambio 3). **[completar con lo que se hizo en remoto]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
+| 3 | Lectura de Odoo y registro de entradas | Sin acceso a la planta ni a Odoo (ver Anexo E, cambio 3). **[completar con lo que se hizo en remoto]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
+| 4 | Acomodo, salidas, conteos y mapa | Sin acceso a la planta ni a Odoo (ver Anexo E, cambio 3). **[completar con lo que se hizo en remoto]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
+| 5 | Pruebas completas, manual y capacitación | Sin acceso a la planta ni a Odoo (ver Anexo E, cambio 3). **[completar con lo que se hizo en remoto]** | **[ ]** | **[ ]** | **[ ]** | **[ ]** |
 | 6 | Piloto y mediciones | No se realizó (ver Anexo E, cambio 3) | — | — | — | Reemplazado por simulación |
 | 7 | Análisis, costo-beneficio e informe | Simulación de la planta, animación, reporte y prototipo (30 de noviembre) | **[ ]** | **[ ]** | **[ ]** | Trabajo concentrado en pocos días |
 
 Hechos que sí constan en el repositorio y pueden apoyar el seguimiento: anteproyecto y prototipo web (5 de octubre); contrato de eventos, puente local y simulador del portal RFID (Héctor, 30 de noviembre); simulación de la planta y de una cámara (30 de noviembre).
 
-**Lección aprendida:** el seguimiento semanal debió llevarse por escrito desde el inicio, con una reunión fija con la empresa.
+**Lección aprendida:** conviene dejar por escrito, desde el inicio, el calendario de visitas y los datos que la empresa pondrá a disposición, y avisar a tiempo cuando no se cumpla.

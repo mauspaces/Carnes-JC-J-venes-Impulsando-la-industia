@@ -360,7 +360,7 @@ const footer = new Footer({
           wrap: { type: TextWrappingType.NONE },
         },
       }),
-      new TextRun({ text: 'UbicaJC · Anteproyecto · Reto Carnes JC · JII 2026    ', size: 15, color: GRIS }),
+      new TextRun({ text: (process.env.PIE || 'UbicaJC · Anteproyecto · Reto Carnes JC · JII 2026') + '    ', size: 15, color: GRIS }),
       new TextRun({ children: ['Página ', PageNumber.CURRENT, ' de ', PageNumber.TOTAL_PAGES], size: 15, color: GRIS }),
     ],
   })],

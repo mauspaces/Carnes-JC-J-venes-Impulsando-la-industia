@@ -99,6 +99,15 @@ section{margin:0 0 16px}
 .story .mini th,.story .mini td{padding:3px 12px 3px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--line-2)}
 .story .mini th{color:var(--ink-3);font-size:12px}
 .story ul{margin:0 0 8px;padding-left:20px}
+@media (min-width:900px){
+  .story:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px}
+  .story>*{grid-column:1}
+  .story .sbtns{grid-column:2;grid-row:1/span 3;flex-direction:column;align-items:stretch;align-self:start}
+  .story .bar{grid-column:1/-1;grid-row:4}
+  #stB{display:flex;gap:4px 28px;flex-wrap:wrap;align-items:flex-start}
+  #stB p{flex:1 1 380px;margin:0 0 8px}
+  #stB .mini{flex:0 0 auto}
+}
 .story .bar{height:4px;background:var(--line-2);border-radius:2px;overflow:hidden;margin-bottom:8px}
 .story .bar i{display:block;height:100%;width:0;background:var(--accent)}
 
@@ -144,7 +153,7 @@ svg text{font-family:var(--f-body)}
 .bx .tg{font-size:11px;font-weight:700;fill:var(--accent);text-anchor:end;paint-order:stroke;stroke:var(--surface);stroke-width:3px;letter-spacing:.03em;text-transform:uppercase}
 .bx.cold .tg{stroke:var(--cold)} .bx.fresh .tg{stroke:var(--fresh)}
 .bx{transition:opacity .25s}
-.dim .bx.dm{opacity:.62}
+.dim .bx.dm{opacity:.74}
 .bx.fc rect.r{stroke:var(--accent);stroke-width:2.5}
 .bx.srch rect.r{fill:var(--bad-soft)}
 .ov .look{fill:none;stroke:var(--bad);stroke-width:3;opacity:0}
@@ -230,7 +239,7 @@ footer .sim{font-weight:700;color:var(--ink)}
 <div class="sim-banner" role="note"><b>SIMULADO</b> con supuestos. No son mediciones de la planta.</div>
 <header class="top"><div class="top-in">
   <h1>Un día en la planta de Carnes JC</h1>
-  <p>El mismo día de 16 horas, con el sistema de hoy y con UbicaJC más portal RFID. Los puntos son canales (chicos) y tarimas (cuadrados).</p>
+  <p>El mismo día de 16 horas, con el sistema de hoy y con UbicaJC más portal RFID. Canales (puntos) y tarimas (cuadrados). 1x = 1 minuto simulado por segundo.</p>
 </div></header>
 
 <main>
@@ -252,7 +261,7 @@ footer .sim{font-weight:700;color:var(--ink)}
     <h2 id="stT"></h2>
     <div id="stB"></div>
     <div class="bar" aria-hidden="true"><i id="stBar"></i></div>
-    <div class="crow">
+    <div class="crow sbtns">
       <button class="btn" id="stPrev" type="button">Anterior</button>
       <button class="btn primary" id="stNext" type="button">Siguiente</button>
       <button class="btn" id="stEnd" type="button">Salir de la historia</button>
@@ -383,14 +392,14 @@ function geom(kind) {
   const cellOrder = [["C1", 0, 0], ["C3A", 1, 0], ["C3B", 0, 1], ["C4", 1, 1], ["C2", 2, 0], ["C5", 2, 1]];
   if (kind === "wide") {
     Object.assign(b, {
-      recepcion: { x: 10, y: 24, w: 160, h: 122 }, corte: { x: 190, y: 24, w: 120, h: 122 },
-      vacio: { x: 330, y: 24, w: 120, h: 122 }, embalaje: { x: 470, y: 24, w: 140, h: 122 },
-      espera: { x: 470, y: 186, w: 140, h: 100 }, anden: { x: 10, y: 186, w: 160, h: 192 }
+      recepcion: { x: 10, y: 24, w: 160, h: 100 }, corte: { x: 190, y: 24, w: 120, h: 100 },
+      vacio: { x: 330, y: 24, w: 120, h: 100 }, embalaje: { x: 470, y: 24, w: 140, h: 100 },
+      espera: { x: 470, y: 164, w: 140, h: 100 }, anden: { x: 10, y: 164, w: 160, h: 192 }
     });
-    cellOrder.forEach(([c, i, j]) => b[c] = { x: 190 + i * 86, y: 186 + j * 100, w: 78, h: 92 });
-    return { W: 620, H: 408, b, capY: 398, capX: 190,
-      arrows: [[170, 85, 190, 85], [310, 85, 330, 85], [450, 85, 470, 85], [540, 146, 540, 186], [470, 236, 442, 236], [190, 282, 172, 282]],
-      portal: { x: 456, y: 236, w: 12, h: 28, lx: 456, ly: 215, horiz: false } };
+    cellOrder.forEach(([c, i, j]) => b[c] = { x: 190 + i * 86, y: 164 + j * 100, w: 78, h: 92 });
+    return { W: 620, H: 386, b, capY: 376, capX: 190,
+      arrows: [[170, 74, 190, 74], [310, 74, 330, 74], [450, 74, 470, 74], [540, 124, 540, 164], [470, 214, 442, 214], [190, 260, 172, 260]],
+      portal: { x: 456, y: 214, w: 12, h: 28, lx: 456, ly: 193, horiz: false } };
   }
   Object.assign(b, {
     recepcion: { x: 6, y: 24, w: 348, h: 96 }, corte: { x: 6, y: 140, w: 168, h: 64 },
@@ -430,13 +439,13 @@ const LENS = {
     desc: "Resalta dónde se captura y dónde el portal RFID lee cada tarima. En el esquema, el portal solo existe en el escenario con UbicaJC.",
     kpis: [["capturas_por_canal", "Capturas manuales por canal", "capturas", 0, true], ["uso_captura_pct", "Uso de la estación de captura", "%", 1, true], ["recepcion_min", "Espera en recepción (media)", "min", 1, true], ["busqueda_min_dia", "Minutos buscando por día", "min", 1, true]],
     note: "<ul><li>Cada lectura del portal registra en Odoo qué tarima entró o salió y de qué cámara.</li><li>Diseño propuesto: si falla internet, el portal guarda las lecturas en el sitio y las envía a Odoo al volver la conexión. Es un diseño, no un resultado simulado.</li><li>La tasa de lectura del portal (80 %) es un supuesto.</li></ul>" },
-  sup: { name: "Supuestos y riesgos", focus: [], badges: true, tags: {}, camTag: "OBS observado · SUP supuesto",
+  sup: { name: "Supuestos y riesgos", focus: [], badges: true, tags: {}, camTag: "OBS observado · SUP supuesto · cámaras: tipo OBS, racks SUP",
     desc: "Marca cada etapa como observada en visita o plano (OBS) o supuesta (SUP). Los resultados dependen de los supuestos.",
     kpis: [["canales_dia", "Canales por día", "canales", 0, null, "obs"], ["tarimas_dia", "Tarimas por día (sale de 800 kg por tarima, supuesto)", "tarimas", 1, null, "sup"], ["uso_corte_pct", "Uso del corte (el cuello de botella simulado)", "%", 1, null, "sup"], ["busqueda_min_dia", "Minutos buscando por día (depende de 15 % de fantasmas, supuesto)", "min", 1, true, "sup"]],
     note: "" }
 };
 const BADGE = { recepcion: "OBS+SUP", corte: "OBS+SUP", vacio: "OBS+SUP", embalaje: "SUP", espera: "OBS+SUP", anden: "SUP" };
-CAMS.forEach(c => BADGE[c] = "OBS+SUP");
+CAMS.forEach(c => BADGE[c] = "");
 
 /* ---------- construcción del SVG de un panel ---------- */
 const mk = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
@@ -457,7 +466,7 @@ function build(P) {
     mk("text", { class: "lbl", x: r.x + 8, y: r.y + 18 }, gr).textContent = cell ? k : BOXES[k][0];
     mk("text", { class: "sb", x: r.x + 8, y: r.y + 31 }, gr).textContent = cell ? (COLD.has(k) ? "congelada" : "fresca") : BOXES[k][1];
     P.cnt[k] = mk("text", { class: "cn", x: r.x + r.w - 8, y: r.y + 18 }, gr); P.cnt[k].textContent = "0";
-    P.boxes[k] = { g: gr, r, tg: mk("text", { class: "tg", x: r.x + r.w - 7, y: r.y + r.h - 7 }, gr), bd: mk("text", { class: "tg", x: r.x + r.w - 7, y: r.y + 31 }, gr) };
+    P.boxes[k] = { g: gr, r, tg: mk("text", { class: "tg", x: r.x + r.w - 7, y: r.y + r.h - 7 }, gr), bd: mk("text", { class: "tg", x: r.x + r.w - 7, y: r.y + r.h - 7 }, gr) };
     if (cell) {
       const ov = mk("g", { class: "ov" }, P.over);
       mk("rect", { class: "look", x: r.x + 1.5, y: r.y + 1.5, width: r.w - 3, height: r.h - 3, rx: 7 }, ov);
@@ -764,9 +773,9 @@ const sb = B.S0.busqueda_min_dia, ub = B.S3.busqueda_min_dia;
 const ci = v => `${fmt(v[0], 1)} ± ${fmt(v[1], 1)}`;
 const STEPS = [
   { dur: 45, t: 470, speed: 4, lens: "oper", title: "Un día hoy, y una tarima que se busca",
-    html: () => { const s = longest(SC.S0), tot = SC.S0.searches.reduce((a, b) => a + b.min, 0); return `<p>Panel izquierdo, desde las ${hhmm(470)}. A las ${hhmm(s.t)} una tarima no está donde dice el sistema en ${s.cam}, y alguien la busca ${fmt(s.min, 0)} minutos. En este día simulado se pierden ${fmt(tot, 1)} minutos buscando; el promedio de 60 días simulados es ${ci(sb)} min.</p>`; } },
+    html: () => { const s = longest(SC.S0), tot = SC.S0.searches.reduce((a, b) => a + b.min, 0); return `<p>Panel «Hoy», desde las ${hhmm(470)}. A las ${hhmm(s.t)} una tarima no está donde dice el sistema en ${s.cam}, y alguien la busca ${fmt(s.min, 0)} minutos. En este día simulado se pierden ${fmt(tot, 1)} minutos buscando; el promedio de 60 días simulados es ${ci(sb)} min.</p>`; } },
   { dur: 45, t: 470, speed: 4, lens: "sis", title: "El mismo día con UbicaJC y portal RFID",
-    html: () => `<p>Panel derecho, mismas horas. Cada tarima se lee al cruzar el portal y su ubicación queda en Odoo, con una captura por canal en vez de tres. En este día simulado no hubo búsquedas; el promedio de 60 días es ${ci(ub)} min contra ${ci(sb)} de hoy.</p>` },
+    html: () => `<p>Panel «Con UbicaJC + RFID», mismas horas. Cada tarima se lee al cruzar el portal y su ubicación queda en Odoo, con una captura por canal en vez de tres. En este día simulado no hubo búsquedas; el promedio de 60 días es ${ci(ub)} min contra ${ci(sb)} de hoy.</p>` },
   { dur: 45, t: 200, speed: 16, lens: "sup", title: "¿Y si la gente deja de escanear?",
     html: () => { const f = D.sens_fantasma; return `<p>En el modelo, una tarima queda sin ubicación con probabilidad 15 % × (1 − cumplimiento de escaneo). Si el cumplimiento cae a cero, UbicaJC vuelve a la cifra de hoy por construcción. El JSON no trae una sensibilidad al cumplimiento; sí trae la de ubicaciones fantasma:</p><table class="mini"><tr><th>Fantasmas</th><th>Hoy (min/día)</th><th>UbicaJC (min/día)</th></tr>${f.map(r => `<tr><td class="num">${fmt(r.p * 100, 0)} %</td><td class="num">${fmt(r.S0.busqueda_min_dia[0], 1)}</td><td class="num">${fmt(r.S3.busqueda_min_dia[0], 1)}</td></tr>`).join("")}</table>`; } },
   { dur: 45, t: 0, speed: 16, lens: "cal", title: "Qué mediría el piloto",

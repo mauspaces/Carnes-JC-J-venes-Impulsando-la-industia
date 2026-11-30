@@ -29,6 +29,8 @@ Hicimos entre tres y cuatro visitas a la planta. Seguimos el recorrido del produ
 - **Cámaras.** Según el plano de la planta, son seis: C1 (congelado nacional), C3A, C3B y C4 (conservación de congelado), C2 (fresco nacional) y C5 (conservación de fresco). Las de congelado trabajan alrededor de -18 °C. Tienen 16 o 32 racks de cinco niveles y, según nos explicaron, caben tres tarimas por nivel [DATO]. Hay dos montacargas por turno.
 - **El sistema de ubicaciones.** Durante la primera visita el personal usaba un software al que llaman Zorro: antiguo, sin conexión con Odoo y dependiente de internet. Nos contaron que cuando se cae la conexión, se quedan sin sistema.
 
+![Fig. 1. Layout esquemático de la zona de trabajo: recepción de canales, corte, vacío, embalaje, cámaras y andén, con el flujo de una tarima y la posición propuesta de los portales RFID.](layout/layout_planta.png)
+
 Entre nuestra primera y segunda visita, el área de sistemas de Carnes JC implementó una nueva plataforma, con vista en 3D y alcance en varias áreas. Lo vemos como una buena noticia: confirma que la necesidad era real. Nuestro proyecto no pretende sustituirla; busca complementarla en lo que, hasta donde pudimos ver, aún no cubre: RFID en las cámaras de frío, análisis de datos para encontrar cuellos de botella y simulación de la operación. Es posible que existan funciones que no nos mostraron.
 
 ### El problema
@@ -99,7 +101,7 @@ Construimos un modelo de eventos discretos (SimPy) de todo el flujo, desde la ll
 | Búsqueda de tarimas en cámaras (min por día) | 40 | 39 | 5 | 1.6 |
 | Tiempo de carga de un camión (min) | 29 | 29 | 27 | 25 |
 
-![Fig. 1. Escenarios acumulativos de la simulación (simulado).](simulacion/figuras/fig3_planta_escenarios.png)
+![Fig. 2. Escenarios acumulativos de la simulación (simulado).](simulacion/figuras/fig3_planta_escenarios.png)
 
 Qué nos dice el modelo y qué no:
 - El escáner en recepción acorta el tiempo de un canal porque se apoya en la estimación del personal (capacidad +33%); hay que cronometrarlo.
@@ -166,11 +168,15 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 
 **Sostenimiento.** Se propone el ciclo PDCA (planear la medición, hacer el piloto, verificar con los indicadores, actuar estandarizando) y, si un indicador falla de forma repetida, un análisis 8D.
 
-## Referencias (borrador)
+## Referencias
+
 
 [1] N. DeHoratius y A. Raman, "Inventory record inaccuracy: An empirical analysis," *Management Science*, vol. 54, no. 4, pp. 627–641, 2008.
+
 [2] RFID Journal, caso Eskimo Cold Storage, 2014. https://www.rfidjournal.com/?p=74168 [V]
+
 [3] Odoo S.A., "FEFO removal strategy," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/shipping_receiving/removal_strategies/fefo.html [V]
+
 [4] Laniel y Émond, lectura RFID a 915 MHz en un contenedor refrigerado, 2010. https://agris.fao.org/search/en/records/65dec9ac0f3e94b9e5d15f3b [V]
 
 ## Anexos
