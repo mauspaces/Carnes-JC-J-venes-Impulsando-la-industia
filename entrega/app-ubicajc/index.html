@@ -590,6 +590,7 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
     <section id="tab-count" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-count" hidden></section>
     <section id="tab-log" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-log" hidden></section>
     <section id="tab-kpi" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-kpi" hidden></section>
+    <section id="tab-rfid" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-rfid" hidden></section>
   </main>
   <footer class="wrap foot">
     <span>Prototipo académico con datos simulados · Propuesta para el reto de Carnes JC · Jóvenes Impulsando la Industria 2026</span>
@@ -599,6 +600,7 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="tip" class="tip" role="tooltip" hidden></div>
 
+<script src="./rfid-iot.js"></script>
 <script>
 (() => {
 'use strict';
@@ -713,7 +715,7 @@ const MT = {
   CONTEO: {l: 'Conteo', c: 'mt-chk'},
   AJUSTE: {l: 'Ajuste', c: 'mt-adj'}
 };
-const TABS = [['map', 'Mapa'], ['put', 'Acomodo'], ['find', 'Buscar'], ['out', 'Surtido'], ['move', 'Reubicar'], ['count', 'Conteos'], ['log', 'Bitácora'], ['kpi', 'Indicadores']];
+const TABS = [['map', 'Mapa'], ['put', 'Acomodo'], ['find', 'Buscar'], ['out', 'Surtido'], ['move', 'Reubicar'], ['count', 'Conteos'], ['log', 'Bitácora'], ['kpi', 'Indicadores'], ['rfid', 'RFID / IoT']];
 const TAB_IDS = TABS.map(t => t[0]);
 
 const keyOf = (cam, r, n) => cam + '-R' + pad(r) + '-N' + n;
@@ -2271,7 +2273,7 @@ function drawSearchChart() {
   hit.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; cross.setAttribute('visibility', 'hidden'); hideTip(); });
 }
 
-const RENDER = {map: renderMap, put: renderPut, find: renderFind, out: renderOut, move: renderMove, count: renderCount, log: renderLog, kpi: renderKpi};
+const RENDER = {map: renderMap, put: renderPut, find: renderFind, out: renderOut, move: renderMove, count: renderCount, log: renderLog, kpi: renderKpi, rfid: () => window.UbicaJCRFID.render($('#tab-rfid'))};
 
 /* =========================================================
    Acciones (delegación de eventos)
@@ -2295,6 +2297,9 @@ function redrawGraphics() {
 const pickRand = a => a[Math.floor(Math.random() * a.length)];
 
 const ACT = {
+  'rfid-connect': () => window.UbicaJCRFID.connect(),
+  'rfid-disconnect': () => window.UbicaJCRFID.disconnect(),
+  'rfid-clear': () => window.UbicaJCRFID.clear(),
   tab: d => setTab(d.tab),
   guide: () => toggleGuide(),
   'guide-go': d => { toggleGuide(false, true); GUIDE[+d.i].go(); if (lostFocus()) $('#tab-' + S.ui.tab).focus({preventScroll: true}); },
