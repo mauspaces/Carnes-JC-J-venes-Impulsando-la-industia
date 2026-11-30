@@ -195,6 +195,9 @@ main.wrap,.tab,.panel,.ficha,.step-b,.kpi,.task,.task-res,.chart,.guide,.target,
 .offline{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;background:var(--warn-soft);border:1px solid var(--warn);border-radius:var(--r)}
 .offline > svg.ic{width:24px;height:24px;color:var(--warn)}
 .offline p{flex:1 1 280px;min-width:0}
+.portal{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:10px 16px;border:1px solid var(--accent);border-radius:var(--r);font:500 .8125rem/1.35 var(--f-mono)}
+.portal b{color:var(--accent)}
+.portal .off{color:var(--warn)}
 
 /* Botones */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);font-weight:600;font-size:.9375rem;line-height:1.1;text-align:center}
@@ -582,6 +585,7 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
   <main class="wrap" id="main">
     <section id="guide" class="guide" hidden aria-label="Guion de demostración"></section>
     <div id="offline" class="offline" hidden></div>
+    <div id="portal" class="portal" role="status" aria-live="polite" hidden></div>
     <section id="tab-map" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-map"></section>
     <section id="tab-put" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-put" hidden></section>
     <section id="tab-find" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-find" hidden></section>
@@ -709,6 +713,7 @@ const MT = {
   ACOMODO: {l: 'Acomodo', c: 'mt-in'},
   REUBICACION: {l: 'Reubicación', c: 'mt-in'},
   SALIDA: {l: 'Salida', c: 'mt-out'},
+  PORTAL: {l: 'Portal RFID', c: 'mt-in'},
   NO_ENCONTRADO: {l: 'No encontrado', c: 'mt-bad'},
   CONTEO: {l: 'Conteo', c: 'mt-chk'},
   AJUSTE: {l: 'Ajuste', c: 'mt-adj'}
@@ -1648,7 +1653,7 @@ function pendingHTML() {
   const u = S.ui.put || {};
   const items = S.pending.map(m => {
     const p = S.pallets[m];
-    return '<li class="pend-i' + (u.m === m ? ' is-on' : '') + '"><div class="pend-main"><span class="mono b">' + m + '</span><span>' + esc(pname(p.sku)) + ' <span class="ttag t-' + ptype(p.sku) + '">' + TYPE[ptype(p.sku)].one + '</span></span><span class="mono small muted">' + p.lot + ' · ' + p.boxes + '\u00a0cajas · ' + fmtKg(p.kg) + '</span><span class="small muted">' + esc(p.origin) + ' · ' + fmtT(p.qts || p.prod) + '</span></div><button type="button" class="btn" data-act="put-take" data-m="' + m + '">Tomar</button></li>';
+    return '<li class="pend-i' + (u.m === m ? ' is-on' : '') + '"><div class="pend-main"><span class="mono b">' + m + '</span><span>' + esc(pname(p.sku)) + ' <span class="ttag t-' + ptype(p.sku) + '">' + TYPE[ptype(p.sku)].one + '</span></span><span class="mono small muted">' + p.lot + ' · ' + p.boxes + '\u00a0cajas · ' + fmtKg(p.kg) + '</span><span class="small muted">' + esc(p.origin) + ' · ' + fmtT(p.qts || p.prod) + '</span>' + (p.portal ? '<span class="small"><b>Entró por el portal RFID de ' + p.portal.cam + ' a las ' + fmtT(p.portal.ts) + '</b> · falta confirmar la posición</span>' : '') + '</div><button type="button" class="btn" data-act="put-take" data-m="' + m + '">Tomar</button></li>';
   }).join('');
   return '<div class="panel-h"><h3>Por acomodar</h3><span class="chip">' + (S.online ? 'Odoo (simulado) · en línea' : 'Copia local · sin internet') + '</span></div>' +
     '<p class="small muted">Tarimas registradas en Odoo por embalaje o recepción que aún no entran a cámara. ' + (S.online ? '' : 'Sin internet se usa la última copia local; los datos también vienen en la etiqueta master (GS1-128).') + '</p>' +
@@ -1754,12 +1759,14 @@ function registerPut(key, note) {
   render();
   reveal('#tab-put .flow', 'start');
 }
-function newPending() {
-  const prod = CATALOG[Math.floor(Math.random() * CATALOG.length)];
+// fixedM/type: tarima que llega por el portal RFID con su master y el tipo de la cámara
+function newPending(fixedM, type) {
+  const pool = type ? CATALOG.filter(p => p.t === type) : CATALOG;
+  const prod = pool[Math.floor(Math.random() * pool.length)];
   const now = Date.now(), yy = String(new Date(now).getFullYear()).slice(2);
   let max = 0;
   Object.keys(S.pallets).forEach(m => { if (m.slice(4, 6) === yy) max = Math.max(max, +m.slice(7)); });
-  const m = 'MST-' + yy + '-' + pad(max + 1 + Math.floor(Math.random() * 3), 6);
+  const m = fixedM || 'MST-' + yy + '-' + pad(max + 1 + Math.floor(Math.random() * 3), 6);
   const ym = yy + pad(new Date(now).getMonth() + 1);
   const same = Object.values(S.pallets).find(p => p.sku === prod.sku && sod(p.prod) === sod(now));
   let lot = same ? same.lot : null;
@@ -2604,6 +2611,77 @@ setInterval(() => {
 setInterval(() => { if (S.ui.tab === 'count' && !(document.activeElement && document.activeElement.closest('#tab-count'))) renderCount(); }, 60000);
 
 /* =========================================================
+   Portal RFID en vivo (solo cuando la página la sirve portal/puente/puente.py)
+   Contrato de eventos: portal/CONTRATO.md
+   ========================================================= */
+const PORTAL = {on: false, seen: false, door: {}, temp: {}, feed: []};
+function renderPortal() {
+  const el = $('#portal');
+  el.hidden = !PORTAL.seen;
+  if (!PORTAL.seen) return;
+  const cams = Array.from(new Set(Object.keys(PORTAL.door).concat(Object.keys(PORTAL.temp)))).sort();
+  setHTML(el, (PORTAL.on ? '<b>● Portal RFID en vivo</b>' : '<b class="off">● Portal RFID: sin conexión con el puente, reintentando…</b>') +
+    cams.map(c => {
+      const d = PORTAL.door[c], t = PORTAL.temp[c];
+      return '<span>' + c + ' · puerta ' + (d ? d.estado + (d.s != null ? ' (abierta ' + d.s + ' s)' : '') : '—') + ' · ' + (t != null ? t.toFixed(1) + ' °C' : '—') + '</span>';
+    }).join('') +
+    PORTAL.feed.map(f => '<span class="muted">' + fmtT(f.ts) + ' ' + esc(f.txt) + '</span>').join(''));
+}
+// Aplica un paso por la cortina al inventario. Devuelve el texto para el panel.
+function portalPaso(e) {
+  const cam = e.camara, m = e.master, who = 'Portal RFID ' + cam;
+  if (!m) { toast('Portal ' + cam + ': el tag ' + e.tag + ' no tiene etiqueta master dada de alta. Revisar la tarima en la cortina.', 'bad'); return 'tag sin alta ' + e.tag; }
+  let p = S.pallets[m];
+  // Con un solo lector la dirección la deduce el puente; el inventario del prototipo sabe más.
+  const salida = e.dir_inferida || !e.dir || e.dir === 'desconocida' ? !!p && p.st !== 'por_acomodar' : e.dir === 'salida';
+  if (!salida) {
+    if (!p) { newPending(m, CH[cam] && CH[cam].type); p = S.pallets[m]; }
+    if (p.st !== 'por_acomodar') { addMove({type: 'PORTAL', m, user: who, from: 'Cortina ' + cam, to: cam, note: 'Entrada detectada, pero la tarima figuraba como ' + p.st}); toast(m + ' entró a ' + cam + ', pero el sistema la tenía como ' + p.st + '. Revisar.', 'warn'); return 'entrada ' + m + ' (revisar)'; }
+    p.portal = {cam, ts: Date.now()};
+    addMove({type: 'PORTAL', m, user: who, from: 'Cortina ' + cam, to: 'Por acomodar', note: 'Entrada detectada por RFID; falta confirmar la posición con doble escaneo'});
+    toast(m + ' entró a ' + cam + ' por el portal. Quedó en Acomodo para confirmar su posición.', 'info');
+    return 'entrada ' + m;
+  }
+  if (!p) { toast(m + ' salió de ' + cam + ', pero no existe en el inventario.', 'warn'); return 'salida ' + m + ' (desconocida)'; }
+  if (p.st === 'despachada') {
+    addMove({type: 'PORTAL', m, user: who, from: cam, to: 'Cortina ' + cam, note: 'Salida confirmada por RFID (coincide con el surtido)'});
+    toast('Salida de ' + m + ' confirmada por el portal de ' + cam + '.', 'ok');
+    return 'salida ' + m + ' ✓';
+  }
+  // Salió sin orden de surtido: sin portal esto sería una ubicación fantasma.
+  addMove({type: 'PORTAL', m, user: who, from: p.loc || cam, to: 'Cortina ' + cam, note: 'ALERTA: salida sin orden de surtido'});
+  toast('Alerta: ' + m + ' salió de ' + cam + ' sin orden de surtido. Sin el portal habría quedado como ubicación fantasma.', 'bad');
+  if (p.st === 'almacenada' && p.loc) { p.ghost = {real: null}; reportMissing(p.loc, 'portal RFID'); }
+  return 'salida SIN SURTIDO ' + m;
+}
+function portalConnect() {
+  if (!window.EventSource || !location.pathname.startsWith('/prototipo/')) return;
+  const es = new EventSource('/api/stream');
+  es.onerror = () => { if (PORTAL.on) { PORTAL.on = false; renderPortal(); } };
+  es.addEventListener('estado', ev => {
+    const est = JSON.parse(ev.data);
+    Object.entries(est.puertas || {}).forEach(([c, d]) => { PORTAL.door[c] = {estado: d.estado}; });
+    Object.entries(est.temperaturas || {}).forEach(([c, t]) => { PORTAL.temp[c] = t.c; });
+    PORTAL.on = PORTAL.seen = true; renderPortal();
+  });
+  es.addEventListener('portal', ev => {
+    const e = JSON.parse(ev.data);
+    if (e.tipo === 'temp') {
+      const prev = PORTAL.temp[e.camara], warm = CH[e.camara] && CH[e.camara].type === 'C' ? -15 : 5;
+      if (e.c > warm && !(prev > warm)) toast('Temperatura de ' + e.camara + ': ' + e.c.toFixed(1) + ' °C, fuera de rango.', 'bad');
+      PORTAL.temp[e.camara] = e.c;
+    } else if (e.tipo === 'puerta') {
+      PORTAL.door[e.camara] = {estado: e.estado, s: e.estado === 'cerrada' ? e.abierta_s : null};
+      if (e.estado === 'cerrada' && e.abierta_s >= 60) toast('La cortina de ' + e.camara + ' estuvo abierta ' + e.abierta_s + ' s. Riesgo para la cadena de frío.', 'warn');
+    } else if (e.tipo === 'paso') {
+      PORTAL.feed = [{ts: Date.now(), txt: portalPaso(e)}].concat(PORTAL.feed).slice(0, 3);
+      save(); render();
+    }
+    renderPortal();
+  });
+}
+
+/* =========================================================
    Arranque
    ========================================================= */
 S = load() || seed();
@@ -2612,6 +2690,7 @@ S.ui.hl = S.ui.hl && S.pos[S.ui.hl] ? S.ui.hl : null;
 applyTheme();
 render();
 if (S.online && queueLen()) scheduleSync();
+portalConnect();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawGraphics).catch(() => {});
 })();
 </script>
