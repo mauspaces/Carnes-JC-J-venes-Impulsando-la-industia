@@ -236,7 +236,9 @@
             '<div class="fld"><label class="fld-lab" for="rfid-epc">Código EPC (hexadecimal)</label><input id="rfid-epc" class="inp mono" required maxlength="64" placeholder="E2801191A5030061A1B2C3D4" value=""></div>' +
             '<div class="fld"><label class="fld-lab" for="rfid-master">Etiqueta master</label><input id="rfid-master" class="inp mono" required maxlength="16" placeholder="MST-26-000123"></div>' +
           '</div>' +
-          '<div class="btn-row"><button type="submit" class="btn btn-pri">Guardar asociación</button></div>' +
+          '<div class="btn-row"><button type="submit" class="btn btn-pri">Guardar asociación</button>' +
+          '<button type="button" class="btn" data-rfid-action="export-links">Exportar vínculos</button>' +
+          '<label class="btn">Importar vínculos<input id="rfid-import" type="file" accept="application/json,.json" hidden></label></div>' +
         '</form>' +
         '<div class="tbl-wrap"><table><thead><tr><th>EPC</th><th>Etiqueta master</th><th>Producto</th><th>Ubicación registrada</th><th>Acción</th></tr></thead><tbody>' + linkRows + '</tbody></table></div>' +
       '</section>' +
@@ -280,6 +282,7 @@
       else if (action === 'disconnect') disconnect();
       else if (action === 'clear') clearReads();
       else if (action === 'unlink') unlink(button.dataset.epc);
+      else if (action === 'export-links') exportLinks();
       else if (action === 'test-read') testRead();
       else if (action === 'start-move') {
         const started = app.startMove(button.dataset.master);
@@ -306,6 +309,10 @@
       if (event.target && event.target.id === 'rfid-endpoint') {
         state.endpoint = String(event.target.value || '').trim();
         persist();
+      } else if (event.target && event.target.id === 'rfid-import') {
+        const file = event.target.files && event.target.files[0];
+        if (file) importLinks(file);
+        event.target.value = '';
       }
     });
   }
@@ -342,6 +349,44 @@
     const root = document.getElementById('tab-rfid');
     if (root && !root.hidden) render(root);
     return { ok: true };
+  }
+
+  function exportLinks() {
+    const backup = {schema: 1, app: 'UbicaJC', exportedAt: new Date().toISOString(), links: state.links};
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'ubicajc-rfid-vinculos.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function importLinks(file) {
+    file.text().then(raw => {
+      const data = JSON.parse(raw);
+      if (!data || data.schema !== 1 || !data.links || typeof data.links !== 'object' || Array.isArray(data.links)) {
+        throw new Error('El archivo no tiene el formato de respaldo RFID de UbicaJC.');
+      }
+      let added = 0, skipped = 0;
+      Object.entries(data.links).forEach(([rawEpc, rawMaster]) => {
+        const epc = normalizeEpc(rawEpc), master = normalizeMaster(rawMaster);
+        if (!validEpc(epc) || !master || !getPallet(master) || (state.links[epc] && state.links[epc] !== master)) { skipped++; return; }
+        const duplicate = Object.keys(state.links).find(key => key !== epc && state.links[key] === master);
+        if (duplicate) { skipped++; return; }
+        if (!state.links[epc]) added++;
+        state.links[epc] = master;
+      });
+      state.error = '';
+      persist();
+      notifyStatus();
+      render(document.getElementById('tab-rfid'));
+      const root = document.getElementById('tab-rfid');
+      const feedback = root && $('#rfid-feedback', root);
+      if (feedback) feedback.innerHTML = message('Respaldo importado', added + ' asociación(es) agregada(s); ' + skipped + ' omitida(s) por conflicto o porque la tarima no existe en este inventario.', skipped ? 'warn' : 'ok');
+    }).catch(error => setError(error && error.message ? error.message : 'No se pudo leer el archivo de respaldo.'));
   }
 
   function unlink(rawEpc) {
