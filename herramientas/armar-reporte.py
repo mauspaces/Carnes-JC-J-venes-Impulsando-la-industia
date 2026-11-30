@@ -135,7 +135,9 @@ I = r'''
 | Isolation Forest | 60 árboles, muestra de 256 | Valores usuales del método [5] |
 
 '''
-final = rep + A + C + "\n" + anx.rstrip() + "\n" + G + I + ia
+odoo = leer("odoo", "diseno-conexion-odoo.md")
+odoo = "\n## Anexo J. Diseño de la conexión con Odoo\n" + odoo[odoo.index("\n"):].replace("\n## ", "\n### ")
+final = rep + A + C + "\n" + anx.rstrip() + "\n" + G + I + ia + odoo
 final = final.replace("Seguimiento semanal con PPC y PAER (`anexos.md`)", "Seguimiento semanal con PPC y PAER")
 open(os.path.join(raiz, "reporte-pdf.md"), "w", encoding="utf-8").write(final)
 print(len(final.split()), "palabras")

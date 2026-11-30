@@ -90,7 +90,7 @@ UbicaJC no sustituye a Odoo ni a la plataforma nueva de sistemas; es una capa de
 3. **Acomodo y salida por caducidad (FEFO).** El sistema sugiere dónde acomodar según el tipo de cámara, el espacio libre y la fecha de caducidad, y al sacar indica qué tarima debe salir primero. Odoo ya maneja lotes con caducidad y la estrategia de salida FEFO, pero sus reglas de acomodo no consideran la caducidad [3] [V].
 4. **Portal RFID en la cortina de cada cámara.** Un lector registra solo cada tarima que entra o sale, de modo que el registro no dependa de que alguien se acuerde de escanear. Es la parte que el personal de sistemas nos comentó que aún no tiene en las cámaras de frío. El portal lee la etiqueta pegada **por fuera del emplaye**, porque el agua y el hielo del producto reducen la lectura: en un estudio con carga refrigerada se leyó 97.6% de las etiquetas en producto enlatado y 61.9% en carne fresca [4] [V]. Por eso lo proponemos con un piloto que mida la tasa de lectura real, y con el código de barras como respaldo. Para el prototipo definimos un contrato de eventos entre el portal (ESP32) y un puente local, con simulador y pruebas automáticas (Anexo A).
 5. **Conteo cíclico dirigido.** Cuando alguien reporta que una tarima "no está", la posición queda en verificación y se programa un conteo. Los conteos se priorizan por riesgo (posiciones con más movimientos y más tiempo sin revisar). El personal de logística mencionó los conteos cíclicos, así que esto coincide con su práctica.
-6. **Funcionamiento sin internet y conexión con Odoo.** El sistema corre en un servidor dentro de la planta y sincroniza con Odoo cuando hay red. La lectura de productos y lotes se haría por la API de Odoo; no tuvimos acceso, así que se presenta como diseño.
+6. **Funcionamiento sin internet y conexión con Odoo.** El sistema corre en un servidor dentro de la planta y sincroniza con Odoo cuando hay red. Odoo sigue siendo la fuente de verdad de producto, lote y caducidad, y UbicaJC la de la posición física: cada posición de rack se da de alta como ubicación de Odoo, cada tarima como paquete, y cada movimiento confirmado se escribe como transferencia interna, con un identificador que evita duplicados al reintentar. No tuvimos acceso, así que se presenta como diseño, con una implantación por fases que empieza en solo lectura sobre una copia de prueba (Anexo J).
 
 **Modelo de análisis (IA).** Construimos un modelo que cada día decide qué posiciones contar, en lugar de contarlas al azar. Usa Isolation Forest [5], un método de aprendizaje automático que detecta registros fuera de lo común sin necesitar ejemplos etiquetados; eso importa porque en la planta no se sabe de antemano qué registros están mal. Revisa siete variables que el sistema ya registra: el tiempo que la tarima lleva sin moverse comparado con su producto, si ya salieron tarimas más nuevas del mismo producto (FEFO saltado), si el último movimiento se tecleó en vez de escanearse, si se acomodó de noche, cuánto esperó para acomodarse y los reportes de "no encontrado" en su posición y en su rack. Con el portal RFID se suma una regla, que no es IA: si el portal vio salir una tarima sin orden de surtido, esa posición se cuenta primero. Un segundo modelo pronostica las salidas de cada producto y avisa qué tarimas no alcanzarán a salir antes de caducar.
 
@@ -211,6 +211,8 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 
 [5] F. T. Liu, K. M. Ting y Z.-H. Zhou, "Isolation Forest," en *Proc. IEEE International Conference on Data Mining (ICDM)*, 2008, pp. 413–422.
 
+[6] Odoo S.A., "External JSON-2 API," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/developer/reference/external_api.html [V]
+
 ## Anexos
 
 - **A.** Contrato de eventos del portal RFID y puente local (`portal/CONTRATO.md`).
@@ -222,4 +224,5 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 - **G.** Capturas del prototipo y de la animación.
 - **H.** Fuentes y su nivel de confianza (`proyecto-final/investigacion/`).
 - **I.** Modelo de análisis (IA) con datos sintéticos (`proyecto-final/ia/`).
+- **J.** Diseño de la conexión con Odoo (`proyecto-final/odoo/`).
 - Plano de la planta: solo si la empresa lo autoriza.
