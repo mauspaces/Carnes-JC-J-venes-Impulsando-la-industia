@@ -112,7 +112,30 @@ Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. *
 
 No se citan cifras de ahorro de fabricantes sin estudio de respaldo ni resultados de lectura en portales con tarimas de carne congelada, porque no existe un dato público; el piloto lo mediría.
 '''
-final = rep + A + C + "\n" + anx.rstrip() + "\n" + G
+ia = leer("ia", "resultados.md")
+ia = ia[ia.index("\n") + 1:].replace("## ", "### ").replace("Supuestos: ver `supuestos` en `resultados.json`. ", "")
+I = r'''
+## Anexo I. Modelo de análisis (IA) con datos sintéticos
+
+**Todo lo de este anexo es simulado.** Se generaron 90 días de operación de las seis cámaras con errores de registro inyectados a propósito; como los errores los pusimos nosotros, sabemos qué posiciones son fantasma y podemos medir al modelo. Los primeros 30 días se cuenta al azar y se juntan datos para entrenar; en los 60 siguientes se comparan tres formas de elegir las 10 posiciones a contar cada día. El modelo solo ve lo que el sistema registra, nunca la ubicación física real. Código y pruebas en `proyecto-final/ia/`.
+
+**Tabla I1.** Supuestos del modelo.
+
+| Parámetro | Valor | Origen |
+|---|---|---|
+| Tarimas por día y peso | 26 y 800 kg (60% congelado) | Igual que la simulación de planta (Anexo B) |
+| Posiciones contadas por día | 10 | Supuesto |
+| Movimientos tecleados en vez de escaneados | 5% (20% si la tarima esperó más de 3 h o es de noche) | Supuesto |
+| Movimiento tecleado que queda en otra posición | 35% | Supuesto |
+| Salidas sin registro | 3% de las tarimas surtidas | Supuesto |
+| Reubicaciones sin registro | 0.8 por día | Supuesto |
+| El surtidor reporta "no encontrado" | 35% de las veces | Supuesto |
+| Lectura del portal RFID | 85% | Supuesto, a medir en el piloto [4] |
+| Precio de referencia | $120 por kg | Supuesto del reporte |
+| Isolation Forest | 60 árboles, muestra de 256 | Valores usuales del método [5] |
+
+'''
+final = rep + A + C + "\n" + anx.rstrip() + "\n" + G + I + ia
 final = final.replace("Seguimiento semanal con PPC y PAER (`anexos.md`)", "Seguimiento semanal con PPC y PAER")
 open(os.path.join(raiz, "reporte-pdf.md"), "w", encoding="utf-8").write(final)
 print(len(final.split()), "palabras")

@@ -92,7 +92,9 @@ UbicaJC no sustituye a Odoo ni a la plataforma nueva de sistemas; es una capa de
 5. **Conteo cíclico dirigido.** Cuando alguien reporta que una tarima "no está", la posición queda en verificación y se programa un conteo. Los conteos se priorizan por riesgo (posiciones con más movimientos y más tiempo sin revisar). El personal de logística mencionó los conteos cíclicos, así que esto coincide con su práctica.
 6. **Funcionamiento sin internet y conexión con Odoo.** El sistema corre en un servidor dentro de la planta y sincroniza con Odoo cuando hay red. La lectura de productos y lotes se haría por la API de Odoo; no tuvimos acceso, así que se presenta como diseño.
 
-**Modelo de análisis.** Planteamos un modelo de detección de anomalías que marque tarimas con movimientos sospechosos (salidas sin registro, tiempos fuera de lo normal) y priorice los conteos. Con los datos que tenemos solo puede entrenarse con datos sintéticos; lo presentamos como demostración del método, que se reentrenaría con los datos reales del piloto [DATO: resultado del modelo de Héctor].
+**Modelo de análisis (IA).** Construimos un modelo que cada día decide qué posiciones contar, en lugar de contarlas al azar. Usa Isolation Forest [5], un método de aprendizaje automático que detecta registros fuera de lo común sin necesitar ejemplos etiquetados; eso importa porque en la planta no se sabe de antemano qué registros están mal. Revisa siete variables que el sistema ya registra: el tiempo que la tarima lleva sin moverse comparado con su producto, si ya salieron tarimas más nuevas del mismo producto (FEFO saltado), si el último movimiento se tecleó en vez de escanearse, si se acomodó de noche, cuánto esperó para acomodarse y los reportes de "no encontrado" en su posición y en su rack. Con el portal RFID se suma una regla, que no es IA: si el portal vio salir una tarima sin orden de surtido, esa posición se cuenta primero. Un segundo modelo pronostica las salidas de cada producto y avisa qué tarimas no alcanzarán a salir antes de caducar.
+
+Como no tuvimos datos de la operación, lo probamos con 90 días **sintéticos** de las seis cámaras, con errores de registro inyectados a tasas supuestas (Anexo I). Con el mismo número de conteos (10 posiciones por día), las ubicaciones fantasma en el sistema bajan en promedio de 43 a 28, y a 21 con la regla del portal; las búsquedas fallidas bajan entre 68% y 79%, y la alerta de caducidad anticipó con al menos 7 días cerca del 70% de los kilos que se perdieron. Son resultados de un modelo con supuestos, no mediciones: el modelo se reentrenaría con los datos del piloto.
 
 ### Simulación de la planta
 Construimos un modelo de eventos discretos (SimPy) de todo el flujo, desde la llegada de los 2 camiones con 120 canales hasta el andén, con 6 cámaras y 2 montacargas. De los 120 canales sale la carga logística: con los supuestos del modelo (250 kg por canal, 70% de rendimiento y 800 kg por tarima) son unas 26 tarimas por día. Todos los tiempos de proceso y las proporciones son supuestos nuestros, declarados en el Anexo B; **los resultados son simulados, no medidos**.
@@ -206,6 +208,8 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 [3] Odoo S.A., "FEFO removal strategy," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/shipping_receiving/removal_strategies/fefo.html [V]
 
 [4] Laniel y Émond, lectura RFID a 915 MHz en un contenedor refrigerado, 2010. https://agris.fao.org/search/en/records/65dec9ac0f3e94b9e5d15f3b [V]
+
+[5] F. T. Liu, K. M. Ting y Z.-H. Zhou, "Isolation Forest," en *Proc. IEEE International Conference on Data Mining (ICDM)*, 2008, pp. 413–422.
 
 ## Anexo A. Contrato de eventos del portal RFID
 
@@ -389,3 +393,60 @@ Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. *
 | GS1, guía de carne y aves | Etiquetado de tarimas con SSCC | Estándar | Alta |
 
 No se citan cifras de ahorro de fabricantes sin estudio de respaldo ni resultados de lectura en portales con tarimas de carne congelada, porque no existe un dato público; el piloto lo mediría.
+
+## Anexo I. Modelo de análisis (IA) con datos sintéticos
+
+**Todo lo de este anexo es simulado.** Se generaron 90 días de operación de las seis cámaras con errores de registro inyectados a propósito; como los errores los pusimos nosotros, sabemos qué posiciones son fantasma y podemos medir al modelo. Los primeros 30 días se cuenta al azar y se juntan datos para entrenar; en los 60 siguientes se comparan tres formas de elegir las 10 posiciones a contar cada día. El modelo solo ve lo que el sistema registra, nunca la ubicación física real. Código y pruebas en `proyecto-final/ia/`.
+
+**Tabla I1.** Supuestos del modelo.
+
+| Parámetro | Valor | Origen |
+|---|---|---|
+| Tarimas por día y peso | 26 y 800 kg (60% congelado) | Igual que la simulación de planta (Anexo B) |
+| Posiciones contadas por día | 10 | Supuesto |
+| Movimientos tecleados en vez de escaneados | 5% (20% si la tarima esperó más de 3 h o es de noche) | Supuesto |
+| Movimiento tecleado que queda en otra posición | 35% | Supuesto |
+| Salidas sin registro | 3% de las tarimas surtidas | Supuesto |
+| Reubicaciones sin registro | 0.8 por día | Supuesto |
+| El surtidor reporta "no encontrado" | 35% de las veces | Supuesto |
+| Lectura del portal RFID | 85% | Supuesto, a medir en el piloto [4] |
+| Precio de referencia | $120 por kg | Supuesto del reporte |
+| Isolation Forest | 60 árboles, muestra de 256 | Valores usuales del método [5] |
+
+
+Datos sintéticos, 5 semillas, 60 días de prueba después de 30 de entrenamiento. 10 posiciones contadas por día en todos los casos. Media (mínimo a máximo entre semillas).
+
+| Estrategia | Fantasmas en el sistema (promedio diario) | % de conteos que encuentran un error | % de fantasmas del día encontrados | Búsquedas fallidas en 60 d | Merma (kg en 60 d) |
+|---|---|---|---|---|---|
+| Conteo al azar (hoy) | 43.3 (32.5 a 55.0) | 8.8 (6.2 a 10.3) | 2.1 (1.2 a 2.8) | 2070 (1407 a 3054) | 30400 (16000 a 45600) |
+| Modelo IA | 28.5 (21.6 a 32.8) | 14.4 (13.2 a 17.0) | 5.1 (4.4 a 6.0) | 670 (349 a 958) | 15840 (3200 a 23200) |
+| Modelo IA + regla del portal RFID | 21.2 (15.4 a 28.5) | 18.4 (15.7 a 21.5) | 8.7 (7.0 a 10.7) | 441 (248 a 642) | 19840 (1600 a 27200) |
+
+### Lotes en riesgo de caducar (Modelo B)
+
+Alerta cuando, al ritmo pronosticado de salidas, una tarima no alcanza a salir en los próximos 10 días. 'Anticipada' = la alerta llegó al menos 7 días antes de caducar.
+
+| Estrategia de conteo | Merma total | Merma anticipada por la alerta | En pesos (a $120 /kg, supuesto) |
+|---|---|---|---|
+| Conteo al azar (hoy) | 30400 (16000 a 45600) kg | 21280 (7200 a 35200) kg | $2,553,600 de $3,648,000 |
+| Modelo IA | 15840 (3200 a 23200) kg | 11200 (1600 a 20800) kg | $1,344,000 de $1,900,800 |
+| Modelo IA + regla del portal RFID | 19840 (1600 a 27200) kg | 14080 (800 a 23200) kg | $1,689,600 de $2,380,800 |
+
+### Ejemplo: las 10 posiciones que el modelo manda contar un día
+
+| Posición | Puntaje | ¿Era fantasma? | Por qué |
+|---|---|---|---|
+| C4-R21-N3 | 0.704 | no | su último movimiento se tecleó, no se escaneó; se acomodó de noche; esperó mucho para acomodarse |
+| C3A-R15-N1 | 0.701 | no | su último movimiento se tecleó, no se escaneó; se acomodó de noche |
+| C5-R27-N2 | 0.684 | no | mucho tiempo sin moverse para su producto; se acomodó de noche; esperó mucho para acomodarse; reportes de 'no encontrado' en su rack esta semana |
+| C2-R24-N2 | 0.678 | no | su último movimiento se tecleó, no se escaneó; se acomodó de noche; esperó mucho para acomodarse |
+| C1-R24-N2 | 0.663 | no | se acomodó de noche; esperó mucho para acomodarse |
+| C3A-R16-N1 | 0.654 | no | se acomodó de noche; esperó mucho para acomodarse |
+| C1-R18-N5 | 0.651 | no | se acomodó de noche; esperó mucho para acomodarse; reportada como 'no encontrada' |
+| C4-R29-N1 | 0.649 | no | mucho tiempo sin moverse para su producto; ya salieron tarimas más nuevas de su producto (FEFO saltado); su último movimiento se tecleó, no se escaneó; reportada como 'no encontrada' |
+| C4-R20-N4 | 0.646 | sí | su último movimiento se tecleó, no se escaneó; esperó mucho para acomodarse; reportada como 'no encontrada' |
+| C1-R27-N3 | 0.646 | no | se acomodó de noche; esperó mucho para acomodarse |
+
+Ese día, 1 de las 10 posiciones elegidas tenía un error. En promedio el modelo encuentra un error en 14% de sus conteos (18% con el portal), contra 9% al azar. Los errores encontrados se corrigen, por eso al día siguiente quedan menos fantasmas por encontrar.
+
+Todo se debe reentrenar y medir con los datos del piloto.
