@@ -13,7 +13,7 @@ Prototipo académico de un sistema de ubicación y trazabilidad de tarimas para 
 - **Reubicar:** confirmación de origen y destino mediante escaneo.
 - **Conteos:** conteos cíclicos y tratamiento de ubicaciones no encontradas.
 - **Bitácora e Indicadores:** movimientos y métricas de demostración.
-- **RFID / IoT:** conexión WebSocket con un gateway, asociación de EPC con una etiqueta master, lecturas recientes y detección de discrepancias entre cámara detectada y cámara registrada.
+- **RFID / IoT:** conexión WebSocket con un gateway, asociación EPC–master, lecturas recientes, discrepancias de ubicación y última temperatura recibida por cada cámara.
 
 ## RFID / IoT: alcance actual
 
@@ -24,7 +24,7 @@ El módulo RFID es una **integración de software preparada para un gateway**, n
 3. Al volver a detectarse el EPC, el sistema compara la cámara que reporta el lector con la cámara de la ubicación registrada.
 4. Si hay discrepancia, UbicaJC ofrece iniciar el flujo existente de reubicación. El operador confirma el rack y nivel exactos.
 
-**Una lectura asociada a una cámara no determina por sí sola el rack ni el nivel.** Por seguridad, la detección RFID no cambia automáticamente la ubicación del inventario. La asociación EPC–master y el historial de lecturas se guardan en el almacenamiento local del navegador; todavía no se sincronizan entre equipos ni con Odoo.
+**Una lectura asociada a una cámara no determina por sí sola el rack ni el nivel.** Por seguridad, la detección RFID no cambia automáticamente la ubicación del inventario. La temperatura se muestra como telemetría recibida, pero no genera alarmas hasta validar límites operativos. Las asociaciones EPC–master, el historial de lecturas y las temperaturas recibidas se guardan en el almacenamiento local del navegador; todavía no se sincronizan entre equipos ni con Odoo.
 
 La pestaña incluye una acción de **lectura de prueba** claramente identificada. Sus eventos no se cuentan como lecturas físicas ni modifican el inventario. También permite **exportar e importar las asociaciones EPC–master** mediante un archivo JSON de respaldo; al importar, solo acepta masters que existan en el inventario local y omite conflictos.
 
