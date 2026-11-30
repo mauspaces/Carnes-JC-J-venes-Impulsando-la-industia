@@ -45,7 +45,7 @@ Se usan funciones estándar del módulo de Inventario, sin programar módulos nu
 
 ## Interfaz técnica
 
-- La API externa de Odoo. En la versión 19 se documenta la API JSON-2: `POST /json/2/<modelo>/<método>` (por ejemplo, `stock.quant.package/search_read`), autenticada con una clave de API en el encabezado `Authorization` [6] [V]. La misma documentación marca como obsoletas las interfaces XML-RPC y JSON-RPC, con retiro previsto en Odoo 22 [6] [V]. Si la planta usa una versión anterior, se usaría XML-RPC.
+- La API externa de Odoo. En la versión 19 se documenta la API JSON-2: `POST /json/2/<modelo>/<método>` (por ejemplo, `stock.quant.package/search_read`), autenticada con una clave de API en el encabezado `Authorization` [7] [V]. La misma documentación marca como obsoletas las interfaces XML-RPC y JSON-RPC, con retiro previsto en Odoo 22 [7] [V]. Si la planta usa una versión anterior, se usaría XML-RPC.
 - Un usuario de integración propio, con permisos solo de Inventario, y su propia clave de API. Nada de contraseñas de personas.
 - Conexión solo desde el servidor de la planta, por HTTPS.
 
