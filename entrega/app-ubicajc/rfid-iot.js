@@ -225,7 +225,7 @@
           '</div></div>' +
         '</div>' +
         (state.error ? message('Estado de conexión', state.error, 'warn') : '') +
-        '<p class="small muted">El navegador se comunica con un gateway de red; el driver del lector depende del modelo físico instalado.</p>' +
+        '<div id="rfid-feedback"></div><p class="small muted">El navegador se comunica con un gateway de red; el driver del lector depende del modelo físico instalado.</p>' +
       '</section>' +
 
       '<section class="panel">' +
@@ -233,7 +233,7 @@
         '<p class="small muted">Lee el EPC de la etiqueta RFID y escribe la etiqueta master que ya existe en el inventario de UbicaJC.</p>' +
         '<form data-rfid-form="link" autocomplete="off">' +
           '<div class="cols">' +
-            '<div class="fld"><label class="fld-lab" for="rfid-epc">Código EPC (hexadecimal)</label><input id="rfid-epc" class="inp mono" required maxlength="64" placeholder="E2801191A5030061A1B2C3D4"></div>' +
+            '<div class="fld"><label class="fld-lab" for="rfid-epc">Código EPC (hexadecimal)</label><input id="rfid-epc" class="inp mono" required maxlength="64" placeholder="E2801191A5030061A1B2C3D4" value=""></div>' +
             '<div class="fld"><label class="fld-lab" for="rfid-master">Etiqueta master</label><input id="rfid-master" class="inp mono" required maxlength="16" placeholder="MST-26-000123"></div>' +
           '</div>' +
           '<div class="btn-row"><button type="submit" class="btn btn-pri">Guardar asociación</button></div>' +
@@ -326,6 +326,15 @@
       setError(master + ' no existe en el inventario local de UbicaJC.');
       return { ok: false };
     }
+    if (state.links[epc] && state.links[epc] !== master) {
+      setError('Este EPC ya está vinculado a ' + state.links[epc] + '. Desvincúlalo antes de asignarlo a otra tarima.');
+      return { ok: false };
+    }
+    const duplicateTag = Object.keys(state.links).find(key => key !== epc && state.links[key] === master);
+    if (duplicateTag) {
+      setError(master + ' ya tiene asociada la etiqueta ' + duplicateTag + '. Desvincúlala primero si se trata de una sustitución.');
+      return { ok: false };
+    }
     state.links[epc] = master;
     state.error = '';
     persist();
@@ -347,7 +356,8 @@
   function setError(text) {
     state.error = text;
     const root = document.getElementById('tab-rfid');
-    if (root && !root.hidden) render(root);
+    const feedback = root && $('#rfid-feedback', root);
+    if (feedback) feedback.innerHTML = message('Revisa la operación', text, 'warn');
     notifyStatus();
   }
 
@@ -375,7 +385,7 @@
       epc,
       camera,
       antenna,
-      rssi: Number.isFinite(Number(event.rssi)) ? Number(event.rssi) : null,
+      rssi: event.rssi != null && Number.isFinite(Number(event.rssi)) ? Number(event.rssi) : null,
       seenAt,
       source: source === 'test' ? 'test' : 'reader'
     });
@@ -470,6 +480,9 @@
     socket.onerror = () => {
       if (generation === state.generation) {
         state.error = 'No fue posible comunicarse con el gateway. Verifica IP, puerto, red y servicio.';
+        const root = document.getElementById('tab-rfid');
+        const feedback = root && $('#rfid-feedback', root);
+        if (feedback) feedback.innerHTML = message('Error de conexión', state.error, 'warn');
         notifyStatus();
       }
     };
