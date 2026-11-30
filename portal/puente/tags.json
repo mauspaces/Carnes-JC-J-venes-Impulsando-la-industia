@@ -1,0 +1,7 @@
+{
+  "_nota": "UID del tag RFID (hex en mayúsculas) -> etiqueta master de la tarima. Al llegar los tags reales, cambien los de prueba por sus UID (el monitor muestra el UID de cada tag que pasa).",
+  "04A1B2C3": "MST-26-900001",
+  "04D5E6F7": "MST-26-900002",
+  "8A3F21C9": "MST-26-900003",
+  "B7E0145D": "MST-26-900004"
+}

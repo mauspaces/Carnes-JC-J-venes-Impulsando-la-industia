@@ -29,3 +29,6 @@ la rama `main` y la carpeta `/ (root)`, y guarda. En un par de minutos queda dis
 - Mauro Acuña Olivarria, Ing. Mecatrónica
 - Francisco Efraín Pazos Quintero, Ing. Mecatrónica
 - Asesor: Jesús Renato Montoya Morales
+
+> Nota para el repo del equipo: este `index.html` es una copia de `prototipo/demo.html` hecha para el paquete independiente.
+> Los cambios se hacen en `prototipo/demo.html` y se vuelve a copiar aquí solo cuando se quiera actualizar el paquete.
