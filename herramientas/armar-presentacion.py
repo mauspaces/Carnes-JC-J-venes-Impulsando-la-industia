@@ -144,6 +144,11 @@ for i, t in enumerate(("Prototipo web con las 6 cámaras y vista 3D", "Contrato 
     txt(s, 8.3, 1.6 + i * 0.95, 4.5, 0.9, "✔  " + t, 16)
 txt(s, 0.6, 6.4, 7.4, 0.5, "Datos simulados · no es un sistema oficial de Carnes JC", 12, False, GRIS)
 
+# 10b Conceptos
+s = lamina("Así se vería UbicaJC en uso (concepto)", "Aclarar que son maquetas con datos de ejemplo. Recorrer: montacarguista, calidad, cadena de frío por tarima y dirección.")
+for k, (f, x, y, w, h) in enumerate((("concepto-montacargas.png", 0.5, 1.3, 2.9, 5.6), ("concepto-lotes-en-riesgo.png", 3.5, 1.3, 2.9, 5.6), ("concepto-cadena-de-frio.png", 6.5, 1.3, 6.3, 2.7), ("concepto-tablero-direccion.png", 6.5, 4.1, 6.3, 2.8))):
+    imagen(s, R("proyecto-final", "conceptos", f), x, y, w, h)
+
 # 11 Hoja de ruta
 s = lamina("Hacia dónde puede crecer", "Estas son propuestas: no están construidas. Se indican por horizontes.")
 for i, (t, c) in enumerate((("Ahora", "Posiciones etiquetadas, doble confirmación y conteo cíclico. Sin hardware nuevo."), ("Siguiente", "Portal RFID con sensores de puerta y temperatura; eventos compatibles con EPCIS de GS1; OCR del canal en recepción."),
@@ -156,7 +161,7 @@ txt(s, 0.6, 1.5, 12.1, 1.2, "Un piloto de 4 semanas en una cámara de congelado 
 for i, (t, c) in enumerate((("Semana 1", "Línea base: 20 búsquedas, 30 ubicaciones auditadas"), ("Semanas 2 y 3", "Operación en paralelo con el sistema actual"), ("Semana 4", "Medición y decisión: escalar, ajustar o detener"))):
     tarjeta(s, 0.6 + i * 4.1, 3.0, 3.9, 1.9, t, c, size=14)
 txt(s, 0.6, 5.3, 12.1, 0.6, "Se mide: tiempo de localización · exactitud de ubicación · tasa de lectura del portal", 18, True, OSC)
-txt(s, 0.6, 6.0, 12.1, 0.6, "Equipo de prueba estimado entre $6,600 y $15,700 MXN con las pistolas actuales (a cotizar).", 16, False, GRIS)
+txt(s, 0.6, 6.0, 12.1, 0.9, ["Equipo de prueba estimado entre $6,600 y $15,700 MXN con las pistolas actuales (a cotizar).", "Ejemplo: con un precio supuesto de $120/kg, una tarima de 800 kg vale ~$96,000; evitar perder una sola cubriría el equipo."], 15, False, GRIS)
 
 # 13 Cierre
 s = prs.slides.add_slide(vacio)

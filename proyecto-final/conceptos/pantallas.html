@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Conceptos de pantalla UbicaJC</title>
+<style>
+:root{--rojo:#AB1A2D;--osc:#7A1121;--tinta:#25151A;--gris:#6B5B5F;--claro:#F4EEEF;--linea:#E0D3D6;--ok:#17804A;--warn:#B7791F;--azul:#CFE0EE}
+*{box-sizing:border-box}body{margin:0;background:#d9d2d3;font-family:Arial,Helvetica,sans-serif;color:var(--tinta);padding:24px;display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.pantalla{position:relative;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.cinta{background:#FFD166;color:#3a2a00;font-size:12px;font-weight:700;text-align:center;padding:5px 8px;letter-spacing:.03em}
+.top{background:var(--osc);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.top small{font-weight:400;opacity:.85;font-size:12px}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.ok{background:#D6EFDF;color:var(--ok)}.wa{background:#FBEBC6;color:#8a5a00}.ro{background:#F7DBD8;color:#a02222}.az{background:var(--azul);color:#1d3c58}
+.mono{font-family:Consolas,"Courier New",monospace}
+/* A */ #a{width:440px;height:760px}
+#a .cuerpo{padding:18px}
+.dejar{background:var(--osc);color:#fff;border-radius:14px;padding:18px;text-align:center}
+.dejar .et{font-size:14px;opacity:.85;letter-spacing:.12em}
+.dejar .cod{font-size:54px;font-weight:700;margin:6px 0}
+.paso{display:flex;gap:12px;align-items:center;padding:12px;border:2px solid var(--linea);border-radius:12px;margin-top:12px;font-size:18px}
+.paso b{font-size:22px}.paso.hecho{border-color:var(--ok);background:#EFF8F2}.paso.pend{border-color:var(--rojo)}
+.btn{margin-top:16px;background:var(--rojo);color:#fff;text-align:center;font-size:24px;font-weight:700;padding:18px;border-radius:14px}
+.pie{position:absolute;bottom:0;left:0;right:0;background:var(--claro);padding:10px 16px;font-size:13px;color:var(--gris)}
+/* B */ #b{width:380px;height:760px;background:var(--claro)}
+.tarjeta{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 14px;border-left:6px solid var(--rojo);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.tarjeta .t{font-weight:700;font-size:15px}.tarjeta .s{font-size:13px;color:var(--gris);margin-top:2px}
+.tarjeta .acc{margin-top:8px;font-size:13px;font-weight:700;color:var(--rojo)}
+/* C */ #c{width:740px;height:430px}
+.linea{display:flex;padding:10px 24px;gap:0;align-items:stretch;margin-top:14px}
+.nodo{flex:1;text-align:center;position:relative;font-size:13px}
+.nodo .p{width:22px;height:22px;border-radius:50%;background:var(--ok);margin:0 auto 6px;color:#fff;font-size:13px;line-height:22px}
+.nodo:not(:last-child)::after{content:"";position:absolute;top:10px;left:calc(50% + 14px);right:calc(-50% + 14px);height:3px;background:var(--ok)}
+.nodo b{display:block;font-size:14px}.nodo span{color:var(--gris)}
+.datos{display:flex;gap:12px;padding:0 24px;margin-top:14px}
+.dato{flex:1;background:var(--claro);border-radius:10px;padding:10px 12px}.dato .v{font-size:24px;font-weight:700;color:var(--osc)}.dato .l{font-size:12px;color:var(--gris)}
+/* D */ #d{width:900px;height:470px;background:var(--claro)}
+.kpis{display:flex;gap:12px;padding:16px}
+.kpi{flex:1;background:#fff;border-radius:12px;padding:12px 14px;border-top:5px solid var(--rojo)}.kpi .v{font-size:30px;font-weight:700}.kpi .l{font-size:12px;color:var(--gris)}.kpi .d{font-size:12px;font-weight:700;color:var(--ok);margin-top:4px}
+.cams{display:flex;gap:10px;padding:0 16px}
+.cam{flex:1;background:#fff;border-radius:12px;padding:10px}.cam .n{font-weight:700}.cam .m{height:8px;border-radius:4px;background:var(--linea);margin:8px 0}.cam .m i{display:block;height:100%;border-radius:4px;background:var(--rojo)}
+h3{margin:14px 16px 6px;font-size:14px;color:var(--osc)}
+</style></head><body>
+
+<div class="pantalla" id="a"><div class="cinta">CONCEPTO · datos de ejemplo · no es un sistema en operación</div>
+<div class="top"><div>UbicaJC <small>· Montacarguista 1</small></div><span class="chip ok">Red local ✓</span></div>
+<div class="cuerpo"><div class="dejar"><div class="et">DEJAR ESTA TARIMA EN</div><div class="cod mono">C3A-R07-N3</div><div style="font-size:15px">Cámara C3A · rack 7 · nivel 3</div></div>
+<div class="paso hecho"><b>✓</b><div>Tarima MST-26-000123<br><span style="font-size:14px;color:var(--gris)">Producto de ejemplo · lote L2610-072</span></div></div>
+<div class="paso"><b>2</b><div>Caduca en 312 días<br><span style="font-size:14px;color:var(--gris)">Va al fondo: hay lotes que caducan antes</span></div></div>
+<div class="paso pend"><b>3</b><div>Escanea la posición del rack<br><span style="font-size:14px;color:var(--gris)">Sin este escaneo no se registra</span></div></div>
+<div class="btn">ESCANEAR POSICIÓN</div></div>
+<div class="pie">Sincronizado con Odoo 12:41 · si se cae el internet sigue funcionando</div></div>
+
+<div class="pantalla" id="b"><div class="cinta">CONCEPTO · datos de ejemplo</div>
+<div class="top"><div>Lotes en riesgo <small>· Calidad</small></div><span class="chip wa">3 por vencer</span></div>
+<div class="tarjeta"><div class="t">Lote L2608-031 · C4-R12-N2</div><div class="s">Caduca en 18 días · 2 tarimas</div><div class="acc">SACAR PRIMERO</div></div>
+<div class="tarjeta" style="border-left-color:#B7791F"><div class="t">Lote L2608-044 · C1-R03-N4</div><div class="s">Caduca en 24 días · 1 tarima</div><div class="acc" style="color:#8a5a00">PROGRAMAR SALIDA</div></div>
+<div class="tarjeta" style="border-left-color:#B7791F"><div class="t">Lote L2609-012 · C2-R20-N1 (fresco)</div><div class="s">Caduca en 5 días · 1 tarima</div><div class="acc" style="color:#8a5a00">PRIORIDAD ALTA</div></div>
+<h3 style="margin-top:22px">Conteos pendientes</h3>
+<div class="tarjeta" style="border-left-color:#4a6fa5"><div class="t">C3A-R07-N3 · «no encontrada»</div><div class="s">Reportada hoy 10:12 · conteo en este turno</div></div>
+<div class="tarjeta" style="border-left-color:#4a6fa5"><div class="t">C4-R15-N5 · riesgo alto</div><div class="s">Muchos movimientos y 14 días sin revisar</div></div></div>
+
+<div class="pantalla" id="c"><div class="cinta">CONCEPTO · datos de ejemplo · el portal real se mediría en el piloto</div>
+<div class="top"><div>Cadena de frío por tarima <small>· MST-26-000123</small></div><span class="chip ok">Sin incidencias</span></div>
+<div class="linea"><div class="nodo"><div class="p">✓</div><b>Embalaje</b><span>10:42</span></div><div class="nodo"><div class="p">✓</div><b>Espera afuera</b><span>4 min</span></div><div class="nodo"><div class="p">✓</div><b>Cortina C3A</b><span>10:46 · portal RFID</span></div><div class="nodo"><div class="p">✓</div><b>Posición</b><span>C3A-R07-N3 · 10:49</span></div></div>
+<div class="datos"><div class="dato"><div class="v">4 min</div><div class="l">fuera de refrigeración</div></div><div class="dato"><div class="v">47 s</div><div class="l">puerta abierta al paso</div></div><div class="dato"><div class="v">-17.8 °C</div><div class="l">temperatura en la cortina</div></div><div class="dato"><div class="v">2</div><div class="l">confirmaciones (portal y posición)</div></div></div>
+<h3>Qué registra el portal</h3><div style="padding:0 24px;font-size:14px;color:var(--gris);line-height:1.6">Etiqueta leída por fuera del emplaye · dirección de paso (entrada o salida) · estado de la puerta · temperatura. Todo sin que nadie tenga que escanear.</div></div>
+
+<div class="pantalla" id="d"><div class="cinta">CONCEPTO · datos de ejemplo · no son mediciones</div>
+<div class="top"><div>Tablero de dirección <small>· 6 cámaras</small></div><span class="chip ok">Odoo sincronizado</span></div>
+<div class="kpis"><div class="kpi"><div class="v">97%</div><div class="l">exactitud de ubicación</div><div class="d">meta ≥ 97%</div></div><div class="kpi"><div class="v">2.4 min</div><div class="l">tiempo de localización (ejemplo)</div><div class="d">meta: -50% contra la línea base</div></div><div class="kpi"><div class="v">3</div><div class="l">lotes por vencer (30 días)</div><div class="d" style="color:#8a5a00">acción hoy</div></div><div class="kpi"><div class="v">2</div><div class="l">ubicaciones en verificación</div><div class="d">conteo en curso</div></div></div>
+<h3>Ocupación por cámara</h3>
+<div class="cams"><div class="cam"><div class="n">C1</div><div class="m"><i style="width:71%"></i></div><small>congelado · 71%</small></div><div class="cam"><div class="n">C2</div><div class="m"><i style="width:38%"></i></div><small>fresco · 38%</small></div><div class="cam"><div class="n">C3A</div><div class="m"><i style="width:74%"></i></div><small>congelado · 74%</small></div><div class="cam"><div class="n">C3B</div><div class="m"><i style="width:66%"></i></div><small>congelado · 66%</small></div><div class="cam"><div class="n">C4</div><div class="m"><i style="width:69%"></i></div><small>congelado · 69%</small></div><div class="cam"><div class="n">C5</div><div class="m"><i style="width:58%"></i></div><small>fresco · 58%</small></div></div>
+<h3>Eventos de hoy</h3><div style="padding:0 16px;font-size:14px;color:var(--gris);line-height:1.7">26 tarimas entraron · 25 salieron al andén · 1 «no encontrada» resuelta con conteo · 0 movimientos sin doble confirmación</div></div>
+</body></html>

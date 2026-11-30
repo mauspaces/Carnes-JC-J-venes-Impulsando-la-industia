@@ -84,6 +84,18 @@ G = r'''
 
 ![Fig. G4. La misma animación, en el paso de la historia que compara las ubicaciones fantasma (simulado).](animacion/capturas/escritorio-1366x800-claro-historia3.png)
 
+## Anexo G2. Conceptos de pantalla (propuestas, no existen)
+
+Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. **Son conceptos con datos de ejemplo; no son un sistema en operación ni contienen datos reales de la empresa.**
+
+![Fig. G5. Concepto: pantalla del montacarguista, con la posición sugerida y la confirmación por escaneo.](conceptos/concepto-montacargas.png)
+
+![Fig. G6. Concepto: alerta de lotes en riesgo y conteos pendientes.](conceptos/concepto-lotes-en-riesgo.png)
+
+![Fig. G7. Concepto: cadena de frío de una tarima, con los datos que registraría el portal.](conceptos/concepto-cadena-de-frio.png)
+
+![Fig. G8. Concepto: tablero de dirección con indicadores y ocupación de las seis cámaras.](conceptos/concepto-tablero-direccion.png)
+
 ## Anexo H. Fuentes y su nivel de confianza
 
 **Tabla H1.** Fuentes en las que se apoya el reporte. Las cifras se tomaron de resúmenes de búsqueda y deben confirmarse en el texto completo antes de citarse.

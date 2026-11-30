@@ -133,6 +133,8 @@ La decisión de escalar, ajustar o detener se toma con los resultados de la sema
 ### Costos
 El equipo para un piloto con las pistolas actuales se estimó entre $6,600 y $15,700 MXN (etiquetas para congelación, mini PC, no break e imprevistos). El portal RFID de prueba con módulos económicos se cotizará [DATO]; un portal industrial de lista cuesta unos 4,050 USD [V]. Los precios son de tiendas en línea, a cotizar con proveedores.
 
+**Punto de equilibrio (ejemplo con supuestos).** Con un precio de referencia supuesto de $120 pesos por kilo de producto (el dato real debe ponerlo la empresa), una tarima de 800 kg tiene un valor aproximado de $96,000. El equipo de prueba (de $6,600 a $15,700 pesos) equivale a menos de una quinta parte del valor de una sola tarima: **basta con evitar la pérdida de una tarima para cubrirlo**. Es un cálculo ilustrativo, no un ahorro medido; el piloto indicará con qué frecuencia ocurre una pérdida así.
+
 ### Hoja de ruta de innovación
 
 Además de lo que diseñamos y modelamos, proponemos una línea de crecimiento en tres horizontes. **Son propuestas: no están construidas ni medidas**, y se indica su madurez para que el comité vea qué es diseño, qué es siguiente paso y qué es visión.

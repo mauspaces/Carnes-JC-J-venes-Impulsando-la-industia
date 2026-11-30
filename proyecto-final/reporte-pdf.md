@@ -133,6 +133,8 @@ La decisión de escalar, ajustar o detener se toma con los resultados de la sema
 ### Costos
 El equipo para un piloto con las pistolas actuales se estimó entre $6,600 y $15,700 MXN (etiquetas para congelación, mini PC, no break e imprevistos). El portal RFID de prueba con módulos económicos se cotizará [DATO]; un portal industrial de lista cuesta unos 4,050 USD [V]. Los precios son de tiendas en línea, a cotizar con proveedores.
 
+**Punto de equilibrio (ejemplo con supuestos).** Con un precio de referencia supuesto de $120 pesos por kilo de producto (el dato real debe ponerlo la empresa), una tarima de 800 kg tiene un valor aproximado de $96,000. El equipo de prueba (de $6,600 a $15,700 pesos) equivale a menos de una quinta parte del valor de una sola tarima: **basta con evitar la pérdida de una tarima para cubrirlo**. Es un cálculo ilustrativo, no un ahorro medido; el piloto indicará con qué frecuencia ocurre una pérdida así.
+
 ### Hoja de ruta de innovación
 
 Además de lo que diseñamos y modelamos, proponemos una línea de crecimiento en tres horizontes. **Son propuestas: no están construidas ni medidas**, y se indica su madurez para que el comité vea qué es diseño, qué es siguiente paso y qué es visión.
@@ -354,6 +356,18 @@ Hechos que sí constan en el repositorio y pueden apoyar el seguimiento: antepro
 ![Fig. G3. Animación de un día en la planta (simulado): a la izquierda, "hoy" con una búsqueda de tarima en la cámara C1; a la derecha, el mismo día con UbicaJC y portal RFID.](animacion/capturas/escritorio-1366x800-claro-busqueda.png)
 
 ![Fig. G4. La misma animación, en el paso de la historia que compara las ubicaciones fantasma (simulado).](animacion/capturas/escritorio-1366x800-claro-historia3.png)
+
+## Anexo G2. Conceptos de pantalla (propuestas, no existen)
+
+Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. **Son conceptos con datos de ejemplo; no son un sistema en operación ni contienen datos reales de la empresa.**
+
+![Fig. G5. Concepto: pantalla del montacarguista, con la posición sugerida y la confirmación por escaneo.](conceptos/concepto-montacargas.png)
+
+![Fig. G6. Concepto: alerta de lotes en riesgo y conteos pendientes.](conceptos/concepto-lotes-en-riesgo.png)
+
+![Fig. G7. Concepto: cadena de frío de una tarima, con los datos que registraría el portal.](conceptos/concepto-cadena-de-frio.png)
+
+![Fig. G8. Concepto: tablero de dirección con indicadores y ocupación de las seis cámaras.](conceptos/concepto-tablero-direccion.png)
 
 ## Anexo H. Fuentes y su nivel de confianza
 
