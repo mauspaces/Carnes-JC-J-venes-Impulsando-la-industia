@@ -433,7 +433,7 @@
 
   function acceptTemperature(event, source) {
     const camera = String(event.camera || '').toUpperCase();
-    const celsius = Number(event.celsius);
+    const celsius = event.celsius == null ? NaN : Number(event.celsius);
     if (!CAMERAS.includes(camera) || !Number.isFinite(celsius) || celsius < -60 || celsius > 60) {
       setError('Telemetría ignorada: revisa la cámara y el campo celsius (-60 a 60 °C).');
       return false;
