@@ -1,81 +1,533 @@
-/* UbicaJC RFID / IoT bridge
- * Integra lectores RFID UHF mediante un gateway local WebSocket.
- * El navegador no controla directamente el hardware: requiere gateway compatible.
+/* UbicaJC RFID / IoT
+ * Puente WebSocket para lectores RFID UHF y asociación local EPC -> etiqueta master.
+ * La lectura de cámara identifica una zona, no un rack-nivel: nunca cambia inventario
+ * automáticamente. Una discrepancia propone una reubicación que el operador confirma.
  */
 (() => {
   'use strict';
-  const CAMERAS = ['C1','C2','C3A','C3B','C4','C5'];
-  const state = { socket:null, endpoint:'ws://192.168.1.50:8765', connected:false, reads:[], seen:new Map(), error:'', reconnect:null, manualStop:false };
-  const $ = (s, r=document) => r.querySelector(s);
-  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const stamp = v => { const d = new Date(v || Date.now()); return Number.isNaN(d.getTime()) ? new Date().toLocaleString('es-MX') : d.toLocaleString('es-MX'); };
+
+  const STORAGE_KEY = 'ubicajc-rfid-v2';
+  const CAMERAS = ['C1', 'C2', 'C3A', 'C3B', 'C4', 'C5'];
+  const DEFAULT_ENDPOINT = 'ws://192.168.1.50:8765';
+  const MAX_READS = 150;
+  const DEDUPE_MS = 1800;
+
+  const state = {
+    endpoint: DEFAULT_ENDPOINT,
+    connected: false,
+    socket: null,
+    generation: 0,
+    manualStop: false,
+    reconnectTimer: null,
+    retry: 0,
+    reads: [],
+    links: {},
+    seen: new Map(),
+    error: ''
+  };
+
+  let app = {
+    getPallet: () => null,
+    startMove: () => false,
+    openPallet: () => false,
+    onStatusChange: () => {}
+  };
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+  const normalizeMaster = value => {
+    const match = String(value || '').toUpperCase().replace(/\s+/g, '').match(/^MST-?(\d{2})-?(\d{6})$/);
+    return match ? 'MST-' + match[1] + '-' + match[2] : null;
+  };
+  const normalizeEpc = value => String(value || '').replace(/[\s:-]+/g, '').toUpperCase();
+  const validEpc = value => /^[A-F0-9]{8,64}$/.test(value);
+  const cameraOf = location => String(location || '').split('-')[0].toUpperCase();
+  const dateText = value => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'medium' });
+  };
+  const timeValue = value => {
+    if (typeof value === 'number' && Number.isFinite(value)) return value < 1e12 ? value * 1000 : value;
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : Date.now();
+  };
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        endpoint: state.endpoint,
+        links: state.links,
+        reads: state.reads.slice(0, MAX_READS)
+      }));
+    } catch (_) {
+      // La conexión y la pantalla siguen funcionando aunque el navegador bloquee localStorage.
+    }
+  }
+
+  function hydrate() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!saved || typeof saved !== 'object') return;
+      if (typeof saved.endpoint === 'string' && /^wss?:\/\//i.test(saved.endpoint)) state.endpoint = saved.endpoint;
+      if (saved.links && typeof saved.links === 'object' && !Array.isArray(saved.links)) {
+        Object.entries(saved.links).forEach(([epc, master]) => {
+          const cleanEpc = normalizeEpc(epc), cleanMaster = normalizeMaster(master);
+          if (validEpc(cleanEpc) && cleanMaster) state.links[cleanEpc] = cleanMaster;
+        });
+      }
+      if (Array.isArray(saved.reads)) {
+        state.reads = saved.reads.filter(row =>
+          row && validEpc(normalizeEpc(row.epc)) && CAMERAS.includes(String(row.camera || '').toUpperCase())
+        ).slice(0, MAX_READS).map(row => ({
+          epc: normalizeEpc(row.epc),
+          camera: String(row.camera).toUpperCase(),
+          antenna: row.antenna == null ? '' : String(row.antenna).slice(0, 24),
+          rssi: Number.isFinite(Number(row.rssi)) ? Number(row.rssi) : null,
+          seenAt: timeValue(row.seenAt),
+          source: row.source === 'test' ? 'test' : 'reader'
+        }));
+      }
+      state.reads.forEach(row => {
+        const key = row.epc + ':' + row.camera + ':' + row.antenna;
+        state.seen.set(key, Math.max(state.seen.get(key) || 0, row.seenAt));
+      });
+    } catch (_) {
+      // Ignora datos locales dañados sin romper UbicaJC.
+    }
+  }
+
+  function getPallet(master) {
+    try {
+      return app.getPallet(master) || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function analyzeRead(read) {
+    const master = state.links[read.epc];
+    if (!master) return { code: 'unlinked', label: 'Etiqueta sin vincular', tone: 'warn', master: '', pallet: null };
+    const pallet = getPallet(master);
+    if (!pallet) return { code: 'unknown', label: 'Master no encontrado', tone: 'bad', master, pallet: null };
+    if (pallet.st !== 'almacenada' || !pallet.loc) {
+      return { code: 'outside', label: 'Fuera de cámara', tone: 'warn', master, pallet };
+    }
+    const registeredCamera = cameraOf(pallet.loc);
+    if (registeredCamera !== read.camera) {
+      return { code: 'mismatch', label: 'Revisar ubicación', tone: 'bad', master, pallet, registeredCamera };
+    }
+    return { code: 'match', label: 'Cámara coincide', tone: 'ok', master, pallet, registeredCamera };
+  }
+
+  function realReads() {
+    return state.reads.filter(row => row.source === 'reader');
+  }
+
+  function status() {
+    const real = realReads();
+    const latest = real[0] || null;
+    return {
+      connected: state.connected,
+      endpoint: state.endpoint,
+      readCount: real.length,
+      linkedCount: Object.keys(state.links).length,
+      alertCount: real.filter(row => ['mismatch', 'unknown'].includes(analyzeRead(row).code)).length,
+      lastReadAt: latest ? latest.seenAt : null
+    };
+  }
+
+  function notifyStatus() {
+    try { app.onStatusChange(status()); } catch (_) { /* La UI principal no debe bloquear el lector. */ }
+  }
+
+  function chip(text, tone) {
+    return '<span class="chip" style="' +
+      (tone === 'ok' ? 'border-color:var(--ok);color:var(--ok)' :
+       tone === 'bad' ? 'border-color:var(--bad);color:var(--bad)' :
+       tone === 'warn' ? 'border-color:var(--warn);color:var(--warn)' : '') +
+      '">' + esc(text) + '</span>';
+  }
+
+  function message(title, text, tone) {
+    const symbol = tone === 'ok' ? '✓' : tone === 'bad' ? '!' : 'i';
+    return '<div class="msg msg-' + (tone || 'info') + '" role="status"><b aria-hidden="true">' + symbol +
+      '</b><div class="msg-x"><p class="msg-t">' + esc(title) + '</p><p>' + esc(text) + '</p></div></div>';
+  }
+
+  function readRow(row) {
+    const info = analyzeRead(row);
+    const pallet = info.pallet;
+    const product = pallet ? (pallet.name || pallet.sku || '') : '';
+    const location = pallet && pallet.loc ? pallet.loc : '—';
+    let action = '';
+    if (info.code === 'mismatch' && row.source === 'reader') {
+      action = '<button type="button" class="btn btn-pri" data-rfid-action="start-move" data-master="' +
+        esc(info.master) + '">Revisar reubicación</button>';
+    } else if (info.master) {
+      action = '<button type="button" class="lnk mono" data-rfid-action="open-master" data-master="' +
+        esc(info.master) + '">Ver tarima</button>';
+    }
+    return '<tr>' +
+      '<td class="mono">' + dateText(row.seenAt) + (row.source === 'test' ? '<br>' + chip('Prueba', 'warn') : '') + '</td>' +
+      '<td class="mono">' + esc(row.epc) + '</td>' +
+      '<td>' + esc(row.camera) + '</td>' +
+      '<td class="mono">' + esc(row.antenna || '—') + '</td>' +
+      '<td class="mono">' + (row.rssi == null ? '—' : esc(row.rssi) + ' dBm') + '</td>' +
+      '<td>' + (info.master ? '<span class="mono">' + esc(info.master) + '</span><br><span class="small muted">' + esc(product) + '</span>' : '<span class="muted">Sin vínculo</span>') + '</td>' +
+      '<td>' + esc(location) + '</td>' +
+      '<td>' + chip(info.label, info.tone) + '</td>' +
+      '<td>' + action + '</td>' +
+      '</tr>';
+  }
+
   function render(root) {
     if (!root) return;
-    const latest = state.reads[0];
-    root.innerHTML = `
-      <div class="panel" style="padding:18px">
-        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
-          <div><h2 style="margin:0">RFID · Cámaras inteligentes</h2><p class="muted" style="margin:6px 0 0">Lectura de etiquetas EPC y trazabilidad por cámara frigorífica.</p></div>
-          <span class="pill ${state.connected?'ok':'warn'}">${state.connected?'● Gateway conectado':'● Gateway desconectado'}</span>
-        </div>
-        <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px">
-          <label>Dirección WebSocket del gateway<input id="rfid-endpoint" class="field" style="display:block;width:100%;margin-top:6px" value="${esc(state.endpoint)}" placeholder="ws://IP:PUERTO"></label>
-          <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-pri" data-act="rfid-connect" ${state.connected?'disabled':''}>Conectar lector</button>
-            <button class="btn" data-act="rfid-disconnect" ${!state.connected?'disabled':''}>Desconectar</button>
-            <button class="btn" data-act="rfid-clear">Limpiar lecturas</button>
-          </div>
-        </div>
-        ${state.error?'<p class="n-warn" role="alert">'+esc(state.error)+'</p>':''}
-        <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0">
-          <div class="metric"><small>Lecturas recibidas</small><strong>${state.reads.length}</strong></div>
-          <div class="metric"><small>Etiquetas únicas</small><strong>${new Set(state.reads.map(x=>x.epc)).size}</strong></div>
-          <div class="metric"><small>Última cámara</small><strong>${latest?esc(latest.camera):'—'}</strong></div>
-          <div class="metric"><small>Último evento</small><strong style="font-size:13px">${latest?stamp(latest.seenAt):'Sin datos'}</strong></div>
-        </div>
-        <div class="table-wrap"><table class="data-table" style="width:100%"><thead><tr><th>Hora</th><th>EPC / etiqueta</th><th>Cámara</th><th>Antena</th><th>RSSI</th></tr></thead><tbody>
-        ${state.reads.length?state.reads.slice(0,50).map(x=>'<tr><td>'+esc(stamp(x.seenAt))+'</td><td><code>'+esc(x.epc)+'</code></td><td>'+esc(x.camera)+'</td><td>'+esc(x.antenna??'—')+'</td><td>'+esc(x.rssi??'—')+'</td></tr>').join(''):'<tr><td colspan="5" class="muted">Aún no hay lecturas. Conecta un gateway RFID para recibir eventos.</td></tr>'}
-        </tbody></table></div>
-        <details style="margin-top:18px"><summary>Formato esperado del gateway</summary><p class="muted">Envía un mensaje JSON por lectura, por ejemplo:</p><pre style="white-space:pre-wrap">{"type":"rfid.read","epc":"E2801191A5030061A1B2C3D4","camera":"C1","antenna":1,"rssi":-48,"seenAt":"2026-11-30T18:00:00Z"}</pre><p class="muted">Cámaras aceptadas: ${CAMERAS.join(', ')}. El EPC se valida y las lecturas repetidas de la misma antena se agrupan durante 2 segundos.</p></details>
-        <p class="muted" style="margin-top:14px">Prototipo de integración: no simula lecturas físicas. Sustituye la IP de ejemplo por la dirección real del gateway RFID en la red local.</p>
-      </div>`;
-    const input = $('#rfid-endpoint', root);
-    if (input) input.addEventListener('change', () => { state.endpoint = input.value.trim(); });
+    wire(root);
+    const real = realReads();
+    const latest = real[0] || null;
+    const uniqueTags = new Set(real.map(row => row.epc)).size;
+    const alerts = real.filter(row => ['mismatch', 'unknown'].includes(analyzeRead(row).code)).length;
+    const readRows = state.reads.length ? state.reads.slice(0, 60).map(readRow).join('') :
+      '<tr><td colspan="9" class="muted">Sin lecturas. Conecta un gateway o genera una lectura de prueba claramente identificada.</td></tr>';
+
+    const links = Object.entries(state.links).sort((a, b) => a[0].localeCompare(b[0]));
+    const linkRows = links.length ? links.map(([epc, master]) => {
+      const pallet = getPallet(master);
+      return '<tr><td class="mono">' + esc(epc) + '</td><td class="mono">' + esc(master) + '</td>' +
+        '<td>' + esc(pallet ? (pallet.name || pallet.sku || 'Tarima') : 'No existe en el inventario') + '</td>' +
+        '<td>' + esc(pallet && pallet.loc ? pallet.loc : (pallet ? pallet.st : '—')) + '</td>' +
+        '<td><button type="button" class="btn btn-bad" data-rfid-action="unlink" data-epc="' + esc(epc) + '">Desvincular</button></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="muted">Aún no hay etiquetas EPC asociadas a tarimas.</td></tr>';
+
+    root.innerHTML =
+      '<div class="sec-h"><div><p class="eyebrow">Trazabilidad automática · módulo experimental</p><h2>RFID / Cámaras inteligentes</h2></div>' +
+      '<p class="sec-sub muted">Detección de etiquetas EPC por cámara, asociación con tarimas y alertas de ubicación.</p></div>' +
+
+      '<div class="kpis">' +
+        '<div class="kpi"><span class="kpi-l">Lecturas físicas</span><span class="kpi-v">' + real.length + '</span><span class="kpi-s">Eventos recibidos desde el gateway</span></div>' +
+        '<div class="kpi"><span class="kpi-l">Etiquetas detectadas</span><span class="kpi-v">' + uniqueTags + '</span><span class="kpi-s">EPC distintos en el historial local</span></div>' +
+        '<div class="kpi"><span class="kpi-l">Etiquetas vinculadas</span><span class="kpi-v">' + links.length + '</span><span class="kpi-s">Relaciones EPC → master guardadas</span></div>' +
+        '<div class="kpi"><span class="kpi-l">Alertas de ubicación</span><span class="kpi-v">' + alerts + '</span><span class="kpi-s">Lecturas que no coinciden con inventario</span></div>' +
+      '</div>' +
+
+      '<section class="panel">' +
+        '<div class="panel-h"><h3>Conexión del lector</h3>' + chip(state.connected ? 'Gateway conectado' : 'Gateway desconectado', state.connected ? 'ok' : 'warn') + '</div>' +
+        '<div class="cols">' +
+          '<div class="fld"><label class="fld-lab" for="rfid-endpoint">Dirección WebSocket del gateway</label>' +
+            '<input id="rfid-endpoint" class="inp mono" spellcheck="false" value="' + esc(state.endpoint) + '" placeholder="ws://IP:PUERTO" autocomplete="off">' +
+            '<span class="small muted">Ejemplo local: ws://192.168.1.50:8765. En una página HTTPS se requiere wss://.</span></div>' +
+          '<div class="fld"><span class="fld-lab">Control de conexión</span><div class="btn-row">' +
+            '<button type="button" class="btn btn-pri" data-rfid-action="connect"' + (state.connected ? ' disabled' : '') + '>Conectar lector</button>' +
+            '<button type="button" class="btn" data-rfid-action="disconnect"' + (!state.connected ? ' disabled' : '') + '>Desconectar</button>' +
+            '<button type="button" class="btn" data-rfid-action="clear">Limpiar historial</button>' +
+          '</div></div>' +
+        '</div>' +
+        (state.error ? message('Estado de conexión', state.error, 'warn') : '') +
+        '<p class="small muted">El navegador se comunica con un gateway de red; el driver del lector depende del modelo físico instalado.</p>' +
+      '</section>' +
+
+      '<section class="panel">' +
+        '<div class="panel-h"><h3>Vincular etiqueta con tarima</h3>' + chip('Guardado en este navegador', 'info') + '</div>' +
+        '<p class="small muted">Lee el EPC de la etiqueta RFID y escribe la etiqueta master que ya existe en el inventario de UbicaJC.</p>' +
+        '<form data-rfid-form="link" autocomplete="off">' +
+          '<div class="cols">' +
+            '<div class="fld"><label class="fld-lab" for="rfid-epc">Código EPC (hexadecimal)</label><input id="rfid-epc" class="inp mono" required maxlength="64" placeholder="E2801191A5030061A1B2C3D4"></div>' +
+            '<div class="fld"><label class="fld-lab" for="rfid-master">Etiqueta master</label><input id="rfid-master" class="inp mono" required maxlength="16" placeholder="MST-26-000123"></div>' +
+          '</div>' +
+          '<div class="btn-row"><button type="submit" class="btn btn-pri">Guardar asociación</button></div>' +
+        '</form>' +
+        '<div class="tbl-wrap"><table><thead><tr><th>EPC</th><th>Etiqueta master</th><th>Producto</th><th>Ubicación registrada</th><th>Acción</th></tr></thead><tbody>' + linkRows + '</tbody></table></div>' +
+      '</section>' +
+
+      '<section class="panel">' +
+        '<div class="panel-h"><h3>Lecturas recientes</h3><span class="small muted">' + (latest ? 'Última lectura física: ' + dateText(latest.seenAt) : 'Sin lecturas físicas') + '</span></div>' +
+        '<div class="tbl-wrap"><table><thead><tr><th>Fecha y hora</th><th>EPC</th><th>Cámara</th><th>Antena</th><th>Señal</th><th>Tarima vinculada</th><th>Ubicación inventario</th><th>Resultado</th><th>Acción</th></tr></thead><tbody>' + readRows + '</tbody></table></div>' +
+        '<p class="small muted">La lectura de una antena asignada a C1–C5 indica presencia en esa cámara. No identifica por sí sola el rack ni el nivel.</p>' +
+      '</section>' +
+
+      '<section class="panel">' +
+        '<div class="panel-h"><h3>Prueba controlada</h3>' + chip('No es lectura física', 'warn') + '</div>' +
+        '<p class="small muted">Permite probar la interfaz y las asociaciones sin un lector conectado. Los eventos de prueba se marcan y no cuentan como lecturas físicas ni modifican inventario.</p>' +
+        '<div class="cols">' +
+          '<div class="fld"><label class="fld-lab" for="rfid-test-camera">Cámara simulada</label><select id="rfid-test-camera" class="inp">' +
+            CAMERAS.map(camera => '<option value="' + camera + '">' + camera + '</option>').join('') +
+          '</select></div>' +
+          '<div class="fld"><span class="fld-lab">Acción</span><div class="btn-row"><button type="button" class="btn btn-sim" data-rfid-action="test-read">Generar lectura de prueba</button></div></div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="panel">' +
+        '<div class="panel-h"><h3>Contrato de mensajes del gateway</h3><span class="small muted">JSON · un evento por lectura</span></div>' +
+        '<pre class="mono small" style="white-space:pre-wrap;overflow-wrap:anywhere;background:var(--sunken);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:0">' +
+          esc('{"type":"rfid.read","epc":"E2801191A5030061A1B2C3D4","camera":"C1","antenna":1,"rssi":-48,"seenAt":"2026-11-30T18:00:00Z"}') +
+        '</pre>' +
+        '<p class="small muted">Cámaras aceptadas: ' + CAMERAS.join(', ') + '. EPC de 8 a 64 caracteres hexadecimales. Las lecturas repetidas de una misma etiqueta, cámara y antena se agrupan durante ' + (DEDUPE_MS / 1000).toFixed(1) + ' s.</p>' +
+      '</section>';
   }
-  function accept(raw) {
-    let x;
-    try { x = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (_) { state.error='El gateway envió un JSON inválido.'; return; }
-    if (!x || x.type !== 'rfid.read') return;
-    const epc = String(x.epc || '').replace(/\s+/g,'').toUpperCase();
-    const camera = String(x.camera || '').toUpperCase();
-    if (!/^[A-F0-9]{8,64}$/.test(epc) || !CAMERAS.includes(camera)) return;
-    const antenna = x.antenna == null ? null : String(x.antenna).slice(0,20);
-    const key = epc + ':' + camera + ':' + antenna;
-    const now = Date.now(), last = state.seen.get(key) || 0;
-    if (now-last < 2000) return;
-    state.seen.set(key, now);
-    state.reads.unshift({epc,camera,antenna,rssi:Number.isFinite(Number(x.rssi))?Number(x.rssi):null,seenAt:x.seenAt||now});
-    state.reads = state.reads.slice(0,100);
-    state.error='';
-    const panel = document.getElementById('tab-rfid');
-    if (panel && !panel.hidden) render(panel);
+
+  function wire(root) {
+    if (root.dataset.rfidWired === '1') return;
+    root.dataset.rfidWired = '1';
+
+    root.addEventListener('click', event => {
+      const button = event.target.closest('[data-rfid-action]');
+      if (!button || !root.contains(button) || button.disabled) return;
+      event.preventDefault();
+      const action = button.dataset.rfidAction;
+      if (action === 'connect') connect();
+      else if (action === 'disconnect') disconnect();
+      else if (action === 'clear') clearReads();
+      else if (action === 'unlink') unlink(button.dataset.epc);
+      else if (action === 'test-read') testRead();
+      else if (action === 'start-move') {
+        const started = app.startMove(button.dataset.master);
+        if (!started) setError('No se pudo iniciar la reubicación. Verifica que la tarima siga almacenada.');
+      } else if (action === 'open-master') {
+        app.openPallet(button.dataset.master);
+      }
+    });
+
+    root.addEventListener('submit', event => {
+      const form = event.target.closest('form[data-rfid-form="link"]');
+      if (!form || !root.contains(form)) return;
+      event.preventDefault();
+      const epcInput = $('#rfid-epc', form);
+      const masterInput = $('#rfid-master', form);
+      const result = linkTag(epcInput ? epcInput.value : '', masterInput ? masterInput.value : '');
+      if (result.ok) {
+        form.reset();
+        render(root);
+      }
+    });
+
+    root.addEventListener('change', event => {
+      if (event.target && event.target.id === 'rfid-endpoint') {
+        state.endpoint = String(event.target.value || '').trim();
+        persist();
+      }
+    });
   }
-  function connect() {
-    const input = document.getElementById('rfid-endpoint');
-    if (input && input.value.trim()) state.endpoint=input.value.trim();
-    if (!/^wss?:\/\//i.test(state.endpoint)) { state.error='Usa una dirección ws:// o wss:// válida.'; render(document.getElementById('tab-rfid')); return; }
-    if (state.socket) state.socket.close();
-    state.manualStop=false; state.error='';
-    try {
-      const ws = new WebSocket(state.endpoint); state.socket=ws;
-      ws.onopen=()=>{state.connected=true;state.error='';render(document.getElementById('tab-rfid'));};
-      ws.onmessage=e=>accept(e.data);
-      ws.onerror=()=>{state.error='No fue posible comunicarse con el gateway. Verifica IP, puerto, red y servicio.';};
-      ws.onclose=()=>{state.connected=false;state.socket=null;render(document.getElementById('tab-rfid'));if(!state.manualStop){state.reconnect=setTimeout(connect,5000);}};
-    } catch(e) { state.error='No se pudo abrir WebSocket: '+e.message; render(document.getElementById('tab-rfid')); }
+
+  function linkTag(rawEpc, rawMaster) {
+    const epc = normalizeEpc(rawEpc);
+    const master = normalizeMaster(rawMaster);
+    if (!validEpc(epc)) {
+      setError('EPC no válido. Usa entre 8 y 64 caracteres hexadecimales.');
+      return { ok: false };
+    }
+    if (!master) {
+      setError('Etiqueta master no válida. Formato esperado: MST-26-000123.');
+      return { ok: false };
+    }
+    const pallet = getPallet(master);
+    if (!pallet) {
+      setError(master + ' no existe en el inventario local de UbicaJC.');
+      return { ok: false };
+    }
+    state.links[epc] = master;
+    state.error = '';
+    persist();
+    notifyStatus();
+    const root = document.getElementById('tab-rfid');
+    if (root && !root.hidden) render(root);
+    return { ok: true };
+  }
+
+  function unlink(rawEpc) {
+    const epc = normalizeEpc(rawEpc);
+    if (!state.links[epc]) return;
+    delete state.links[epc];
+    persist();
+    notifyStatus();
     render(document.getElementById('tab-rfid'));
   }
-  function disconnect() { state.manualStop=true;clearTimeout(state.reconnect);if(state.socket)state.socket.close();state.socket=null;state.connected=false;render(document.getElementById('tab-rfid')); }
-  function clear() { state.reads=[];state.seen.clear();render(document.getElementById('tab-rfid')); }
-  window.UbicaJCRFID={render,connect,disconnect,clear,status:()=>({connected:state.connected,readCount:state.reads.length,endpoint:state.endpoint})};
+
+  function setError(text) {
+    state.error = text;
+    const root = document.getElementById('tab-rfid');
+    if (root && !root.hidden) render(root);
+    notifyStatus();
+  }
+
+  function acceptEvent(raw, source) {
+    let event;
+    try { event = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+    catch (_) { setError('El gateway envió un JSON inválido.'); return false; }
+
+    if (!event || event.type !== 'rfid.read') return false;
+    const epc = normalizeEpc(event.epc);
+    const camera = String(event.camera || '').toUpperCase();
+    if (!validEpc(epc) || !CAMERAS.includes(camera)) {
+      setError('Lectura ignorada: revisa el EPC hexadecimal y la cámara configurada en el gateway.');
+      return false;
+    }
+
+    const antenna = event.antenna == null ? '' : String(event.antenna).slice(0, 24);
+    const seenAt = timeValue(event.seenAt);
+    const key = epc + ':' + camera + ':' + antenna;
+    const previous = state.seen.get(key) || 0;
+    if (source !== 'test' && Date.now() - previous < DEDUPE_MS) return false;
+    state.seen.set(key, Date.now());
+
+    state.reads.unshift({
+      epc,
+      camera,
+      antenna,
+      rssi: Number.isFinite(Number(event.rssi)) ? Number(event.rssi) : null,
+      seenAt,
+      source: source === 'test' ? 'test' : 'reader'
+    });
+    state.reads = state.reads.slice(0, MAX_READS);
+    state.error = '';
+    persist();
+    notifyStatus();
+
+    const root = document.getElementById('tab-rfid');
+    if (root && !root.hidden) render(root);
+    return true;
+  }
+
+  function testRead() {
+    const epcs = Object.keys(state.links);
+    const epc = epcs.length ? epcs[0] : 'E2801191A5030061A1B2C3D4';
+    const camera = $('#rfid-test-camera');
+    acceptEvent({
+      type: 'rfid.read',
+      epc,
+      camera: camera ? camera.value : 'C1',
+      antenna: 'PRUEBA-1',
+      rssi: -48,
+      seenAt: Date.now()
+    }, 'test');
+  }
+
+  function scheduleReconnect(generation) {
+    if (state.manualStop || generation !== state.generation || state.reconnectTimer) return;
+    const delay = Math.min(30000, 2500 * Math.pow(2, state.retry));
+    state.retry = Math.min(state.retry + 1, 4);
+    state.reconnectTimer = setTimeout(() => {
+      state.reconnectTimer = null;
+      connect();
+    }, delay);
+  }
+
+  function connect() {
+    const endpointInput = document.getElementById('rfid-endpoint');
+    if (endpointInput && endpointInput.value.trim()) state.endpoint = endpointInput.value.trim();
+
+    if (!/^wss?:\/\//i.test(state.endpoint)) {
+      setError('La dirección debe comenzar con ws:// o wss://.');
+      return;
+    }
+    if (window.location.protocol === 'https:' && /^ws:\/\//i.test(state.endpoint)) {
+      setError('Esta página usa HTTPS y el navegador bloquea ws://. Configura el gateway con WSS y un certificado válido.');
+      return;
+    }
+    if (!('WebSocket' in window)) {
+      setError('Este navegador no ofrece soporte para WebSocket.');
+      return;
+    }
+
+    state.manualStop = true;
+    clearTimeout(state.reconnectTimer);
+    state.reconnectTimer = null;
+    if (state.socket) {
+      const previous = state.socket;
+      state.socket = null;
+      previous.onclose = null;
+      try { previous.close(); } catch (_) { /* ignorar */ }
+    }
+
+    state.manualStop = false;
+    state.error = '';
+    state.generation += 1;
+    const generation = state.generation;
+    let socket;
+    try {
+      socket = new WebSocket(state.endpoint);
+      state.socket = socket;
+    } catch (error) {
+      state.connected = false;
+      setError('No se pudo abrir WebSocket: ' + error.message);
+      scheduleReconnect(generation);
+      return;
+    }
+
+    socket.onopen = () => {
+      if (generation !== state.generation) return;
+      state.connected = true;
+      state.retry = 0;
+      state.error = '';
+      notifyStatus();
+      const root = document.getElementById('tab-rfid');
+      if (root && !root.hidden) render(root);
+    };
+    socket.onmessage = messageEvent => {
+      if (generation === state.generation) acceptEvent(messageEvent.data, 'reader');
+    };
+    socket.onerror = () => {
+      if (generation === state.generation) {
+        state.error = 'No fue posible comunicarse con el gateway. Verifica IP, puerto, red y servicio.';
+        notifyStatus();
+      }
+    };
+    socket.onclose = () => {
+      if (generation !== state.generation) return;
+      state.connected = false;
+      state.socket = null;
+      notifyStatus();
+      const root = document.getElementById('tab-rfid');
+      if (root && !root.hidden) render(root);
+      scheduleReconnect(generation);
+    };
+
+    persist();
+    notifyStatus();
+    const root = document.getElementById('tab-rfid');
+    if (root && !root.hidden) render(root);
+  }
+
+  function disconnect() {
+    state.manualStop = true;
+    state.generation += 1;
+    clearTimeout(state.reconnectTimer);
+    state.reconnectTimer = null;
+    const socket = state.socket;
+    state.socket = null;
+    state.connected = false;
+    if (socket) {
+      socket.onclose = null;
+      try { socket.close(); } catch (_) { /* ignorar */ }
+    }
+    state.error = '';
+    persist();
+    notifyStatus();
+    render(document.getElementById('tab-rfid'));
+  }
+
+  function clearReads() {
+    state.reads = [];
+    state.seen.clear();
+    persist();
+    notifyStatus();
+    render(document.getElementById('tab-rfid'));
+  }
+
+  function configure(options) {
+    app = Object.assign(app, options || {});
+    notifyStatus();
+  }
+
+  hydrate();
+  window.UbicaJCRFID = {
+    configure,
+    render,
+    connect,
+    disconnect,
+    clear: clearReads,
+    link: linkTag,
+    status
+  };
 })();
