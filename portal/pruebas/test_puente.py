@@ -114,6 +114,30 @@ class EstadoPuente(unittest.TestCase):
         self.assertEqual([t for t in tipos if t[0] == "placa"],
                          [("placa", True), ("placa", False), ("placa", True)])
 
+    def test_reinicio_recupera_duplicados_y_direccion(self):
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d)
+            original = puente.Estado(bitacora=ruta)
+            entrada = ev("paso", seq=1, tag="04A1B2C3")
+            original.recibir(entrada)
+            restaurado = puente.Estado(bitacora=ruta)
+            self.assertEqual(restaurado.foto()["dentro"], {"04A1B2C3": "C3A"})
+            self.assertEqual(restaurado.foto()["placas"], [])
+            self.assertEqual(restaurado.recibir(entrada)["duplicados"], 1)
+            restaurado.recibir(ev("paso", seq=2, tag="04A1B2C3"))
+            self.assertEqual(restaurado.foto()["recientes"][-1]["dir"], "salida")
+            self.assertEqual(puente.Estado(bitacora=ruta).foto()["dentro"], {})
+
+    def test_reinicio_ignora_linea_json_invalida(self):
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d)
+            original = puente.Estado(bitacora=ruta)
+            original.recibir(ev(seq=5))
+            with next(ruta.glob("eventos-*.jsonl")).open("a", encoding="utf-8") as f:
+                f.write("{incompleto\n")
+            restaurado = puente.Estado(bitacora=ruta)
+            self.assertEqual(restaurado.recibir(ev(seq=5))["duplicados"], 1)
+
     def test_bitacora_jsonl(self):
         with tempfile.TemporaryDirectory() as d:
             e = puente.Estado(bitacora=Path(d))
