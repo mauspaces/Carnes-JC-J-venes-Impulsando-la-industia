@@ -108,6 +108,33 @@ class Estado:
         self._dentro = {}           # tag -> camara donde entró (si está dentro)
         self._recientes = deque(maxlen=RECIENTES)
         self._clientes = set()
+        self._restaurar_bitacora()
+
+    def _restaurar_bitacora(self):
+        """Recupera identidad de eventos y último paso registrado tras reiniciar."""
+        if not self.bitacora:
+            return
+        for archivo in sorted(self.bitacora.glob("eventos-*.jsonl")):
+            with archivo.open(encoding="utf-8") as f:
+                for linea in f:
+                    try:
+                        ev = json.loads(linea)
+                    except json.JSONDecodeError:
+                        print(f"[aviso] línea JSON inválida en {archivo.name}")
+                        continue
+                    if validar(ev):
+                        continue
+                    vistos = self._vistos.setdefault((ev["dispositivo"], ev["arranque"]), set())
+                    if ev["seq"] in vistos:
+                        continue
+                    vistos.add(ev["seq"])
+                    if ev["tipo"] == "paso":
+                        tag, cam = ev["tag"], ev["camara"]
+                        if ev.get("dir") == "entrada":
+                            self._dentro[tag] = cam
+                        elif ev.get("dir") == "salida" and self._dentro.get(tag) == cam:
+                            del self._dentro[tag]
+        # No restauramos el estado en línea ni lecturas de sensores antiguas.
 
     # -- suscripción en vivo
     def suscribir(self):
@@ -157,8 +184,8 @@ class Estado:
             ev["recibido"] = ahora_iso()
             self._actualizar(ev)
             self._recientes.append(ev)
+            self._guardar(ev)
             self._difundir({"evento": "portal", "datos": ev})
-        self._guardar(ev)
         return True
 
     def _actualizar(self, ev):
@@ -221,7 +248,8 @@ class Estado:
         try:
             self.bitacora.mkdir(parents=True, exist_ok=True)
             archivo = self.bitacora / f"eventos-{datetime.now():%Y%m%d}.jsonl"
-            with self._lock, archivo.open("a", encoding="utf-8") as f:
+            # El llamador mantiene el candado para conservar el orden de eventos.
+            with archivo.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(ev, ensure_ascii=False) + "\n")
         except OSError as err:  # la demo no se cae por no poder escribir
             print(f"[aviso] no se pudo guardar la bitácora: {err}")
