@@ -133,6 +133,27 @@ La decisión de escalar, ajustar o detener se toma con los resultados de la sema
 ### Costos
 El equipo para un piloto con las pistolas actuales se estimó entre $6,600 y $15,700 MXN (etiquetas para congelación, mini PC, no break e imprevistos). El portal RFID de prueba con módulos económicos se cotizará [DATO]; un portal industrial de lista cuesta unos 4,050 USD [V]. Los precios son de tiendas en línea, a cotizar con proveedores.
 
+### Hoja de ruta de innovación
+
+Además de lo que diseñamos y modelamos, proponemos una línea de crecimiento en tres horizontes. **Son propuestas: no están construidas ni medidas**, y se indica su madurez para que el comité vea qué es diseño, qué es siguiente paso y qué es visión.
+
+**Tabla IV.** Líneas de innovación propuestas.
+
+| Idea | Qué problema ataca | Madurez |
+|---|---|---|
+| Portal RFID con sensores de puerta y temperatura en cada cortina | Registro automático de entradas y salidas; cuánto tiempo estuvo abierta la puerta y a qué temperatura cruzó cada tarima | Contrato de eventos y simulador hechos; falta el lector UHF |
+| Eventos compatibles con el estándar EPCIS de GS1 | Compartir la trazabilidad (qué, dónde, cuándo y por qué) con Odoo, con la plataforma de sistemas y con clientes de exportación sin rehacer el formato | Diseño: el contrato actual se puede mapear |
+| Conteo cíclico dirigido por riesgo | Revisar primero las posiciones donde es más probable un error, en lugar de contar todo | Diseño; se entrenaría con los datos del piloto |
+| Alertas de caducidad y de "lote en riesgo" con datos de Odoo | Evitar que un lote venza sin salir a tiempo | Diseño |
+| Acomodo dinámico por rotación (ABC) y por pedidos de exportación | Dejar cerca de la puerta lo que más sale y lo que se embarca pronto | Se modeló en la simulación solo por caducidad |
+| Simulación "qué pasaría si" para decidir cambios | Probar cuántos montacargas, qué acomodo o qué horario conviene antes de cambiarlo en la planta | Hecha como base; falta calibrarla con datos reales |
+| Lectura del número del canal con la cámara de una tablet (OCR) | Eliminar la captura manual en recepción sin esperar a que el proveedor imprima código de barras | Por prototipar |
+| Capacitación con realidad virtual (recepción, corte y seguridad en cámaras) | El operador de corte tarda unos 3 meses en capacitarse | Visión; ya se cuenta con visores para una primera prueba |
+| Medición de la exposición al frío por turno | Cuidar al personal: cuánto tiempo pasa dentro de cámaras a -18 °C | Visión; se apoyaría en el portal y exigiría cuidar la privacidad |
+| Extensión a las demás plantas (Nogales y Cd. Obregón) | Llevar el mismo modelo de ubicación y trazabilidad a toda la empresa | Visión |
+
+**Cómo se priorizaría.** Primero, lo que más cambia con menos riesgo: etiquetas de posición, doble confirmación y conteo cíclico (no requieren hardware nuevo). Segundo, el portal RFID y su medición. Tercero, la analítica y la capacitación, que dependen de los datos que deje el piloto.
+
 ## Impacto del proyecto
 
 Los impactos se redactan en futuro y dependen de que el piloto confirme los supuestos.
