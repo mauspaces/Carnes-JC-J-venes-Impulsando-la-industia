@@ -138,3 +138,8 @@ Las fotos son del plano de protección civil de Carnes JC (rutas de evacuación,
 - **Flujo de planta:** 02 Canaleras (3 líneas C1, C2 y C3, con dos posiciones de camión) → 03A Procesos: Sala de corte/empaque → Embalaje → Valor agregado → Área de andén. También: 10 Almacén de cartón (con mezanine), lavado y sanitización de canastillas.
 - **Andén (07):** posiciones numeradas visibles 2, 3, 4, 6 y 7, en un frente de ~43.8 m. Hay otras dos posiciones (1 y 2) cerca del almacén de cartón. Por confirmar cuántas cortinas se usan para producto terminado (antes se mencionaron 4).
 - Cotas útiles de canaleras: ~24.7 m x ~17.0 m; Procesos 03A: ~34.5 m de ancho.
+
+## Plano: tabla de áreas y altura (fotos del 30 nov)
+- Tabla de áreas (m2): 02 Canaleras 428.20; 03A Planta de procesos 1,639.80; 03B Planta de procesos 1,422.51; 04 Edificio de servicios 970.13; 05 Edificio de expendio 382.62; 06 Edificio de transporte 394.14; 07 Edificio de andén 183.58; 08 Cuarto de máquinas 178.43; 09 Archivo muerto 250.00; 10 Almacén de cartón 340.37; 11 Cuarto de máquinas 2 104.16; 12 Comedor 194.81; 13 Sanitización 30.32. **Total 6,519.07 m2.**
+- Altura interior: andén y conservadores 12 m; planta de procesos y oficinas con otras alturas (parcialmente visibles). El plano marca "Riesgo alto".
+- Hay una foto del equipo en la visita (con batas de la empresa y gafete). No se sube al repo (público); se usa en el anexo de bitácora de visitas si la empresa lo permite.
