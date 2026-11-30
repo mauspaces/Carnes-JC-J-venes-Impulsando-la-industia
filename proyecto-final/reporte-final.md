@@ -9,6 +9,10 @@
 
 > BORRADOR. Lo marcado con [V] debe verificarse antes de entregar. Lo marcado con [DATO] falta confirmar con el equipo.
 
+**Resumen.** Este trabajo presenta UbicaJC, una propuesta de ubicación y trazabilidad de tarimas para las seis cámaras de Carnes JC, en respuesta al reto de gestión y administración de inventarios del programa Jóvenes Impulsando la Industria 2026. Con base en visitas a la planta se identificó que las tarimas llegan identificadas, pero su ubicación depende de un registro manual, lo que produce ubicaciones erróneas, búsquedas largas, doble captura y dependencia de internet. Se propone asignar un código a cada posición de rack, confirmar cada movimiento con doble lectura, sugerir el acomodo según la fecha de caducidad y registrar entradas y salidas con un portal RFID en la cortina de cada cámara. Se desarrollaron un prototipo web, un contrato de eventos con simulador para el portal y un modelo de simulación de eventos discretos de la planta con 120 canales por día. Los resultados son simulados y dependen de supuestos declarados: la búsqueda de tarimas pasaría de unos 40 a menos de 5 minutos por día, y el beneficio crece con la frecuencia de las ubicaciones erróneas. Se propone un piloto de cuatro semanas para medir esas variables.
+
+**Palabras clave.** trazabilidad, RFID, cadena de frío, simulación de eventos discretos, inventario, FEFO.
+
 ## Introducción
 
 Carnes JC es una empresa sonorense con unos 40 años de trayectoria y alrededor de 450 colaboradores. Procesa carne en Hermosillo, la distribuye en varios estados y exporta a Japón, Estados Unidos, Canadá, Rusia y Vietnam. Para una empresa así, saber qué producto tiene, en qué lote está y dónde se encuentra no es un detalle de almacén: de eso depende cumplir con sus clientes y con la inocuidad.
