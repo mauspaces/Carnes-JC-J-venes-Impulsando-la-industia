@@ -143,7 +143,7 @@ function render() {
 
   // HUD
   // Opacidades atadas al segundo del recorrido (no a transiciones CSS) para que el video sea idéntico cuadro a cuadro.
-  const local = libre ? 99 : s - e.s0, resta = libre ? 99 : e.s1 - s;
+  const local = (libre || foto) ? 99 : s - e.s0, resta = (libre || foto) ? 99 : e.s1 - s;
   const entra = (x) => Math.max(0, Math.min(1, x / 0.8));
   const panel = dividida ? (libre ? 1 : e.final ? 1 - entra(local) : entra(local)) : 0;
   for (const id of ['divisor', 'ladoIzq', 'ladoDer', 'kpisIzq', 'kpisDer']) $(id).style.opacity = panel;

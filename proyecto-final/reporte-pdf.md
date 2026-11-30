@@ -34,7 +34,7 @@ Hicimos entre tres y cuatro visitas a la planta. Seguimos el recorrido del produ
 - **Cámaras.** Según el plano de la planta, son seis: C1 (congelado nacional), C3A, C3B y C4 (conservación de congelado), C2 (fresco nacional) y C5 (conservación de fresco). Las de congelado trabajan alrededor de -18 °C. Tienen 16 o 32 racks de cinco niveles y, según nos explicaron, caben tres tarimas por nivel [DATO]. Hay dos montacargas por turno.
 - **El sistema de ubicaciones.** Durante la primera visita el personal usaba un software al que llaman Zorro: antiguo, sin conexión con Odoo y dependiente de internet. Nos contaron que cuando se cae la conexión, se quedan sin sistema.
 
-![Fig. 1. Layout esquemático de la zona de trabajo: recepción de canales, corte, vacío, embalaje, cámaras y andén, con el flujo de una tarima y la posición propuesta de los portales RFID.](layout/layout_planta.png)
+![Fig. 1. La planta en el gemelo digital 3D, trazada a partir del plano: canaleras (02), corte y vacío, embalaje, valor agregado, andén (07) y las seis cámaras. C1, C2 y C5 tienen 8 racks por lado; C3A, C3B y C4, 16 por lado; cada rack tiene 5 niveles con 3 tarimas de fondo.](figuras3d/layout-3d.png)
 
 Entre nuestra primera y segunda visita, el área de sistemas de Carnes JC implementó una nueva plataforma, con vista en 3D y alcance en varias áreas. Lo vemos como una buena noticia: confirma que la necesidad era real. Nuestro proyecto no pretende sustituirla; busca complementarla en lo que, hasta donde pudimos ver, aún no cubre: RFID en las cámaras de frío, análisis de datos para encontrar cuellos de botella y simulación de la operación. Es posible que existan funciones que no nos mostraron.
 
@@ -114,7 +114,9 @@ Qué nos dice el modelo y qué no:
 - El doble escaneo agrega segundos a cada movimiento; el portal RFID los compensa. Cuando el cumplimiento humano del escaneo baja, el RFID gana más: con 50% de cumplimiento, la búsqueda diaria es de 26 min con doble escaneo y de 7 con RFID (modelo de una cámara).
 - Los montacargas no se saturan con unas 26 tarimas por día (12% de ocupación). En el modelo, lo más cargado son el corte y el vacío, pero esos tiempos son supuestos y no lo presentamos como hallazgo.
 
-Una animación de este modelo compara un día de operación "hoy" con el mismo día con UbicaJC más RFID, con una vista distinta para cada área de la empresa (operación, calidad, personas, dinero y sistemas); sus capturas están en el Anexo G.
+Con los eventos del modelo construimos un **gemelo digital en 3D** de la planta: un archivo HTML que funciona sin internet y muestra, en pantalla dividida, el mismo día de operación "hoy" y con UbicaJC más portal RFID. Cada canal, tarima, montacargas, búsqueda y lectura RFID que se ve es un evento de la simulación, no una ilustración (Fig. 3). Entregamos también un video de 80 segundos con el recorrido.
+
+![Fig. 3. Gemelo digital 3D, mismo día simulado a las 18:20: a la izquierda, "hoy" ya acumula 35 min buscando tarimas y 360 capturas a mano; a la derecha, UbicaJC con portal RFID, sin búsquedas y con una captura por canal. Las tarimas rojas son las que entraron ese día (simulado).](figuras3d/comparacion-3d.png)
 
 ### Plan de piloto y validación
 Proponemos un piloto de cuatro semanas en una cámara de congelado de 16 racks, elegida con Carnes JC.
@@ -358,9 +360,7 @@ Hechos que sí constan en el repositorio y pueden apoyar el seguimiento: antepro
 
 ![Fig. G2. Vista en 3D de una cámara, con la ocupación y las tarimas próximas a caducar.](../prototipo/capturas/vista-3d.png)
 
-![Fig. G3. Animación de un día en la planta (simulado): a la izquierda, "hoy" con una búsqueda de tarima en la cámara C1; a la derecha, el mismo día con UbicaJC y portal RFID.](animacion/capturas/escritorio-1366x800-claro-busqueda.png)
-
-![Fig. G4. La misma animación, en el paso de la historia que compara las ubicaciones fantasma (simulado).](animacion/capturas/escritorio-1366x800-claro-historia3.png)
+![Fig. G3. Gemelo digital 3D, escena de la búsqueda: el sistema indica una posición en la cámara C2 donde la tarima no está y el montacargas recorre el pasillo (simulado).](figuras3d/busqueda-3d.png)
 
 ## Anexo G2. Conceptos de pantalla (propuestas, no existen)
 
