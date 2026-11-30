@@ -227,8 +227,8 @@ if (claves) portada.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spa
 
 // ---------- Encabezado y pie ----------
 const logos = fs.readFileSync(path.join(ASSETS, 'encabezado-oficial.jpg'));
-const encPrimera = new Header({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: 'jpg', data: logos, transformation: { width: 560, height: Math.round(560 * 71 / 1304) } })] })] });
-const encResto = new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'UbicaJC · Proyecto final · Reto Carnes JC · JII 2026', font: FUENTE, size: 16, italics: true, color: GRIS })] })] });
+const encPrimera = new Header({ children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0, line: 240, lineRule: LineRuleType.AUTO }, children: [new ImageRun({ type: 'jpg', data: logos, transformation: { width: 560, height: Math.round(560 * 71 / 1304) } })] })] });
+const encResto = new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: 0, after: 0, line: 240, lineRule: LineRuleType.AUTO }, children: [new TextRun({ text: 'UbicaJC · Proyecto final · Reto Carnes JC · JII 2026', font: FUENTE, size: 16, italics: true, color: GRIS })] })] });
 const pie = new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], font: FUENTE, size: 16 })] })] });
 
 // ---------- Secciones: columnas y ancho completo ----------
