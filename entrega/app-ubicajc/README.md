@@ -13,7 +13,7 @@ Prototipo académico de un sistema de ubicación y trazabilidad de tarimas para 
 - **Reubicar:** confirmación de origen y destino mediante escaneo.
 - **Conteos:** conteos cíclicos y tratamiento de ubicaciones no encontradas.
 - **Bitácora e Indicadores:** movimientos y métricas de demostración.
-- **RFID / IoT:** conexión WebSocket con un gateway, asociación EPC–master, lecturas recientes, discrepancias de ubicación y última temperatura recibida por cada cámara.
+- **RFID / IoT:** conexión WebSocket con un gateway, asociación EPC–master, lecturas recientes, discrepancias de ubicación, temperatura, humedad relativa y estado de puertas por cámara. Incluye eventos de prueba claramente separados de las lecturas físicas.
 
 ## RFID / IoT: alcance actual
 
