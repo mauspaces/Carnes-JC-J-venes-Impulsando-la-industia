@@ -26,13 +26,19 @@ El módulo RFID es una **integración de software preparada para un gateway**, n
 
 **Una lectura asociada a una cámara no determina por sí sola el rack ni el nivel.** Por seguridad, la detección RFID no cambia automáticamente la ubicación del inventario. La temperatura se muestra como telemetría recibida, pero no genera alarmas hasta validar límites operativos. Las asociaciones EPC–master, el historial de lecturas y las temperaturas recibidas se guardan en el almacenamiento local del navegador; todavía no se sincronizan entre equipos ni con Odoo.
 
-La pestaña incluye una acción de **lectura de prueba** claramente identificada. Sus eventos no se cuentan como lecturas físicas ni modifican el inventario. También permite **exportar e importar las asociaciones EPC–master** mediante un archivo JSON de respaldo; al importar, solo acepta masters que existan en el inventario local y omite conflictos.
+La pestaña incluye acciones de **lectura RFID de prueba** y **temperatura de prueba**, claramente identificadas. No se cuentan como lecturas físicas ni modifican el inventario; los valores térmicos de prueba tampoco reemplazan la telemetría física. También permite **exportar e importar las asociaciones EPC–master** mediante un archivo JSON de respaldo; al importar, solo acepta masters que existan en el inventario local y omite conflictos.
 
 Consulta [RFID-GATEWAY.md](./RFID-GATEWAY.md) para el contrato de mensajes y las consideraciones de despliegue.
 
 ## Cómo abrir la aplicación
 
-La aplicación utiliza dos archivos: `index.html` y `rfid-iot.js`. Para probarla localmente, descarga ambos en la misma carpeta y abre `index.html` en un navegador. También puedes usar un servidor HTTP local para evitar restricciones del navegador.
+La aplicación utiliza dos archivos: `index.html` y `rfid-iot.js`. Para probarla localmente, abre una terminal en `entrega/app-ubicajc` y ejecuta:
+
+```bash
+python -m http.server 8000
+```
+
+Después abre `http://localhost:8000` en el navegador. También puedes abrir `index.html` directamente, aunque un servidor local facilita las pruebas de red.
 
 La dirección del gateway que aparece inicialmente (`ws://192.168.1.50:8765`) es un ejemplo: cámbiala por la IP y el puerto reales del gateway.
 
