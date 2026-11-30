@@ -210,7 +210,7 @@ for (let i = 0; i < lineas.length; i++) {
       hijos.push(new Paragraph({
         heading: HeadingLevel.HEADING_1,
         keepNext: true,
-        numbering: oficial ? { reference: 'secciones', level: 0 } : undefined,
+        numbering: oficial && !process.env.SIN_VINETAS ? { reference: 'secciones', level: 0 } : undefined,
         children: [new TextRun({ text: texto.replace(/\*\*/g, '') })],
       }));
     } else if (nivel === 3) {

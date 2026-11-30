@@ -1,12 +1,13 @@
 # PROYECTO FINAL
 
-**UbicaJC: trazabilidad y ubicación de tarimas en las cámaras de Carnes JC**
-Reto: Gestión y Administración de Inventarios · Jóvenes Impulsando la Industria 2026
-Instituto Tecnológico de Hermosillo (TecNM)
-Héctor Rafael Esquer Camacho · Mauro Acuña Olivarria · Francisco Efraín Pazos Quintero
-Asesor: Jesús Renato Montoya Morales
+**Proyecto:** UbicaJC: trazabilidad y ubicación de tarimas en las cámaras de Carnes JC
+**Reto:** Gestión y Administración de Inventarios · Jóvenes Impulsando la Industria 2026
+**Institución:** Instituto Tecnológico de Hermosillo (TecNM)
+**Integrantes:** Héctor Rafael Esquer Camacho · Mauro Acuña Olivarria · Francisco Efraín Pazos Quintero
+**Asesor:** Jesús Renato Montoya Morales
+**Lema:** «Tradición trazable: cada tarima en su lugar»
 
-> BORRADOR 1. Lo marcado con [V] debe verificarse antes de entregar. Lo marcado con [DATO] falta confirmar con el equipo.
+> BORRADOR. Lo marcado con [V] debe verificarse antes de entregar. Lo marcado con [DATO] falta confirmar con el equipo.
 
 ## Introducción
 
@@ -139,7 +140,7 @@ El equipo para un piloto con las pistolas actuales se estimó entre $6,600 y $15
 
 Además de lo que diseñamos y modelamos, proponemos una línea de crecimiento en tres horizontes. **Son propuestas: no están construidas ni medidas**, y se indica su madurez para que el comité vea qué es diseño, qué es siguiente paso y qué es visión.
 
-**Tabla IV.** Líneas de innovación propuestas.
+**Tabla III.** Líneas de innovación propuestas.
 
 | Idea | Qué problema ataca | Madurez |
 |---|---|---|
@@ -160,7 +161,7 @@ Además de lo que diseñamos y modelamos, proponemos una línea de crecimiento e
 
 Los impactos se redactan en futuro y dependen de que el piloto confirme los supuestos.
 
-**Tabla III.** Impactos esperados por tipo.
+**Tabla IV.** Impactos esperados por tipo.
 
 | Tipo | Impacto esperado |
 |---|---|
