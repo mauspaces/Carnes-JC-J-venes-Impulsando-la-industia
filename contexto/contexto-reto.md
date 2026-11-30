@@ -143,3 +143,10 @@ Las fotos son del plano de protección civil de Carnes JC (rutas de evacuación,
 - Tabla de áreas (m2): 02 Canaleras 428.20; 03A Planta de procesos 1,639.80; 03B Planta de procesos 1,422.51; 04 Edificio de servicios 970.13; 05 Edificio de expendio 382.62; 06 Edificio de transporte 394.14; 07 Edificio de andén 183.58; 08 Cuarto de máquinas 178.43; 09 Archivo muerto 250.00; 10 Almacén de cartón 340.37; 11 Cuarto de máquinas 2 104.16; 12 Comedor 194.81; 13 Sanitización 30.32. **Total 6,519.07 m2.**
 - Altura interior: andén y conservadores 12 m; planta de procesos y oficinas con otras alturas (parcialmente visibles). El plano marca "Riesgo alto".
 - Hay una foto del equipo en la visita (con batas de la empresa y gafete). No se sube al repo (público); se usa en el anexo de bitácora de visitas si la empresa lo permite.
+
+## Datos de apoyo obtenidos de una IA (NO VERIFICADOS, no citar como hechos)
+- La empresa trabaja solo con res (dicho por el equipo).
+- Una IA indicó: catálogo de ~29 cortes de res, más de 550 t de res al mes, certificaciones TIF y HACCP, operación desde 1985, y 4 u 8 cortes primarios (la propia respuesta se contradice: 4 en un texto y 8 en otro; 23 en existencia + 12 agotados no suma 29). La tabla de cortes primarios incluye asignaciones dudosas (por ejemplo, picaña).
+- Uso permitido: orden de magnitud. Mi modelo (120 canales x 250 kg x 70% x 26 días = 546 t al mes) es compatible con las 550 t, pero eso NO valida el modelo: los supuestos pueden estar mal y compensarse.
+- Prueba de sensibilidad: pasar de 8 a 29 productos (SKUs) cambia poco los resultados de la simulación (búsqueda 39 vs 38 min/día en "Hoy"), así que no se recalculó.
+- Para confirmar: catálogo y datos públicos del sitio de la empresa, o preguntar a su contacto en logística.
