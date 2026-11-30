@@ -1249,7 +1249,7 @@ function renderShell() {
   else if (q) odoo = '<span class="n-ok">' + icon('sync') + 'Odoo: sincronizando…</span>';
   else odoo = '<span class="n-ok">Odoo: sincronizado</span><span class="n-time">' + fmtT(S.lastSync) + '</span>';
   const rfidStatus = window.UbicaJCRFID ? window.UbicaJCRFID.status() : null;
-  const rfidIndicator = rfidStatus ? '<span class="' + (rfidStatus.connected ? 'n-ok' : 'n-warn') + '">RFID: ' + (rfidStatus.connected ? 'gateway conectado' : 'sin gateway') + (rfidStatus.readCount ? ' · ' + rfidStatus.readCount + ' lecturas' : '') + (rfidStatus.alertCount ? ' · ' + rfidStatus.alertCount + ' alertas' : '') + '</span><span aria-hidden="true">·</span>' : '';
+  const rfidIndicator = rfidStatus ? '<span class="' + (rfidStatus.connected ? 'n-ok' : 'n-warn') + '">RFID: ' + (rfidStatus.connected ? 'gateway conectado' : 'sin gateway') + (rfidStatus.readCount ? ' · ' + rfidStatus.readCount + ' lecturas' : '') + (rfidStatus.alertCount ? ' · ' + rfidStatus.alertCount + ' alertas' : '') + (rfidStatus.temperatureCameras ? ' · ' + rfidStatus.temperatureCameras + ' sensores térmicos' : '') + '</span><span aria-hidden="true">·</span>' : '';
   setHTML($('#net'), '<span class="n-ok"><span class="n-dot"></span>Red local ✓</span><span aria-hidden="true">·</span>' + odoo + '<span aria-hidden="true">·</span>' + rfidIndicator + '<span class="n-user">' + icon('user') + esc(S.user) + '</span>');
   const pend = S.pending.length, tasks = openTasks().length;
   const ae = document.activeElement, ft = ae && ae.closest && ae.closest('#tabs') ? ae.id : null;
