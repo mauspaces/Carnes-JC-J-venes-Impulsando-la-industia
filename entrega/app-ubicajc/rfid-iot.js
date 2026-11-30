@@ -24,6 +24,8 @@
     links: {},
     temperatures: {},
     testTemperatures: {},
+    environment: {},
+    testEnvironment: {},
     seen: new Map(),
     error: ''
   };
@@ -62,6 +64,7 @@
         endpoint: state.endpoint,
         links: state.links,
         temperatures: state.temperatures,
+        environment: state.environment,
         reads: state.reads.slice(0, MAX_READS)
       }));
     } catch (_) {
@@ -85,6 +88,16 @@
           const id = String(camera).toUpperCase(), celsius = row && Number(row.celsius);
           if (CAMERAS.includes(id) && Number.isFinite(celsius) && celsius >= -60 && celsius <= 60) {
             state.temperatures[id] = {camera: id, celsius, sensor: String(row.sensor || '').slice(0, 40), seenAt: timeValue(row.seenAt), source: row.source === 'test' ? 'test' : 'reader'};
+          }
+        });
+      }
+      if (saved.environment && typeof saved.environment === 'object' && !Array.isArray(saved.environment)) {
+        Object.entries(saved.environment).forEach(([camera, row]) => {
+          const id = String(camera).toUpperCase();
+          const humidityPct = row && Number(row.humidityPct);
+          const door = String(row && row.door || '').toLowerCase();
+          if (CAMERAS.includes(id) && Number.isFinite(humidityPct) && humidityPct >= 0 && humidityPct <= 100 && ['open', 'closed'].includes(door)) {
+            state.environment[id] = {camera: id, humidityPct, door, sensor: String(row.sensor || '').slice(0, 40), seenAt: timeValue(row.seenAt), source: 'reader'};
           }
         });
       }
@@ -146,7 +159,9 @@
       linkedCount: Object.keys(state.links).length,
       alertCount: real.filter(row => ['mismatch', 'unknown'].includes(analyzeRead(row).code)).length,
       lastReadAt: latest ? latest.seenAt : null,
-      temperatureCameras: Object.values(state.temperatures).filter(row => row.source === 'reader').length
+      temperatureCameras: Object.values(state.temperatures).filter(row => row.source === 'reader').length,
+      environmentCameras: Object.keys(state.environment).length,
+      openDoors: Object.values(state.environment).filter(row => row.door === 'open').length
     };
   }
 
@@ -208,6 +223,15 @@
       const source = row ? (isTest ? 'Dato de prueba · no físico' : 'Sensor ' + (row.sensor || 'sin ID')) + ' · ' + dateText(row.seenAt) : 'Sin telemetría recibida';
       return '<div class="kpi"><span class="kpi-l">Cámara ' + camera + '</span><span class="kpi-v">' + temp + '</span><span class="kpi-s">' + esc(source) + '</span></div>';
     }).join('');
+    const environmentCards = CAMERAS.map(camera => {
+      const row = state.environment[camera] || state.testEnvironment[camera];
+      const isTest = row && row.source === 'test';
+      const humidity = row ? row.humidityPct.toFixed(1) + ' %' : '—';
+      const door = row ? (row.door === 'open' ? 'ABIERTA' : 'CERRADA') : 'SIN DATO';
+      const doorTone = row && row.door === 'open' ? 'var(--warn)' : 'var(--ok)';
+      const source = row ? (isTest ? 'Dato de prueba · no físico' : 'Sensor ' + (row.sensor || 'sin ID')) + ' · ' + dateText(row.seenAt) : 'Sin telemetría recibida';
+      return '<div class="kpi"><span class="kpi-l">Cámara ' + camera + '</span><span class="kpi-v">' + humidity + '</span><span class="kpi-s" style="font-weight:700;color:' + doorTone + '">Puerta: ' + door + '</span><span class="kpi-s">' + esc(source) + '</span></div>';
+    }).join('');
     const readRows = state.reads.length ? state.reads.slice(0, 60).map(readRow).join('') :
       '<tr><td colspan="9" class="muted">Sin lecturas. Conecta un gateway o genera una lectura de prueba claramente identificada.</td></tr>';
 
@@ -255,6 +279,12 @@
       '</section>' +
 
       '<section class="panel">' +
+        '<div class="panel-h"><h3>Humedad y puertas</h3>' + chip(status().environmentCameras + ' cámaras con sensor ambiental', status().environmentCameras ? 'ok' : 'warn') + '</div>' +
+        '<p class="small muted">Última humedad relativa y estado de puerta reportados por cámara. La indicación ABIERTA es informativa; no se activa una alarma por tiempo sin configurar el umbral operativo.</p>' +
+        '<div class="kpis">' + environmentCards + '</div>' +
+      '</section>' +
+
+      '<section class="panel">' +
         '<div class="panel-h"><h3>Vincular etiqueta con tarima</h3>' + chip('Guardado en este navegador', 'info') + '</div>' +
         '<p class="small muted">Lee el EPC de la etiqueta RFID y escribe la etiqueta master que ya existe en el inventario de UbicaJC.</p>' +
         '<form data-rfid-form="link" autocomplete="off">' +
@@ -282,7 +312,7 @@
           '<div class="fld"><label class="fld-lab" for="rfid-test-camera">Cámara simulada</label><select id="rfid-test-camera" class="inp">' +
             CAMERAS.map(camera => '<option value="' + camera + '">' + camera + '</option>').join('') +
           '</select></div>' +
-          '<div class="fld"><span class="fld-lab">Acción</span><div class="btn-row"><button type="button" class="btn btn-sim" data-rfid-action="test-read">Generar lectura RFID de prueba</button><button type="button" class="btn btn-sim" data-rfid-action="test-temperature">Generar temperatura de prueba</button></div></div>' +
+          '<div class="fld"><span class="fld-lab">Acción</span><div class="btn-row"><button type="button" class="btn btn-sim" data-rfid-action="test-read">Generar lectura RFID de prueba</button><button type="button" class="btn btn-sim" data-rfid-action="test-temperature">Generar temperatura de prueba</button><button type="button" class="btn btn-sim" data-rfid-action="test-environment">Generar humedad / puerta de prueba</button></div></div>' +
         '</div>' +
       '</section>' +
 
@@ -311,6 +341,7 @@
       else if (action === 'export-links') exportLinks();
       else if (action === 'test-read') testRead();
       else if (action === 'test-temperature') testTemperature();
+      else if (action === 'test-environment') testEnvironment();
       else if (action === 'start-move') {
         const started = app.startMove(button.dataset.master);
         if (!started) setError('No se pudo iniciar la reubicación. Verifica que la tarima siga almacenada.');
@@ -456,12 +487,52 @@
     return true;
   }
 
+  function acceptEnvironment(event, source) {
+    const camera = String(event.camera || '').toUpperCase();
+    const humidityPct = Number(event.humidityPct);
+    const door = String(event.door || '').toLowerCase();
+    if (!CAMERAS.includes(camera) || !Number.isFinite(humidityPct) || humidityPct < 0 || humidityPct > 100 || !['open', 'closed'].includes(door)) {
+      setError('Telemetría ambiental ignorada: camera válida, humidityPct entre 0 y 100 y door igual a open o closed.');
+      return false;
+    }
+    const row = {
+      camera,
+      humidityPct,
+      door,
+      sensor: String(event.sensor || '').slice(0, 40),
+      seenAt: timeValue(event.seenAt),
+      source: source === 'test' ? 'test' : 'reader'
+    };
+    if (source === 'test') state.testEnvironment[camera] = row;
+    else { state.environment[camera] = row; persist(); }
+    state.error = '';
+    notifyStatus();
+    const root = document.getElementById('tab-rfid');
+    if (root && !root.hidden) render(root);
+    return true;
+  }
+
+  function testEnvironment() {
+    const cameraInput = $('#rfid-test-camera');
+    const camera = cameraInput ? cameraInput.value : 'C1';
+    const previous = state.testEnvironment[camera];
+    acceptEvent({
+      type: 'sensor.environment',
+      camera,
+      sensor: 'ENV-PRUEBA',
+      humidityPct: 76.5,
+      door: previous && previous.door === 'open' ? 'closed' : 'open',
+      seenAt: Date.now()
+    }, 'test');
+  }
+
   function acceptEvent(raw, source) {
     let event;
     try { event = typeof raw === 'string' ? JSON.parse(raw) : raw; }
     catch (_) { setError('El gateway envió un JSON inválido.'); return false; }
 
     if (event && event.type === 'sensor.temperature') return acceptTemperature(event, source);
+    if (event && event.type === 'sensor.environment') return acceptEnvironment(event, source);
     if (!event || event.type !== 'rfid.read') return false;
     const epc = normalizeEpc(event.epc);
     const camera = String(event.camera || '').toUpperCase();
