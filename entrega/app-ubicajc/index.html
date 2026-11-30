@@ -1248,7 +1248,9 @@ function renderShell() {
   else if (netProg) odoo = '<span class="n-ok">' + icon('sync') + 'Odoo: sincronizando ' + netProg.done + '/' + netProg.total + '</span><span class="n-prog" aria-hidden="true"><i style="width:' + Math.round(netProg.done / netProg.total * 100) + '%"></i></span>';
   else if (q) odoo = '<span class="n-ok">' + icon('sync') + 'Odoo: sincronizando…</span>';
   else odoo = '<span class="n-ok">Odoo: sincronizado</span><span class="n-time">' + fmtT(S.lastSync) + '</span>';
-  setHTML($('#net'), '<span class="n-ok"><span class="n-dot"></span>Red local ✓</span><span aria-hidden="true">·</span>' + odoo + '<span class="n-user">' + icon('user') + esc(S.user) + '</span>');
+  const rfidStatus = window.UbicaJCRFID ? window.UbicaJCRFID.status() : null;
+  const rfidIndicator = rfidStatus ? '<span class="' + (rfidStatus.connected ? 'n-ok' : 'n-warn') + '">RFID: ' + (rfidStatus.connected ? 'gateway conectado' : 'sin gateway') + (rfidStatus.readCount ? ' · ' + rfidStatus.readCount + ' lecturas' : '') + '</span><span aria-hidden="true">·</span>' : '';
+  setHTML($('#net'), '<span class="n-ok"><span class="n-dot"></span>Red local ✓</span><span aria-hidden="true">·</span>' + odoo + '<span aria-hidden="true">·</span>' + rfidIndicator + '<span class="n-user">' + icon('user') + esc(S.user) + '</span>');
   const pend = S.pending.length, tasks = openTasks().length;
   const ae = document.activeElement, ft = ae && ae.closest && ae.closest('#tabs') ? ae.id : null;
   setHTML($('#tabs'), TABS.map(([id, label], i) => {
@@ -2566,7 +2568,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest && e.target.closest('input:not([type="checkbox"]), select, textarea, [contenteditable="true"]')) return;
   const k = e.key.toLowerCase();
-  if (/^[1-8]$/.test(k)) { e.preventDefault(); setTab(TABS[+k - 1][0]); }
+  if (/^[1-9]$/.test(k)) { e.preventDefault(); setTab(TABS[+k - 1][0]); }
   else if (k === '/') { e.preventDefault(); setTab('find'); const q = $('#q'); if (q) { q.focus(); q.select(); } }
   else if (k === 'i') setOnline(!S.online);
   else if (k === 'g') toggleGuide();
@@ -2612,6 +2614,30 @@ setInterval(() => { if (S.ui.tab === 'count' && !(document.activeElement && docu
    Arranque
    ========================================================= */
 S = load() || seed();
+window.UbicaJCRFID.configure({
+  getPallet: master => {
+    const key = normMaster(master), p = key ? S.pallets[key] : null;
+    return p ? {master: p.m, sku: p.sku, name: pname(p.sku), lot: p.lot, loc: p.loc, st: p.st, exp: p.exp} : null;
+  },
+  startMove: master => {
+    const key = normMaster(master), p = key ? S.pallets[key] : null;
+    if (!p || p.st !== 'almacenada' || !p.loc || !S.pos[p.loc] || S.pos[p.loc].m !== key) {
+      toast('La tarima vinculada no está almacenada en una ubicación confirmada; revisa el inventario antes de moverla.', 'warn');
+      return false;
+    }
+    S.ui.tab = 'move';
+    mvFrom(key);
+    return true;
+  },
+  openPallet: master => {
+    const key = normMaster(master);
+    if (!key || !S.pallets[key]) return false;
+    S.ui.q = key;
+    setTab('find');
+    return true;
+  },
+  onStatusChange: () => { if (S) renderShell(); }
+});
 if (!TAB_IDS.includes(S.ui.tab)) S.ui.tab = 'map';
 S.ui.hl = S.ui.hl && S.pos[S.ui.hl] ? S.ui.hl : null;
 applyTheme();
