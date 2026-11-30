@@ -109,7 +109,7 @@ Qué nos dice el modelo y qué no:
 - El doble escaneo agrega segundos a cada movimiento; el portal RFID los compensa. Cuando el cumplimiento humano del escaneo baja, el RFID gana más: con 50% de cumplimiento, la búsqueda diaria es de 26 min con doble escaneo y de 7 con RFID (modelo de una cámara).
 - Los montacargas no se saturan con unas 26 tarimas por día (12% de ocupación). En el modelo, lo más cargado son el corte y el vacío, pero esos tiempos son supuestos y no lo presentamos como hallazgo.
 
-Una animación de este modelo, que compara "hoy" con UbicaJC más RFID, acompaña este documento [ENLACE A LA ANIMACIÓN].
+Una animación de este modelo compara un día de operación "hoy" con el mismo día con UbicaJC más RFID, con una vista distinta para cada área de la empresa (operación, calidad, personas, dinero y sistemas); sus capturas están en el Anexo G.
 
 ### Plan de piloto y validación
 Proponemos un piloto de cuatro semanas en una cámara de congelado de 16 racks, elegida con Carnes JC.

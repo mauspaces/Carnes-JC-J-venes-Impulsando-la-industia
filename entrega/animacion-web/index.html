@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UbicaJC: un día en la planta</title>
+<meta name="description" content="Animación de un día simulado en la planta de Carnes JC: hoy contra UbicaJC con portal RFID. Simulado con supuestos; no son mediciones.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --f-body:"Barlow",system-ui,"Segoe UI",Roboto,sans-serif;
+  --f-display:"Big Shoulders Display","Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --ground:#F3EDEB; --surface:#FCFAF9; --surface-2:#EDE4E1; --sunken:#F7F2F0;
+  --ink:#2A1A1D; --ink-2:#5B484D; --ink-3:#6C585D; --line:#D6C9CC; --line-2:#E6DCDE;
+  --shell:#7A1121; --shell-ink:#FFF1F3; --shell-ink-2:#EDC0C8;
+  --accent:#AB1A2D; --accent-ink:#FFFFFF; --accent-soft:#F6DADF;
+  --ok:#1E7B46; --ok-soft:#D8EDDF;
+  --wait:#9A5A00; --wait-fill:#E9A11C; --wait-soft:#F8E6C2;
+  --bad:#C41E2C; --bad-soft:#F9D8DA;
+  --cold:#DDEAF3; --cold-line:#9DBAD0; --fresh:#E5EEDC; --fresh-line:#AFC59B;
+  --banner:#FFD06A; --banner-ink:#3A2500;
+  --focus:#1A5FB4;
+  --shadow:0 1px 2px rgba(42,26,29,.10),0 6px 18px rgba(42,26,29,.08);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#1A1113; --surface:#251A1D; --surface-2:#34262B; --sunken:#1F1619;
+    --ink:#F6ECEE; --ink-2:#D0BCC1; --ink-3:#B6A2A7; --line:#4C3B41; --line-2:#3A2C31;
+    --shell:#5C0D19; --shell-ink:#FFF1F3; --shell-ink-2:#E7B4BD;
+    --accent:#EE6579; --accent-ink:#2A0A10; --accent-soft:#4A2028;
+    --ok:#5ACB8B; --ok-soft:#1D3A2A;
+    --wait:#F2B33D; --wait-fill:#F2B33D; --wait-soft:#43330F;
+    --bad:#FF7070; --bad-soft:#4A2023;
+    --cold:#1F3342; --cold-line:#3F6482; --fresh:#27351F; --fresh-line:#4D6B3A;
+    --focus:#8AB4FF;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#1A1113; --surface:#251A1D; --surface-2:#34262B; --sunken:#1F1619;
+  --ink:#F6ECEE; --ink-2:#D0BCC1; --ink-3:#B6A2A7; --line:#4C3B41; --line-2:#3A2C31;
+  --shell:#5C0D19; --shell-ink:#FFF1F3; --shell-ink-2:#E7B4BD;
+  --accent:#EE6579; --accent-ink:#2A0A10; --accent-soft:#4A2028;
+  --ok:#5ACB8B; --ok-soft:#1D3A2A;
+  --wait:#F2B33D; --wait-fill:#F2B33D; --wait-soft:#43330F;
+  --bad:#FF7070; --bad-soft:#4A2023;
+  --cold:#1F3342; --cold-line:#3F6482; --fresh:#27351F; --fresh-line:#4D6B3A;
+  --focus:#8AB4FF;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.45 var(--f-body);overflow-x:hidden;accent-color:var(--accent);caret-color:var(--accent)}
+::selection{background:var(--accent);color:var(--accent-ink)}
+*{scrollbar-color:var(--line) transparent}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+button{font:inherit;color:inherit}
+
+.sim-banner{position:sticky;top:0;z-index:20;background:var(--banner);color:var(--banner-ink);font:600 clamp(12.5px,3.4vw,14px)/1.25 var(--f-body);padding:7px 16px;text-align:center;border-bottom:1px solid rgba(0,0,0,.2)}
+.sim-banner b{font-weight:800;letter-spacing:.02em}
+.top{background:var(--shell);color:var(--shell-ink);padding:10px 16px 12px}
+.top-in{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 20px}
+.top h1{margin:0;font:800 clamp(28px,4vw,38px)/1.05 var(--f-display);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}
+.top p{margin:0;max-width:68ch;color:var(--shell-ink-2);font-size:14.5px;line-height:1.3}
+main{max-width:1440px;margin:0 auto;padding:12px 16px 8px}
+section{margin:0 0 16px}
+
+/* controles */
+.controls{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:10px;box-shadow:var(--shadow)}
+.crow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);background:var(--surface-2);border-radius:8px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{background:var(--line-2)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(.93)}
+.btn svg{width:18px;height:18px;flex:none}
+.seg{display:inline-flex;gap:4px}
+.seg .btn{padding:0 10px;font-family:var(--f-mono);font-weight:500}
+.clock{font:600 28px/1 var(--f-mono);font-variant-numeric:tabular-nums;min-width:4.4ch}
+.clock small{display:block;font:500 11px/1.2 var(--f-body);color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase}
+.slider{flex:1 1 200px;display:flex;align-items:center;gap:10px;min-height:44px}
+.slider input{flex:1;min-width:0;height:44px;margin:0;cursor:pointer}
+.spacer{flex:1}
+
+/* historia */
+.story{border:2px solid var(--accent);background:var(--surface);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
+.story[hidden]{display:none}
+.story h2{margin:0 0 4px;font:800 24px/1.05 var(--f-display);text-transform:uppercase}
+.story p{margin:0 0 8px;max-width:78ch}
+.story .step-n{font:500 12px var(--f-mono);color:var(--ink-3)}
+.story .mini{border-collapse:collapse;font-size:14px;margin:4px 0 8px}
+.story .mini th,.story .mini td{padding:3px 12px 3px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--line-2)}
+.story .mini th{color:var(--ink-3);font-size:12px}
+.story ul{margin:0 0 8px;padding-left:20px}
+@media (min-width:900px){
+  .story:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px}
+  .story>*{grid-column:1}
+  .story .sbtns{grid-column:2;grid-row:1/span 3;flex-direction:column;align-items:stretch;align-self:start}
+  .story .bar{grid-column:1/-1;grid-row:4}
+  #stB{display:flex;gap:4px 28px;flex-wrap:wrap;align-items:flex-start}
+  #stB p{flex:1 1 380px;margin:0 0 8px}
+  #stB .mini{flex:0 0 auto}
+}
+.story .bar{height:4px;background:var(--line-2);border-radius:2px;overflow:hidden;margin-bottom:8px}
+.story .bar i{display:block;height:100%;width:0;background:var(--accent)}
+
+/* lentes */
+.lenses{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lenses .btn{width:100%;padding:0 6px;line-height:1.1;text-align:center;font-size:15px}
+.descrow{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:baseline;margin-top:8px}
+.lens-desc{margin:0;flex:1 1 380px;color:var(--ink-2);font-size:15px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink-2);margin:0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--ink-3)}
+.legend i.t{border-radius:2px;width:12px;height:12px}
+
+/* paneles */
+.panels{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:var(--shadow);min-width:0}
+.panel header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.panel h2{margin:0;font:800 26px/1 var(--f-display);text-transform:uppercase}
+.panel .sub{font-size:14px;color:var(--ink-2)}
+.panel[data-esc="S3"]{border-color:var(--accent)}
+.svgwrap{max-width:760px;margin:0 auto}
+.svgwrap svg{display:block;width:100%;height:auto}
+.live{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.live div:last-child,.live .big{grid-column:1/-1}
+.live div{background:var(--sunken);border:1px solid var(--line-2);border-radius:8px;padding:6px 10px;min-width:0}
+.live dt{font-size:12.5px;color:var(--ink-2);line-height:1.2}
+.live dd{margin:2px 0 0;font:600 21px/1.15 var(--f-mono);font-variant-numeric:tabular-nums}
+.live .big{border-color:var(--line)}
+.live .big dd{font-size:26px}
+.live .big.hot{background:var(--bad-soft);border-color:var(--bad)}
+.live .big.hot dd{color:var(--bad)}
+.live dd small{font:500 12px var(--f-body);color:var(--ink-3)}
+.live .hint{font-size:12px;color:var(--ink-3);font-weight:400;font-family:var(--f-body)}
+
+/* svg */
+svg text{font-family:var(--f-body)}
+.bx rect.r{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.bx.cold rect.r{fill:var(--cold);stroke:var(--cold-line)}
+.bx.fresh rect.r{fill:var(--fresh);stroke:var(--fresh-line)}
+.bx .lbl{font-weight:700;font-size:13px;fill:var(--ink)}
+.bx .sb{font-size:11px;fill:var(--ink-3)}
+.bx .cn{font-family:var(--f-mono);font-weight:600;font-size:14px;fill:var(--ink);text-anchor:end}
+.bx .tg{font-size:11px;font-weight:700;fill:var(--accent);text-anchor:end;paint-order:stroke;stroke:var(--surface);stroke-width:3px;letter-spacing:.03em;text-transform:uppercase}
+.bx.cold .tg{stroke:var(--cold)} .bx.fresh .tg{stroke:var(--fresh)}
+.bx{transition:opacity .25s}
+.dim .bx.dm{opacity:.74}
+.bx.fc rect.r{stroke:var(--accent);stroke-width:2.5}
+.bx.srch rect.r{fill:var(--bad-soft)}
+.ov .look{fill:none;stroke:var(--bad);stroke-width:3;opacity:0}
+.ov .lupa{opacity:0;stroke:var(--bad);fill:none;stroke-width:3;stroke-linecap:round}
+.ov .stx{font-size:11px;font-weight:700;fill:var(--bad);text-anchor:middle;opacity:0;paint-order:stroke;stroke:var(--bad-soft);stroke-width:3.5px}
+.ov.on .look,.ov.on .lupa,.ov.on .stx{opacity:1}
+.ov.on .lupa,.ov.on .look{animation:blink .9s ease-in-out infinite}
+@keyframes blink{50%{opacity:.45}}
+.arr{stroke:var(--ink-3);stroke-width:2;fill:none}
+.arrh{fill:var(--ink-3)}
+.cap{font-size:12px;fill:var(--ink-2)}
+.portal{stroke:var(--accent);stroke-width:2.5;fill:var(--surface);transition:fill .2s}
+.portal.hit{fill:var(--accent)}
+.ptx{font:600 10.5px var(--f-mono);fill:var(--accent);text-anchor:middle}
+.dot{stroke:var(--surface);stroke-width:1}
+.c-recepcion{fill:var(--ink-3)}.c-corte{fill:var(--ink)}.c-vacio{fill:var(--accent)}
+.t-embalaje{fill:var(--ink)}.t-espera{fill:var(--wait-fill)}.t-camara{fill:var(--ok)}.t-anden{fill:var(--ok)}
+
+/* kpis */
+.sec-h{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:0 0 8px}
+.sec-h h2{margin:0;font:800 26px/1 var(--f-display);text-transform:uppercase}
+.sec-h p{margin:0;color:var(--ink-2);font-size:14px}
+.kpis{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.kh,.krow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:10px 14px}
+.kh{display:none;background:var(--surface-2);font-size:12.5px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.krow{border-top:1px solid var(--line-2)}
+.krow:first-of-type{border-top:0}
+.kname{grid-column:1/-1;font-weight:600}
+.kname small{font-weight:400;color:var(--ink-3);margin-left:6px}
+.kval b{font:600 24px/1.1 var(--f-mono)}
+.kval .unit{font-size:13px;color:var(--ink-2);margin-left:4px}
+.kval small{display:block;font:400 12px var(--f-mono);color:var(--ink-3)}
+.kval .who{display:block;font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.kdelta{grid-column:1/-1;font-size:14px;font-weight:600}
+.kdelta.good{color:var(--ok)}.kdelta.bad{color:var(--bad)}.kdelta.eq{color:var(--ink-3)}
+.lens-note{padding:10px 14px;border-top:1px solid var(--line);background:var(--sunken);font-size:14.5px;color:var(--ink-2)}
+.lens-note ul{margin:4px 0 0;padding-left:20px}
+.lens-note li{margin:2px 0}
+.lens-note a,.link{color:var(--accent);font-weight:600;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* supuestos */
+details.sup{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+details.sup summary{cursor:pointer;min-height:44px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;list-style-position:inside}
+details.sup summary h2{display:inline;margin:0;font:800 26px/1 var(--f-display);text-transform:uppercase}
+details.sup summary span{color:var(--ink-2);font-size:14px}
+.tw{padding:0 14px 14px}
+table.sp{width:100%;border-collapse:collapse;font-size:14.5px}
+table.sp th{text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);padding:6px 8px;border-bottom:2px solid var(--line)}
+table.sp td{padding:6px 8px;border-bottom:1px solid var(--line-2);vertical-align:top}
+table.sp td.v{font-family:var(--f-mono);overflow-wrap:anywhere;min-width:7ch}
+table.sp .nt{display:block;color:var(--ink-3);font-size:12.5px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.chip.obs{background:var(--ok-soft);color:var(--ok)}
+.chip.sup{background:var(--wait-soft);color:var(--wait)}
+.chip.mix{background:var(--surface-2);color:var(--ink-2)}
+.chip.sim{background:var(--surface-2);color:var(--ink-3)}
+tr.grp td{background:var(--surface-2);font-weight:700;font-size:13px}
+
+footer{max-width:1440px;margin:0 auto;padding:8px 16px 28px;color:var(--ink-2);font-size:14px}
+footer p{margin:0 0 4px;max-width:90ch}
+footer .sim{font-weight:700;color:var(--ink)}
+
+@media (min-width:560px){
+  .lenses{grid-template-columns:repeat(6,1fr)}
+  .live{grid-template-columns:1.35fr 1fr 1fr 1fr}
+  .live div:last-child,.live .big{grid-column:auto}
+  .kh,.krow{grid-template-columns:minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.6fr);align-items:start}
+  .kh{display:grid}
+  .kname{grid-column:auto}
+  .kdelta{grid-column:auto}
+  .kval .who{display:none}
+}
+@media (min-width:1200px){
+  .panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .btn,.bx{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="sim-banner" role="note"><b>SIMULADO</b> con supuestos. No son mediciones de la planta.</div>
+<header class="top"><div class="top-in">
+  <h1>Un día en la planta de Carnes JC</h1>
+  <p>El mismo día de 16 horas, con el sistema de hoy y con UbicaJC más portal RFID. Canales (puntos) y tarimas (cuadrados). 1x = 1 minuto simulado por segundo.</p>
+</div></header>
+
+<main>
+  <section class="controls" aria-label="Controles de la animación">
+    <div class="crow">
+      <button class="btn primary" id="bPlay" type="button" aria-label="Reproducir"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="icoPlay" d="M7 4.5v15l13-7.5z"/></svg><span id="tPlay">Reproducir</span></button>
+      <button class="btn" id="bStep" type="button" title="Avanzar 15 minutos simulados">+15 min</button>
+      <button class="btn" id="bReset" type="button">Reiniciar</button>
+      <div class="seg" role="group" aria-label="Velocidad" id="speeds"></div>
+    
+      <div class="clock" aria-live="off"><small>Hora del día operativo</small><span id="clock">06:00</span></div>
+      <div class="slider"><input id="seek" type="range" min="0" max="960" step="1" value="0" aria-label="Hora del día simulado"></div>
+      <button class="btn" id="bStory" type="button" aria-pressed="false">Historia · 3 min</button>
+    </div>
+  </section>
+
+  <section class="story" id="story" hidden aria-live="polite" aria-label="Modo historia">
+    <div class="step-n" id="stN"></div>
+    <h2 id="stT"></h2>
+    <div id="stB"></div>
+    <div class="bar" aria-hidden="true"><i id="stBar"></i></div>
+    <div class="crow sbtns">
+      <button class="btn" id="stPrev" type="button">Anterior</button>
+      <button class="btn primary" id="stNext" type="button">Siguiente</button>
+      <button class="btn" id="stEnd" type="button">Salir de la historia</button>
+    </div>
+  </section>
+
+  <section aria-label="Lentes">
+    <div class="lenses" role="group" aria-label="Lente de análisis" id="lenses"></div>
+    <div class="descrow"><p class="lens-desc" id="lensDesc"></p>
+    <div class="legend" aria-label="Leyenda">
+      <span><i></i>canal</span><span><i class="t" style="background:var(--ink)"></i>tarima</span>
+      <span><i class="t" style="background:var(--wait-fill)"></i>tarima esperando afuera</span>
+      <span><i class="t" style="background:var(--ok)"></i>tarima en cámara o despachada</span>
+      <span><i style="background:var(--bad)"></i>búsqueda de una tarima</span>
+    </div></div>
+  </section>
+
+  <section class="panels" id="panels" aria-label="Animación: hoy contra UbicaJC">
+    <article class="panel" data-esc="S0">
+      <header><h2>Hoy (Zorro)</h2><span class="sub">Captura manual: 3 por canal</span></header>
+      <dl class="live"></dl>
+      <div class="svgwrap"><svg role="img" aria-label="Esquema de la planta con el sistema de hoy"></svg></div>
+    </article>
+    <article class="panel" data-esc="S3">
+      <header><h2>Con UbicaJC + RFID</h2><span class="sub">Portal RFID y 1 captura por canal</span></header>
+      <dl class="live"></dl>
+      <div class="svgwrap"><svg role="img" aria-label="Esquema de la planta con UbicaJC y portal RFID"></svg></div>
+    </article>
+  </section>
+
+  <section aria-label="Indicadores del lente">
+    <div class="sec-h"><h2 id="kTitle">Indicadores</h2><p id="kSub">Promedio de 60 días simulados e intervalo de confianza del 95 %. No es el día que se anima.</p></div>
+    <div class="kpis">
+      <div class="kh" aria-hidden="true"><div>Indicador</div><div>Hoy (Zorro)</div><div>UbicaJC + RFID</div><div>Diferencia</div></div>
+      <div id="kRows"></div>
+      <div class="lens-note" id="kNote"></div>
+    </div>
+  </section>
+
+  <section id="supuestos" aria-label="Supuestos">
+    <details class="sup" id="supDet" open>
+      <summary><h2>Supuestos</h2><span id="supCount"></span></summary>
+      <div class="tw">
+        <table class="sp"><thead><tr><th>Parámetro</th><th>Valor</th><th>Tipo</th></tr></thead><tbody id="supBody"></tbody></table>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p class="sim">SIMULADO con supuestos. No son mediciones de la planta.</p>
+  <p>Propuesta del equipo del Instituto Tecnológico de Hermosillo para el reto de Carnes JC. No es un sistema oficial de la empresa.</p>
+</footer>
+
+<script id="datos" type="application/json">{"camaras":{"C1":{"racks":32,"tipo":"cong"},"C2":{"racks":32,"tipo":"fresco"},"C3A":{"racks":16,"tipo":"cong"},"C3B":{"racks":16,"tipo":"cong"},"C4":{"racks":32,"tipo":"cong"},"C5":{"racks":32,"tipo":"fresco"}},"dia_min":960,"escenarios":{"S0":[{"t":30.0,"tipo":"canal","id":358,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":359,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":360,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":361,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":362,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":363,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":364,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":365,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":366,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":367,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":368,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":369,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":370,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":371,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":372,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":373,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":374,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":375,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":376,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":377,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":378,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":379,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":380,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":381,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":382,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":383,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":384,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":385,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":386,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":387,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":388,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":389,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":390,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":391,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":392,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":393,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":394,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":395,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":396,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":397,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":398,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":399,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":400,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":401,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":402,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":403,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":404,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":405,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":406,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":407,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":408,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":409,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":410,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":411,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":412,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":413,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":414,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":415,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":416,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":417,"etapa":"recepcion"},{"t":32.3,"tipo":"canal","id":360,"etapa":"corte"},{"t":33.49,"tipo":"canal","id":358,"etapa":"corte"},{"t":34.4,"tipo":"canal","id":359,"etapa":"corte"},{"t":35.44,"tipo":"canal","id":361,"etapa":"corte"},{"t":36.57,"tipo":"canal","id":362,"etapa":"corte"},{"t":37.4,"tipo":"canal","id":363,"etapa":"corte"},{"t":38.5,"tipo":"canal","id":364,"etapa":"corte"},{"t":39.47,"tipo":"canal","id":366,"etapa":"corte"},{"t":40.59,"tipo":"canal","id":365,"etapa":"corte"},{"t":41.53,"tipo":"canal","id":368,"etapa":"corte"},{"t":42.39,"tipo":"canal","id":367,"etapa":"corte"},{"t":43.26,"tipo":"canal","id":369,"etapa":"corte"},{"t":44.03,"tipo":"canal","id":370,"etapa":"corte"},{"t":44.47,"tipo":"canal","id":358,"etapa":"vacio"},{"t":45.13,"tipo":"canal","id":372,"etapa":"corte"},{"t":45.24,"tipo":"canal","id":360,"etapa":"vacio"},{"t":45.89,"tipo":"canal","id":371,"etapa":"corte"},{"t":46.84,"tipo":"canal","id":374,"etapa":"corte"},{"t":47.67,"tipo":"canal","id":373,"etapa":"corte"},{"t":48.55,"tipo":"canal","id":375,"etapa":"corte"},{"t":49.52,"tipo":"canal","id":377,"etapa":"corte"},{"t":50.48,"tipo":"canal","id":376,"etapa":"corte"},{"t":51.71,"tipo":"canal","id":378,"etapa":"corte"},{"t":52.76,"tipo":"canal","id":379,"etapa":"corte"},{"t":53.49,"tipo":"canal","id":359,"etapa":"vacio"},{"t":53.58,"tipo":"canal","id":380,"etapa":"corte"},{"t":54.54,"tipo":"canal","id":361,"etapa":"vacio"},{"t":54.63,"tipo":"canal","id":381,"etapa":"corte"},{"t":55.52,"tipo":"canal","id":382,"etapa":"corte"},{"t":56.63,"tipo":"canal","id":383,"etapa":"corte"},{"t":57.79,"tipo":"canal","id":384,"etapa":"corte"},{"t":58.97,"tipo":"canal","id":385,"etapa":"corte"},{"t":59.91,"tipo":"canal","id":386,"etapa":"corte"},{"t":61.07,"tipo":"canal","id":387,"etapa":"corte"},{"t":62.05,"tipo":"canal","id":388,"etapa":"corte"},{"t":62.47,"tipo":"tarima","id":418,"etapa":"embalaje","producto":"cong"},{"t":62.71,"tipo":"canal","id":362,"etapa":"vacio"},{"t":63.01,"tipo":"canal","id":389,"etapa":"corte"},{"t":63.96,"tipo":"canal","id":390,"etapa":"corte"},{"t":64.88,"tipo":"canal","id":391,"etapa":"corte"},{"t":65.5,"tipo":"canal","id":363,"etapa":"vacio"},{"t":65.87,"tipo":"canal","id":392,"etapa":"corte"},{"t":66.91,"tipo":"canal","id":393,"etapa":"corte"},{"t":67.76,"tipo":"canal","id":394,"etapa":"corte"},{"t":68.88,"tipo":"canal","id":395,"etapa":"corte"},{"t":70.08,"tipo":"canal","id":396,"etapa":"corte"},{"t":70.47,"tipo":"tarima","id":418,"etapa":"espera","producto":"cong"},{"t":71.11,"tipo":"canal","id":397,"etapa":"corte"},{"t":71.89,"tipo":"canal","id":398,"etapa":"corte"},{"t":72.51,"tipo":"tarima","id":418,"etapa":"camara","cam":"C1","pos":[0,2,1],"producto":"cong"},{"t":72.99,"tipo":"canal","id":399,"etapa":"corte"},{"t":73.81,"tipo":"canal","id":364,"etapa":"vacio"},{"t":73.98,"tipo":"canal","id":400,"etapa":"corte"},{"t":75.02,"tipo":"canal","id":401,"etapa":"corte"},{"t":76.01,"tipo":"canal","id":366,"etapa":"vacio"},{"t":76.04,"tipo":"canal","id":402,"etapa":"corte"},{"t":77.12,"tipo":"canal","id":403,"etapa":"corte"},{"t":77.88,"tipo":"canal","id":404,"etapa":"corte"},{"t":78.94,"tipo":"canal","id":405,"etapa":"corte"},{"t":79.98,"tipo":"canal","id":406,"etapa":"corte"},{"t":80.96,"tipo":"canal","id":407,"etapa":"corte"},{"t":82.15,"tipo":"canal","id":408,"etapa":"corte"},{"t":83.29,"tipo":"canal","id":365,"etapa":"vacio"},{"t":83.33,"tipo":"canal","id":409,"etapa":"corte"},{"t":84.24,"tipo":"canal","id":410,"etapa":"corte"},{"t":85.11,"tipo":"canal","id":412,"etapa":"corte"},{"t":86.09,"tipo":"canal","id":411,"etapa":"corte"},{"t":86.47,"tipo":"tarima","id":419,"etapa":"embalaje","producto":"cong"},{"t":87.1,"tipo":"canal","id":413,"etapa":"corte"},{"t":87.21,"tipo":"canal","id":368,"etapa":"vacio"},{"t":88.24,"tipo":"canal","id":414,"etapa":"corte"},{"t":89.3,"tipo":"canal","id":415,"etapa":"corte"},{"t":90.37,"tipo":"canal","id":416,"etapa":"corte"},{"t":91.48,"tipo":"canal","id":417,"etapa":"corte"},{"t":92.85,"tipo":"canal","id":367,"etapa":"vacio"},{"t":94.47,"tipo":"tarima","id":419,"etapa":"espera","producto":"cong"},{"t":96.19,"tipo":"canal","id":369,"etapa":"vacio"},{"t":96.51,"tipo":"tarima","id":419,"etapa":"camara","cam":"C1","pos":[1,2,1],"producto":"cong"},{"t":105.0,"tipo":"canal","id":370,"etapa":"vacio"},{"t":106.27,"tipo":"canal","id":372,"etapa":"vacio"},{"t":114.07,"tipo":"canal","id":371,"etapa":"vacio"},{"t":116.47,"tipo":"tarima","id":420,"etapa":"embalaje","producto":"cong"},{"t":117.46,"tipo":"canal","id":374,"etapa":"vacio"},{"t":124.47,"tipo":"tarima","id":420,"etapa":"espera","producto":"cong"},{"t":124.79,"tipo":"canal","id":373,"etapa":"vacio"},{"t":126.51,"tipo":"tarima","id":420,"etapa":"camara","cam":"C1","pos":[0,2,0],"producto":"cong"},{"t":127.77,"tipo":"canal","id":375,"etapa":"vacio"},{"t":135.9,"tipo":"canal","id":377,"etapa":"vacio"},{"t":137.31,"tipo":"canal","id":376,"etapa":"vacio"},{"t":140.47,"tipo":"tarima","id":421,"etapa":"embalaje","producto":"cong"},{"t":147.93,"tipo":"canal","id":378,"etapa":"vacio"},{"t":148.47,"tipo":"tarima","id":421,"etapa":"espera","producto":"cong"},{"t":149.43,"tipo":"canal","id":379,"etapa":"vacio"},{"t":150.51,"tipo":"tarima","id":421,"etapa":"camara","cam":"C1","pos":[1,2,0],"producto":"cong"},{"t":158.58,"tipo":"canal","id":381,"etapa":"vacio"},{"t":159.18,"tipo":"canal","id":380,"etapa":"vacio"},{"t":169.53,"tipo":"canal","id":382,"etapa":"vacio"},{"t":169.8,"tipo":"canal","id":383,"etapa":"vacio"},{"t":170.47,"tipo":"tarima","id":422,"etapa":"embalaje","producto":"cong"},{"t":178.47,"tipo":"tarima","id":422,"etapa":"espera","producto":"cong"},{"t":179.2,"tipo":"canal","id":384,"etapa":"vacio"},{"t":180.51,"tipo":"tarima","id":422,"etapa":"camara","cam":"C1","pos":[1,2,2],"producto":"cong"},{"t":180.86,"tipo":"canal","id":385,"etapa":"vacio"},{"t":190.71,"tipo":"canal","id":386,"etapa":"vacio"},{"t":192.53,"tipo":"canal","id":387,"etapa":"vacio"},{"t":200.47,"tipo":"tarima","id":423,"etapa":"embalaje","producto":"cong"},{"t":203.35,"tipo":"canal","id":389,"etapa":"vacio"},{"t":203.7,"tipo":"canal","id":388,"etapa":"vacio"},{"t":208.47,"tipo":"tarima","id":423,"etapa":"espera","producto":"cong"},{"t":210.51,"tipo":"tarima","id":423,"etapa":"camara","cam":"C1","pos":[0,2,2],"producto":"cong"},{"t":213.23,"tipo":"canal","id":391,"etapa":"vacio"},{"t":213.33,"tipo":"canal","id":390,"etapa":"vacio"},{"t":223.23,"tipo":"canal","id":393,"etapa":"vacio"},{"t":224.47,"tipo":"tarima","id":424,"etapa":"embalaje","producto":"fresco"},{"t":224.87,"tipo":"canal","id":392,"etapa":"vacio"},{"t":232.47,"tipo":"tarima","id":424,"etapa":"espera","producto":"fresco"},{"t":233.9,"tipo":"canal","id":394,"etapa":"vacio"},{"t":234.36,"tipo":"tarima","id":424,"etapa":"camara","cam":"C2","pos":[1,0,0],"producto":"fresco"},{"t":237.75,"tipo":"canal","id":395,"etapa":"vacio"},{"t":243.34,"tipo":"tarima","id":425,"etapa":"anden","cam":"C2"},{"t":244.75,"tipo":"canal","id":396,"etapa":"vacio"},{"t":245.46,"tipo":"tarima","id":426,"etapa":"anden","cam":"C1"},{"t":247.43,"tipo":"tarima","id":427,"etapa":"anden","cam":"C2"},{"t":249.59,"tipo":"busqueda","id":428,"etapa":"camara","cam":"C1","min":0.3},{"t":249.81,"tipo":"canal","id":397,"etapa":"vacio"},{"t":250.36,"tipo":"tarima","id":429,"etapa":"anden","cam":"C1"},{"t":251.52,"tipo":"tarima","id":430,"etapa":"anden","cam":"C1"},{"t":253.44,"tipo":"tarima","id":431,"etapa":"anden","cam":"C1"},{"t":253.92,"tipo":"canal","id":398,"etapa":"vacio"},{"t":254.16,"tipo":"tarima","id":432,"etapa":"anden","cam":"C1"},{"t":254.47,"tipo":"tarima","id":433,"etapa":"embalaje","producto":"cong"},{"t":256.08,"tipo":"tarima","id":434,"etapa":"anden","cam":"C1"},{"t":257.76,"tipo":"tarima","id":435,"etapa":"anden","cam":"C1"},{"t":258.86,"tipo":"canal","id":399,"etapa":"vacio"},{"t":262.47,"tipo":"tarima","id":433,"etapa":"espera","producto":"cong"},{"t":264.03,"tipo":"canal","id":400,"etapa":"vacio"},{"t":264.11,"tipo":"tarima","id":433,"etapa":"camara","cam":"C1","pos":[1,0,1],"producto":"cong"},{"t":270.66,"tipo":"canal","id":401,"etapa":"vacio"},{"t":276.14,"tipo":"canal","id":402,"etapa":"vacio"},{"t":278.47,"tipo":"tarima","id":436,"etapa":"embalaje","producto":"cong"},{"t":282.67,"tipo":"canal","id":403,"etapa":"vacio"},{"t":286.47,"tipo":"tarima","id":436,"etapa":"espera","producto":"cong"},{"t":287.71,"tipo":"canal","id":404,"etapa":"vacio"},{"t":288.11,"tipo":"tarima","id":436,"etapa":"camara","cam":"C1","pos":[0,0,2],"producto":"cong"},{"t":292.01,"tipo":"canal","id":405,"etapa":"vacio"},{"t":299.59,"tipo":"canal","id":406,"etapa":"vacio"},{"t":304.19,"tipo":"canal","id":407,"etapa":"vacio"},{"t":308.47,"tipo":"tarima","id":437,"etapa":"embalaje","producto":"fresco"},{"t":310.08,"tipo":"canal","id":408,"etapa":"vacio"},{"t":314.71,"tipo":"canal","id":409,"etapa":"vacio"},{"t":316.47,"tipo":"tarima","id":437,"etapa":"espera","producto":"fresco"},{"t":318.36,"tipo":"tarima","id":437,"etapa":"camara","cam":"C2","pos":[1,0,1],"producto":"fresco"},{"t":322.55,"tipo":"canal","id":410,"etapa":"vacio"},{"t":327.82,"tipo":"canal","id":412,"etapa":"vacio"},{"t":332.47,"tipo":"tarima","id":438,"etapa":"embalaje","producto":"fresco"},{"t":334.6,"tipo":"canal","id":411,"etapa":"vacio"},{"t":338.55,"tipo":"canal","id":413,"etapa":"vacio"},{"t":340.47,"tipo":"tarima","id":438,"etapa":"espera","producto":"fresco"},{"t":342.56,"tipo":"tarima","id":438,"etapa":"camara","cam":"C2","pos":[1,1,2],"producto":"fresco"},{"t":345.41,"tipo":"canal","id":414,"etapa":"vacio"},{"t":348.48,"tipo":"canal","id":415,"etapa":"vacio"},{"t":357.8,"tipo":"canal","id":416,"etapa":"vacio"},{"t":360.58,"tipo":"canal","id":417,"etapa":"vacio"},{"t":362.47,"tipo":"tarima","id":439,"etapa":"embalaje","producto":"fresco"},{"t":370.47,"tipo":"tarima","id":439,"etapa":"espera","producto":"fresco"},{"t":372.56,"tipo":"tarima","id":439,"etapa":"camara","cam":"C2","pos":[0,1,0],"producto":"fresco"},{"t":392.47,"tipo":"tarima","id":440,"etapa":"embalaje","producto":"cong"},{"t":400.47,"tipo":"tarima","id":440,"etapa":"espera","producto":"cong"},{"t":402.11,"tipo":"tarima","id":440,"etapa":"camara","cam":"C1","pos":[0,0,1],"producto":"cong"},{"t":483.14,"tipo":"tarima","id":441,"etapa":"anden","cam":"C2"},{"t":486.2,"tipo":"tarima","id":442,"etapa":"anden","cam":"C2"},{"t":487.87,"tipo":"tarima","id":443,"etapa":"anden","cam":"C1"},{"t":489.04,"tipo":"tarima","id":444,"etapa":"anden","cam":"C1"},{"t":490.94,"tipo":"tarima","id":445,"etapa":"anden","cam":"C1"},{"t":492.88,"tipo":"tarima","id":446,"etapa":"anden","cam":"C1"},{"t":494.28,"tipo":"tarima","id":447,"etapa":"anden","cam":"C2"},{"t":495.28,"tipo":"busqueda","id":448,"etapa":"camara","cam":"C1","min":15.0},{"t":497.09,"tipo":"tarima","id":449,"etapa":"anden","cam":"C2"},{"t":510.0,"tipo":"canal","id":450,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":451,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":452,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":453,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":454,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":455,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":456,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":457,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":458,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":459,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":460,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":461,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":462,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":463,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":464,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":465,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":466,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":467,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":468,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":469,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":470,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":471,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":472,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":473,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":474,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":475,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":476,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":477,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":478,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":479,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":480,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":481,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":482,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":483,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":484,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":485,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":486,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":487,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":488,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":489,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":490,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":491,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":492,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":493,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":494,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":495,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":496,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":497,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":498,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":499,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":500,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":501,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":502,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":503,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":504,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":505,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":506,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":507,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":508,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":509,"etapa":"recepcion"},{"t":511.94,"tipo":"tarima","id":510,"etapa":"anden","cam":"C1"},{"t":512.68,"tipo":"canal","id":452,"etapa":"corte"},{"t":513.53,"tipo":"canal","id":451,"etapa":"corte"},{"t":514.33,"tipo":"canal","id":450,"etapa":"corte"},{"t":515.46,"tipo":"canal","id":453,"etapa":"corte"},{"t":516.7,"tipo":"canal","id":454,"etapa":"corte"},{"t":517.75,"tipo":"canal","id":455,"etapa":"corte"},{"t":518.82,"tipo":"canal","id":457,"etapa":"corte"},{"t":519.87,"tipo":"canal","id":456,"etapa":"corte"},{"t":520.88,"tipo":"canal","id":458,"etapa":"corte"},{"t":521.69,"tipo":"canal","id":459,"etapa":"corte"},{"t":522.42,"tipo":"canal","id":452,"etapa":"vacio"},{"t":522.52,"tipo":"canal","id":460,"etapa":"corte"},{"t":523.61,"tipo":"canal","id":461,"etapa":"corte"},{"t":524.79,"tipo":"canal","id":462,"etapa":"corte"},{"t":524.97,"tipo":"canal","id":451,"etapa":"vacio"},{"t":525.69,"tipo":"canal","id":464,"etapa":"corte"},{"t":526.65,"tipo":"canal","id":463,"etapa":"corte"},{"t":527.65,"tipo":"canal","id":465,"etapa":"corte"},{"t":528.6,"tipo":"canal","id":466,"etapa":"corte"},{"t":529.42,"tipo":"canal","id":467,"etapa":"corte"},{"t":530.27,"tipo":"canal","id":468,"etapa":"corte"},{"t":531.23,"tipo":"canal","id":469,"etapa":"corte"},{"t":532.27,"tipo":"canal","id":450,"etapa":"vacio"},{"t":532.32,"tipo":"canal","id":470,"etapa":"corte"},{"t":533.56,"tipo":"canal","id":471,"etapa":"corte"},{"t":534.42,"tipo":"tarima","id":511,"etapa":"embalaje","producto":"fresco"},{"t":534.58,"tipo":"canal","id":472,"etapa":"corte"},{"t":535.77,"tipo":"canal","id":474,"etapa":"corte"},{"t":536.82,"tipo":"canal","id":473,"etapa":"corte"},{"t":537.63,"tipo":"canal","id":453,"etapa":"vacio"},{"t":537.82,"tipo":"canal","id":475,"etapa":"corte"},{"t":538.7,"tipo":"canal","id":476,"etapa":"corte"},{"t":539.87,"tipo":"canal","id":477,"etapa":"corte"},{"t":540.87,"tipo":"canal","id":478,"etapa":"corte"},{"t":541.09,"tipo":"canal","id":454,"etapa":"vacio"},{"t":541.82,"tipo":"canal","id":479,"etapa":"corte"},{"t":542.42,"tipo":"tarima","id":511,"etapa":"espera","producto":"fresco"},{"t":543.01,"tipo":"canal","id":480,"etapa":"corte"},{"t":544.06,"tipo":"canal","id":481,"etapa":"corte"},{"t":544.31,"tipo":"tarima","id":511,"etapa":"camara","cam":"C2","pos":[0,0,2],"producto":"fresco"},{"t":545.19,"tipo":"canal","id":482,"etapa":"corte"},{"t":546.41,"tipo":"canal","id":483,"etapa":"corte"},{"t":547.37,"tipo":"canal","id":484,"etapa":"corte"},{"t":547.5,"tipo":"canal","id":455,"etapa":"vacio"},{"t":548.43,"tipo":"canal","id":485,"etapa":"corte"},{"t":549.37,"tipo":"canal","id":486,"etapa":"corte"},{"t":550.22,"tipo":"canal","id":487,"etapa":"corte"},{"t":550.91,"tipo":"canal","id":457,"etapa":"vacio"},{"t":551.25,"tipo":"canal","id":488,"etapa":"corte"},{"t":552.35,"tipo":"canal","id":489,"etapa":"corte"},{"t":553.27,"tipo":"canal","id":490,"etapa":"corte"},{"t":554.24,"tipo":"canal","id":491,"etapa":"corte"},{"t":555.25,"tipo":"canal","id":492,"etapa":"corte"},{"t":555.99,"tipo":"canal","id":493,"etapa":"corte"},{"t":557.22,"tipo":"canal","id":494,"etapa":"corte"},{"t":557.85,"tipo":"canal","id":456,"etapa":"vacio"},{"t":558.2,"tipo":"canal","id":495,"etapa":"corte"},{"t":559.33,"tipo":"canal","id":496,"etapa":"corte"},{"t":560.25,"tipo":"canal","id":497,"etapa":"corte"},{"t":561.34,"tipo":"canal","id":499,"etapa":"corte"},{"t":562.42,"tipo":"canal","id":498,"etapa":"corte"},{"t":562.97,"tipo":"canal","id":458,"etapa":"vacio"},{"t":563.41,"tipo":"canal","id":500,"etapa":"corte"},{"t":564.31,"tipo":"canal","id":501,"etapa":"corte"},{"t":564.42,"tipo":"tarima","id":512,"etapa":"embalaje","producto":"cong"},{"t":565.21,"tipo":"canal","id":502,"etapa":"corte"},{"t":566.35,"tipo":"canal","id":503,"etapa":"corte"},{"t":567.15,"tipo":"canal","id":459,"etapa":"vacio"},{"t":567.25,"tipo":"canal","id":504,"etapa":"corte"},{"t":568.22,"tipo":"canal","id":505,"etapa":"corte"},{"t":569.25,"tipo":"canal","id":506,"etapa":"corte"},{"t":570.51,"tipo":"canal","id":507,"etapa":"corte"},{"t":571.66,"tipo":"canal","id":508,"etapa":"corte"},{"t":572.42,"tipo":"tarima","id":512,"etapa":"espera","producto":"cong"},{"t":572.65,"tipo":"canal","id":509,"etapa":"corte"},{"t":574.06,"tipo":"tarima","id":512,"etapa":"camara","cam":"C1","pos":[1,0,1],"producto":"cong"},{"t":575.33,"tipo":"canal","id":460,"etapa":"vacio"},{"t":579.21,"tipo":"canal","id":461,"etapa":"vacio"},{"t":586.55,"tipo":"canal","id":462,"etapa":"vacio"},{"t":588.42,"tipo":"tarima","id":513,"etapa":"embalaje","producto":"cong"},{"t":590.22,"tipo":"canal","id":464,"etapa":"vacio"},{"t":595.36,"tipo":"canal","id":463,"etapa":"vacio"},{"t":596.42,"tipo":"tarima","id":513,"etapa":"espera","producto":"cong"},{"t":598.06,"tipo":"tarima","id":513,"etapa":"camara","cam":"C1","pos":[0,0,1],"producto":"cong"},{"t":602.01,"tipo":"canal","id":465,"etapa":"vacio"},{"t":604.56,"tipo":"canal","id":466,"etapa":"vacio"},{"t":613.03,"tipo":"canal","id":467,"etapa":"vacio"},{"t":617.2,"tipo":"canal","id":468,"etapa":"vacio"},{"t":618.42,"tipo":"tarima","id":514,"etapa":"embalaje","producto":"fresco"},{"t":626.22,"tipo":"canal","id":469,"etapa":"vacio"},{"t":626.42,"tipo":"tarima","id":514,"etapa":"espera","producto":"fresco"},{"t":628.31,"tipo":"tarima","id":514,"etapa":"camara","cam":"C2","pos":[0,0,0],"producto":"fresco"},{"t":630.06,"tipo":"canal","id":470,"etapa":"vacio"},{"t":637.6,"tipo":"canal","id":471,"etapa":"vacio"},{"t":640.15,"tipo":"canal","id":472,"etapa":"vacio"},{"t":642.42,"tipo":"tarima","id":515,"etapa":"embalaje","producto":"cong"},{"t":647.7,"tipo":"canal","id":474,"etapa":"vacio"},{"t":650.42,"tipo":"tarima","id":515,"etapa":"espera","producto":"cong"},{"t":652.26,"tipo":"tarima","id":515,"etapa":"camara","cam":"C1","pos":[1,1,1],"producto":"cong"},{"t":652.93,"tipo":"canal","id":473,"etapa":"vacio"},{"t":660.79,"tipo":"canal","id":475,"etapa":"vacio"},{"t":664.49,"tipo":"canal","id":476,"etapa":"vacio"},{"t":672.42,"tipo":"tarima","id":516,"etapa":"embalaje","producto":"fresco"},{"t":673.8,"tipo":"canal","id":477,"etapa":"vacio"},{"t":674.52,"tipo":"canal","id":478,"etapa":"vacio"},{"t":680.42,"tipo":"tarima","id":516,"etapa":"espera","producto":"fresco"},{"t":682.51,"tipo":"tarima","id":516,"etapa":"camara","cam":"C2","pos":[1,1,1],"producto":"fresco"},{"t":683.36,"tipo":"canal","id":479,"etapa":"vacio"},{"t":685.83,"tipo":"canal","id":480,"etapa":"vacio"},{"t":693.86,"tipo":"canal","id":481,"etapa":"vacio"},{"t":695.56,"tipo":"canal","id":482,"etapa":"vacio"},{"t":702.42,"tipo":"tarima","id":517,"etapa":"embalaje","producto":"fresco"},{"t":702.81,"tipo":"canal","id":483,"etapa":"vacio"},{"t":704.73,"tipo":"canal","id":484,"etapa":"vacio"},{"t":710.42,"tipo":"tarima","id":517,"etapa":"espera","producto":"fresco"},{"t":712.0,"tipo":"canal","id":485,"etapa":"vacio"},{"t":712.71,"tipo":"tarima","id":517,"etapa":"camara","cam":"C2","pos":[0,2,1],"producto":"fresco"},{"t":715.87,"tipo":"canal","id":486,"etapa":"vacio"},{"t":722.64,"tipo":"tarima","id":518,"etapa":"anden","cam":"C1"},{"t":724.66,"tipo":"canal","id":487,"etapa":"vacio"},{"t":725.8,"tipo":"tarima","id":519,"etapa":"anden","cam":"C1"},{"t":726.42,"tipo":"tarima","id":520,"etapa":"embalaje","producto":"cong"},{"t":728.63,"tipo":"tarima","id":521,"etapa":"anden","cam":"C2"},{"t":728.64,"tipo":"tarima","id":522,"etapa":"anden","cam":"C1"},{"t":728.67,"tipo":"canal","id":488,"etapa":"vacio"},{"t":730.71,"tipo":"busqueda","id":523,"etapa":"camara","cam":"C1","min":2.7},{"t":731.27,"tipo":"tarima","id":524,"etapa":"anden","cam":"C1"},{"t":734.41,"tipo":"tarima","id":525,"etapa":"anden","cam":"C2"},{"t":734.42,"tipo":"tarima","id":520,"etapa":"espera","producto":"cong"},{"t":735.22,"tipo":"tarima","id":526,"etapa":"anden","cam":"C1"},{"t":735.69,"tipo":"canal","id":489,"etapa":"vacio"},{"t":736.22,"tipo":"busqueda","id":527,"etapa":"camara","cam":"C1","min":0.3},{"t":737.04,"tipo":"tarima","id":528,"etapa":"anden","cam":"C1"},{"t":738.68,"tipo":"tarima","id":520,"etapa":"camara","cam":"C1","pos":[1,0,1],"producto":"cong"},{"t":738.77,"tipo":"tarima","id":529,"etapa":"anden","cam":"C1"},{"t":741.6,"tipo":"canal","id":490,"etapa":"vacio"},{"t":746.89,"tipo":"canal","id":491,"etapa":"vacio"},{"t":750.56,"tipo":"canal","id":492,"etapa":"vacio"},{"t":756.42,"tipo":"tarima","id":530,"etapa":"embalaje","producto":"cong"},{"t":756.99,"tipo":"canal","id":493,"etapa":"vacio"},{"t":761.99,"tipo":"canal","id":494,"etapa":"vacio"},{"t":764.42,"tipo":"tarima","id":530,"etapa":"espera","producto":"cong"},{"t":766.06,"tipo":"tarima","id":530,"etapa":"camara","cam":"C1","pos":[0,0,2],"producto":"cong"},{"t":767.2,"tipo":"canal","id":495,"etapa":"vacio"},{"t":774.65,"tipo":"canal","id":496,"etapa":"vacio"},{"t":776.8,"tipo":"canal","id":497,"etapa":"vacio"},{"t":780.42,"tipo":"tarima","id":531,"etapa":"embalaje","producto":"fresco"},{"t":785.64,"tipo":"canal","id":498,"etapa":"vacio"},{"t":785.98,"tipo":"canal","id":499,"etapa":"vacio"},{"t":788.42,"tipo":"tarima","id":531,"etapa":"espera","producto":"fresco"},{"t":790.31,"tipo":"tarima","id":531,"etapa":"camara","cam":"C2","pos":[0,0,1],"producto":"fresco"},{"t":798.05,"tipo":"canal","id":500,"etapa":"vacio"},{"t":799.17,"tipo":"canal","id":501,"etapa":"vacio"},{"t":807.68,"tipo":"canal","id":502,"etapa":"vacio"},{"t":810.42,"tipo":"tarima","id":532,"etapa":"embalaje","producto":"cong"},{"t":811.72,"tipo":"canal","id":503,"etapa":"vacio"},{"t":817.16,"tipo":"canal","id":504,"etapa":"vacio"},{"t":818.42,"tipo":"tarima","id":532,"etapa":"espera","producto":"cong"},{"t":820.06,"tipo":"tarima","id":532,"etapa":"camara","cam":"C1","pos":[0,0,1],"producto":"cong"},{"t":821.53,"tipo":"canal","id":505,"etapa":"vacio"},{"t":830.33,"tipo":"canal","id":506,"etapa":"vacio"},{"t":830.39,"tipo":"canal","id":507,"etapa":"vacio"},{"t":834.42,"tipo":"tarima","id":533,"etapa":"embalaje","producto":"cong"},{"t":841.73,"tipo":"canal","id":509,"etapa":"vacio"},{"t":841.97,"tipo":"canal","id":508,"etapa":"vacio"},{"t":842.42,"tipo":"tarima","id":533,"etapa":"espera","producto":"cong"},{"t":844.26,"tipo":"tarima","id":533,"etapa":"camara","cam":"C1","pos":[0,1,2],"producto":"cong"},{"t":864.42,"tipo":"tarima","id":534,"etapa":"embalaje","producto":"fresco"},{"t":872.42,"tipo":"tarima","id":534,"etapa":"espera","producto":"fresco"},{"t":874.71,"tipo":"tarima","id":534,"etapa":"camara","cam":"C2","pos":[1,2,1],"producto":"fresco"}],"S3":[{"t":30.0,"tipo":"canal","id":348,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":349,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":350,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":351,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":352,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":353,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":354,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":355,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":356,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":357,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":358,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":359,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":360,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":361,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":362,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":363,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":364,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":365,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":366,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":367,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":368,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":369,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":370,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":371,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":372,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":373,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":374,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":375,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":376,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":377,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":378,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":379,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":380,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":381,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":382,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":383,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":384,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":385,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":386,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":387,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":388,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":389,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":390,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":391,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":392,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":393,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":394,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":395,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":396,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":397,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":398,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":399,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":400,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":401,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":402,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":403,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":404,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":405,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":406,"etapa":"recepcion"},{"t":30.0,"tipo":"canal","id":407,"etapa":"recepcion"},{"t":32.05,"tipo":"canal","id":350,"etapa":"corte"},{"t":32.87,"tipo":"canal","id":349,"etapa":"corte"},{"t":33.51,"tipo":"canal","id":348,"etapa":"corte"},{"t":34.33,"tipo":"canal","id":353,"etapa":"corte"},{"t":34.92,"tipo":"canal","id":351,"etapa":"corte"},{"t":35.56,"tipo":"canal","id":352,"etapa":"corte"},{"t":36.4,"tipo":"canal","id":354,"etapa":"corte"},{"t":37.29,"tipo":"canal","id":356,"etapa":"corte"},{"t":38.03,"tipo":"canal","id":355,"etapa":"corte"},{"t":38.72,"tipo":"canal","id":357,"etapa":"corte"},{"t":39.41,"tipo":"canal","id":358,"etapa":"corte"},{"t":40.13,"tipo":"canal","id":359,"etapa":"corte"},{"t":40.95,"tipo":"canal","id":360,"etapa":"corte"},{"t":41.77,"tipo":"canal","id":361,"etapa":"corte"},{"t":42.41,"tipo":"canal","id":349,"etapa":"vacio"},{"t":42.54,"tipo":"canal","id":362,"etapa":"corte"},{"t":42.73,"tipo":"canal","id":350,"etapa":"vacio"},{"t":43.33,"tipo":"canal","id":363,"etapa":"corte"},{"t":44.12,"tipo":"canal","id":364,"etapa":"corte"},{"t":44.82,"tipo":"canal","id":365,"etapa":"corte"},{"t":45.66,"tipo":"canal","id":366,"etapa":"corte"},{"t":46.35,"tipo":"canal","id":367,"etapa":"corte"},{"t":47.17,"tipo":"canal","id":368,"etapa":"corte"},{"t":47.88,"tipo":"canal","id":369,"etapa":"corte"},{"t":48.52,"tipo":"canal","id":371,"etapa":"corte"},{"t":49.22,"tipo":"canal","id":370,"etapa":"corte"},{"t":49.96,"tipo":"canal","id":372,"etapa":"corte"},{"t":50.48,"tipo":"canal","id":373,"etapa":"corte"},{"t":51.28,"tipo":"canal","id":374,"etapa":"corte"},{"t":52.26,"tipo":"canal","id":375,"etapa":"corte"},{"t":52.95,"tipo":"canal","id":376,"etapa":"corte"},{"t":53.24,"tipo":"canal","id":353,"etapa":"vacio"},{"t":53.85,"tipo":"canal","id":377,"etapa":"corte"},{"t":54.43,"tipo":"canal","id":348,"etapa":"vacio"},{"t":54.71,"tipo":"canal","id":378,"etapa":"corte"},{"t":55.37,"tipo":"canal","id":379,"etapa":"corte"},{"t":55.98,"tipo":"canal","id":380,"etapa":"corte"},{"t":56.64,"tipo":"canal","id":381,"etapa":"corte"},{"t":57.45,"tipo":"canal","id":382,"etapa":"corte"},{"t":58.23,"tipo":"canal","id":383,"etapa":"corte"},{"t":59.04,"tipo":"canal","id":384,"etapa":"corte"},{"t":59.78,"tipo":"canal","id":385,"etapa":"corte"},{"t":60.41,"tipo":"tarima","id":408,"etapa":"embalaje","producto":"fresco"},{"t":60.53,"tipo":"canal","id":386,"etapa":"corte"},{"t":61.49,"tipo":"canal","id":387,"etapa":"corte"},{"t":62.18,"tipo":"canal","id":389,"etapa":"corte"},{"t":62.85,"tipo":"canal","id":388,"etapa":"corte"},{"t":63.23,"tipo":"canal","id":351,"etapa":"vacio"},{"t":63.56,"tipo":"canal","id":390,"etapa":"corte"},{"t":64.28,"tipo":"canal","id":392,"etapa":"corte"},{"t":64.89,"tipo":"canal","id":391,"etapa":"corte"},{"t":65.57,"tipo":"canal","id":394,"etapa":"corte"},{"t":66.21,"tipo":"canal","id":395,"etapa":"corte"},{"t":66.46,"tipo":"canal","id":352,"etapa":"vacio"},{"t":67.04,"tipo":"canal","id":393,"etapa":"corte"},{"t":67.86,"tipo":"canal","id":396,"etapa":"corte"},{"t":68.41,"tipo":"tarima","id":408,"etapa":"espera","producto":"fresco"},{"t":68.71,"tipo":"canal","id":397,"etapa":"corte"},{"t":69.51,"tipo":"canal","id":398,"etapa":"corte"},{"t":70.31,"tipo":"canal","id":399,"etapa":"corte"},{"t":71.21,"tipo":"canal","id":401,"etapa":"corte"},{"t":72.04,"tipo":"canal","id":400,"etapa":"corte"},{"t":72.11,"tipo":"tarima","id":408,"etapa":"camara","cam":"C2","pos":[31,3,0],"producto":"fresco"},{"t":72.85,"tipo":"canal","id":402,"etapa":"corte"},{"t":73.7,"tipo":"canal","id":403,"etapa":"corte"},{"t":74.53,"tipo":"canal","id":404,"etapa":"corte"},{"t":74.93,"tipo":"canal","id":354,"etapa":"vacio"},{"t":75.4,"tipo":"canal","id":405,"etapa":"corte"},{"t":76.19,"tipo":"canal","id":406,"etapa":"corte"},{"t":76.93,"tipo":"canal","id":407,"etapa":"corte"},{"t":77.51,"tipo":"canal","id":356,"etapa":"vacio"},{"t":84.41,"tipo":"tarima","id":409,"etapa":"embalaje","producto":"fresco"},{"t":84.6,"tipo":"canal","id":355,"etapa":"vacio"},{"t":89.96,"tipo":"canal","id":357,"etapa":"vacio"},{"t":92.41,"tipo":"tarima","id":409,"etapa":"espera","producto":"fresco"},{"t":96.31,"tipo":"tarima","id":409,"etapa":"camara","cam":"C2","pos":[31,4,1],"producto":"fresco"},{"t":97.59,"tipo":"canal","id":358,"etapa":"vacio"},{"t":99.49,"tipo":"canal","id":359,"etapa":"vacio"},{"t":107.13,"tipo":"canal","id":360,"etapa":"vacio"},{"t":109.4,"tipo":"canal","id":361,"etapa":"vacio"},{"t":114.41,"tipo":"tarima","id":410,"etapa":"embalaje","producto":"cong"},{"t":118.78,"tipo":"canal","id":362,"etapa":"vacio"},{"t":121.46,"tipo":"canal","id":363,"etapa":"vacio"},{"t":122.41,"tipo":"tarima","id":410,"etapa":"espera","producto":"cong"},{"t":124.49,"tipo":"tarima","id":410,"etapa":"camara","cam":"C1","pos":[1,2,1],"producto":"cong"},{"t":130.87,"tipo":"canal","id":364,"etapa":"vacio"},{"t":131.03,"tipo":"canal","id":365,"etapa":"vacio"},{"t":138.41,"tipo":"tarima","id":411,"etapa":"embalaje","producto":"cong"},{"t":140.0,"tipo":"canal","id":367,"etapa":"vacio"},{"t":140.0,"tipo":"canal","id":366,"etapa":"vacio"},{"t":146.41,"tipo":"tarima","id":411,"etapa":"espera","producto":"cong"},{"t":149.81,"tipo":"canal","id":368,"etapa":"vacio"},{"t":150.26,"tipo":"tarima","id":411,"etapa":"camara","cam":"C1","pos":[31,4,0],"producto":"cong"},{"t":152.51,"tipo":"canal","id":369,"etapa":"vacio"},{"t":159.37,"tipo":"canal","id":371,"etapa":"vacio"},{"t":165.52,"tipo":"canal","id":370,"etapa":"vacio"},{"t":168.41,"tipo":"tarima","id":412,"etapa":"embalaje","producto":"cong"},{"t":169.35,"tipo":"canal","id":372,"etapa":"vacio"},{"t":176.41,"tipo":"tarima","id":412,"etapa":"espera","producto":"cong"},{"t":178.59,"tipo":"canal","id":373,"etapa":"vacio"},{"t":180.26,"tipo":"tarima","id":412,"etapa":"camara","cam":"C1","pos":[31,4,2],"producto":"cong"},{"t":181.4,"tipo":"canal","id":374,"etapa":"vacio"},{"t":189.6,"tipo":"canal","id":375,"etapa":"vacio"},{"t":192.17,"tipo":"canal","id":376,"etapa":"vacio"},{"t":198.41,"tipo":"tarima","id":413,"etapa":"embalaje","producto":"fresco"},{"t":199.6,"tipo":"canal","id":377,"etapa":"vacio"},{"t":201.09,"tipo":"canal","id":378,"etapa":"vacio"},{"t":206.41,"tipo":"tarima","id":413,"etapa":"espera","producto":"fresco"},{"t":210.31,"tipo":"tarima","id":413,"etapa":"camara","cam":"C2","pos":[31,4,0],"producto":"fresco"},{"t":212.62,"tipo":"canal","id":379,"etapa":"vacio"},{"t":213.08,"tipo":"canal","id":380,"etapa":"vacio"},{"t":222.16,"tipo":"canal","id":381,"etapa":"vacio"},{"t":222.41,"tipo":"tarima","id":414,"etapa":"embalaje","producto":"cong"},{"t":223.81,"tipo":"canal","id":382,"etapa":"vacio"},{"t":230.41,"tipo":"tarima","id":414,"etapa":"espera","producto":"cong"},{"t":232.17,"tipo":"canal","id":383,"etapa":"vacio"},{"t":233.18,"tipo":"tarima","id":414,"etapa":"camara","cam":"C1","pos":[28,0,2],"producto":"cong"},{"t":235.84,"tipo":"canal","id":384,"etapa":"vacio"},{"t":242.38,"tipo":"canal","id":385,"etapa":"vacio"},{"t":244.26,"tipo":"tarima","id":415,"etapa":"anden","cam":"C2"},{"t":246.47,"tipo":"tarima","id":416,"etapa":"anden","cam":"C2"},{"t":247.96,"tipo":"canal","id":386,"etapa":"vacio"},{"t":251.0,"tipo":"tarima","id":417,"etapa":"anden","cam":"C5"},{"t":251.99,"tipo":"tarima","id":418,"etapa":"anden","cam":"C4"},{"t":252.41,"tipo":"tarima","id":419,"etapa":"embalaje","producto":"fresco"},{"t":254.64,"tipo":"canal","id":387,"etapa":"vacio"},{"t":256.87,"tipo":"tarima","id":420,"etapa":"anden","cam":"C3A"},{"t":257.59,"tipo":"tarima","id":421,"etapa":"anden","cam":"C5"},{"t":257.99,"tipo":"canal","id":389,"etapa":"vacio"},{"t":260.34,"tipo":"tarima","id":422,"etapa":"anden","cam":"C1"},{"t":260.41,"tipo":"tarima","id":419,"etapa":"espera","producto":"fresco"},{"t":262.6,"tipo":"tarima","id":423,"etapa":"anden","cam":"C1"},{"t":264.54,"tipo":"tarima","id":419,"etapa":"camara","cam":"C2","pos":[0,0,1],"producto":"fresco"},{"t":264.75,"tipo":"canal","id":388,"etapa":"vacio"},{"t":266.77,"tipo":"tarima","id":424,"etapa":"anden","cam":"C5"},{"t":267.69,"tipo":"canal","id":390,"etapa":"vacio"},{"t":275.53,"tipo":"canal","id":392,"etapa":"vacio"},{"t":276.41,"tipo":"tarima","id":425,"etapa":"embalaje","producto":"fresco"},{"t":276.62,"tipo":"canal","id":391,"etapa":"vacio"},{"t":284.41,"tipo":"tarima","id":425,"etapa":"espera","producto":"fresco"},{"t":285.73,"tipo":"canal","id":395,"etapa":"vacio"},{"t":286.99,"tipo":"canal","id":394,"etapa":"vacio"},{"t":288.31,"tipo":"tarima","id":425,"etapa":"camara","cam":"C2","pos":[30,4,0],"producto":"fresco"},{"t":296.78,"tipo":"canal","id":396,"etapa":"vacio"},{"t":296.83,"tipo":"canal","id":393,"etapa":"vacio"},{"t":306.41,"tipo":"tarima","id":426,"etapa":"embalaje","producto":"cong"},{"t":307.7,"tipo":"canal","id":397,"etapa":"vacio"},{"t":308.21,"tipo":"canal","id":398,"etapa":"vacio"},{"t":314.41,"tipo":"tarima","id":426,"etapa":"espera","producto":"cong"},{"t":317.18,"tipo":"tarima","id":426,"etapa":"camara","cam":"C1","pos":[28,0,1],"producto":"cong"},{"t":318.15,"tipo":"canal","id":399,"etapa":"vacio"},{"t":321.14,"tipo":"canal","id":401,"etapa":"vacio"},{"t":328.61,"tipo":"canal","id":400,"etapa":"vacio"},{"t":330.41,"tipo":"tarima","id":427,"etapa":"embalaje","producto":"cong"},{"t":332.63,"tipo":"canal","id":402,"etapa":"vacio"},{"t":338.41,"tipo":"tarima","id":427,"etapa":"espera","producto":"cong"},{"t":338.72,"tipo":"canal","id":403,"etapa":"vacio"},{"t":340.49,"tipo":"tarima","id":427,"etapa":"camara","cam":"C1","pos":[0,2,0],"producto":"cong"},{"t":341.45,"tipo":"canal","id":404,"etapa":"vacio"},{"t":348.13,"tipo":"canal","id":405,"etapa":"vacio"},{"t":354.29,"tipo":"canal","id":406,"etapa":"vacio"},{"t":360.41,"tipo":"tarima","id":428,"etapa":"embalaje","producto":"fresco"},{"t":361.12,"tipo":"canal","id":407,"etapa":"vacio"},{"t":368.41,"tipo":"tarima","id":428,"etapa":"espera","producto":"fresco"},{"t":370.34,"tipo":"tarima","id":428,"etapa":"camara","cam":"C2","pos":[1,0,0],"producto":"fresco"},{"t":390.41,"tipo":"tarima","id":429,"etapa":"embalaje","producto":"cong"},{"t":398.41,"tipo":"tarima","id":429,"etapa":"espera","producto":"cong"},{"t":400.49,"tipo":"tarima","id":429,"etapa":"camara","cam":"C1","pos":[1,2,0],"producto":"cong"},{"t":484.63,"tipo":"tarima","id":430,"etapa":"anden","cam":"C3A"},{"t":488.12,"tipo":"tarima","id":431,"etapa":"anden","cam":"C1"},{"t":488.63,"tipo":"tarima","id":432,"etapa":"anden","cam":"C5"},{"t":491.79,"tipo":"tarima","id":433,"etapa":"anden","cam":"C1"},{"t":492.12,"tipo":"tarima","id":434,"etapa":"anden","cam":"C3A"},{"t":496.24,"tipo":"tarima","id":435,"etapa":"anden","cam":"C3A"},{"t":497.4,"tipo":"tarima","id":436,"etapa":"anden","cam":"C4"},{"t":501.16,"tipo":"tarima","id":437,"etapa":"anden","cam":"C2"},{"t":503.58,"tipo":"tarima","id":438,"etapa":"anden","cam":"C4"},{"t":510.0,"tipo":"canal","id":439,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":440,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":441,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":442,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":443,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":444,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":445,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":446,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":447,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":448,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":449,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":450,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":451,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":452,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":453,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":454,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":455,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":456,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":457,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":458,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":459,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":460,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":461,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":462,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":463,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":464,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":465,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":466,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":467,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":468,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":469,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":470,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":471,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":472,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":473,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":474,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":475,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":476,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":477,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":478,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":479,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":480,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":481,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":482,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":483,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":484,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":485,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":486,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":487,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":488,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":489,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":490,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":491,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":492,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":493,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":494,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":495,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":496,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":497,"etapa":"recepcion"},{"t":510.0,"tipo":"canal","id":498,"etapa":"recepcion"},{"t":512.38,"tipo":"canal","id":441,"etapa":"corte"},{"t":513.14,"tipo":"canal","id":439,"etapa":"corte"},{"t":514.02,"tipo":"canal","id":440,"etapa":"corte"},{"t":514.88,"tipo":"canal","id":444,"etapa":"corte"},{"t":515.52,"tipo":"canal","id":442,"etapa":"corte"},{"t":516.3,"tipo":"canal","id":443,"etapa":"corte"},{"t":517.05,"tipo":"canal","id":446,"etapa":"corte"},{"t":517.86,"tipo":"canal","id":445,"etapa":"corte"},{"t":518.8,"tipo":"canal","id":447,"etapa":"corte"},{"t":519.61,"tipo":"canal","id":448,"etapa":"corte"},{"t":520.45,"tipo":"canal","id":449,"etapa":"corte"},{"t":521.08,"tipo":"canal","id":450,"etapa":"corte"},{"t":521.58,"tipo":"canal","id":441,"etapa":"vacio"},{"t":521.8,"tipo":"canal","id":451,"etapa":"corte"},{"t":522.4,"tipo":"canal","id":452,"etapa":"corte"},{"t":523.01,"tipo":"canal","id":453,"etapa":"corte"},{"t":523.23,"tipo":"canal","id":439,"etapa":"vacio"},{"t":523.69,"tipo":"canal","id":454,"etapa":"corte"},{"t":524.66,"tipo":"canal","id":455,"etapa":"corte"},{"t":525.37,"tipo":"canal","id":456,"etapa":"corte"},{"t":526.27,"tipo":"canal","id":457,"etapa":"corte"},{"t":527.04,"tipo":"canal","id":458,"etapa":"corte"},{"t":527.78,"tipo":"canal","id":459,"etapa":"corte"},{"t":528.42,"tipo":"canal","id":460,"etapa":"corte"},{"t":528.94,"tipo":"canal","id":461,"etapa":"corte"},{"t":529.59,"tipo":"canal","id":462,"etapa":"corte"},{"t":530.33,"tipo":"canal","id":463,"etapa":"corte"},{"t":530.8,"tipo":"canal","id":440,"etapa":"vacio"},{"t":531.24,"tipo":"canal","id":464,"etapa":"corte"},{"t":531.81,"tipo":"canal","id":465,"etapa":"corte"},{"t":532.61,"tipo":"canal","id":466,"etapa":"corte"},{"t":533.32,"tipo":"canal","id":467,"etapa":"corte"},{"t":533.58,"tipo":"tarima","id":499,"etapa":"embalaje","producto":"cong"},{"t":533.94,"tipo":"canal","id":468,"etapa":"corte"},{"t":534.57,"tipo":"canal","id":469,"etapa":"corte"},{"t":535.4,"tipo":"canal","id":470,"etapa":"corte"},{"t":536.18,"tipo":"canal","id":472,"etapa":"corte"},{"t":536.24,"tipo":"canal","id":444,"etapa":"vacio"},{"t":536.89,"tipo":"canal","id":471,"etapa":"corte"},{"t":537.61,"tipo":"canal","id":473,"etapa":"corte"},{"t":538.3,"tipo":"canal","id":475,"etapa":"corte"},{"t":539.12,"tipo":"canal","id":474,"etapa":"corte"},{"t":539.81,"tipo":"canal","id":476,"etapa":"corte"},{"t":540.33,"tipo":"canal","id":478,"etapa":"corte"},{"t":540.36,"tipo":"canal","id":442,"etapa":"vacio"},{"t":541.04,"tipo":"canal","id":477,"etapa":"corte"},{"t":541.58,"tipo":"tarima","id":499,"etapa":"espera","producto":"cong"},{"t":541.59,"tipo":"canal","id":479,"etapa":"corte"},{"t":542.25,"tipo":"canal","id":480,"etapa":"corte"},{"t":543.07,"tipo":"canal","id":481,"etapa":"corte"},{"t":543.67,"tipo":"tarima","id":499,"etapa":"camara","cam":"C1","pos":[1,2,2],"producto":"cong"},{"t":543.84,"tipo":"canal","id":482,"etapa":"corte"},{"t":544.69,"tipo":"canal","id":483,"etapa":"corte"},{"t":545.36,"tipo":"canal","id":484,"etapa":"corte"},{"t":546.18,"tipo":"canal","id":485,"etapa":"corte"},{"t":546.46,"tipo":"canal","id":443,"etapa":"vacio"},{"t":546.97,"tipo":"canal","id":486,"etapa":"corte"},{"t":547.65,"tipo":"canal","id":487,"etapa":"corte"},{"t":548.42,"tipo":"canal","id":488,"etapa":"corte"},{"t":549.11,"tipo":"canal","id":489,"etapa":"corte"},{"t":549.89,"tipo":"canal","id":491,"etapa":"corte"},{"t":550.54,"tipo":"canal","id":490,"etapa":"corte"},{"t":551.39,"tipo":"canal","id":492,"etapa":"corte"},{"t":552.28,"tipo":"canal","id":493,"etapa":"corte"},{"t":552.74,"tipo":"canal","id":446,"etapa":"vacio"},{"t":553.02,"tipo":"canal","id":494,"etapa":"corte"},{"t":553.71,"tipo":"canal","id":495,"etapa":"corte"},{"t":554.37,"tipo":"canal","id":496,"etapa":"corte"},{"t":554.99,"tipo":"canal","id":497,"etapa":"corte"},{"t":555.58,"tipo":"canal","id":498,"etapa":"corte"},{"t":556.84,"tipo":"canal","id":445,"etapa":"vacio"},{"t":561.65,"tipo":"canal","id":447,"etapa":"vacio"},{"t":563.58,"tipo":"tarima","id":500,"etapa":"embalaje","producto":"fresco"},{"t":567.81,"tipo":"canal","id":448,"etapa":"vacio"},{"t":571.58,"tipo":"tarima","id":500,"etapa":"espera","producto":"fresco"},{"t":573.26,"tipo":"canal","id":449,"etapa":"vacio"},{"t":573.52,"tipo":"tarima","id":500,"etapa":"camara","cam":"C2","pos":[0,0,0],"producto":"fresco"},{"t":577.44,"tipo":"canal","id":450,"etapa":"vacio"},{"t":584.97,"tipo":"canal","id":451,"etapa":"vacio"},{"t":587.58,"tipo":"tarima","id":501,"etapa":"embalaje","producto":"cong"},{"t":588.81,"tipo":"canal","id":452,"etapa":"vacio"},{"t":595.15,"tipo":"canal","id":453,"etapa":"vacio"},{"t":595.58,"tipo":"tarima","id":501,"etapa":"espera","producto":"cong"},{"t":597.94,"tipo":"canal","id":454,"etapa":"vacio"},{"t":598.36,"tipo":"tarima","id":501,"etapa":"camara","cam":"C1","pos":[29,0,0],"producto":"cong"},{"t":607.99,"tipo":"canal","id":455,"etapa":"vacio"},{"t":610.47,"tipo":"canal","id":456,"etapa":"vacio"},{"t":617.58,"tipo":"tarima","id":502,"etapa":"embalaje","producto":"fresco"},{"t":621.0,"tipo":"canal","id":457,"etapa":"vacio"},{"t":621.73,"tipo":"canal","id":458,"etapa":"vacio"},{"t":625.58,"tipo":"tarima","id":502,"etapa":"espera","producto":"fresco"},{"t":629.69,"tipo":"tarima","id":502,"etapa":"camara","cam":"C2","pos":[31,4,2],"producto":"fresco"},{"t":631.36,"tipo":"canal","id":459,"etapa":"vacio"},{"t":631.71,"tipo":"canal","id":460,"etapa":"vacio"},{"t":641.08,"tipo":"canal","id":462,"etapa":"vacio"},{"t":641.58,"tipo":"tarima","id":503,"etapa":"embalaje","producto":"cong"},{"t":643.56,"tipo":"canal","id":461,"etapa":"vacio"},{"t":649.58,"tipo":"tarima","id":503,"etapa":"espera","producto":"cong"},{"t":651.12,"tipo":"canal","id":463,"etapa":"vacio"},{"t":651.67,"tipo":"tarima","id":503,"etapa":"camara","cam":"C1","pos":[0,2,2],"producto":"cong"},{"t":656.44,"tipo":"canal","id":464,"etapa":"vacio"},{"t":660.84,"tipo":"canal","id":465,"etapa":"vacio"},{"t":666.09,"tipo":"canal","id":466,"etapa":"vacio"},{"t":671.58,"tipo":"tarima","id":504,"etapa":"embalaje","producto":"fresco"},{"t":671.72,"tipo":"canal","id":467,"etapa":"vacio"},{"t":676.69,"tipo":"canal","id":468,"etapa":"vacio"},{"t":679.58,"tipo":"tarima","id":504,"etapa":"espera","producto":"fresco"},{"t":681.63,"tipo":"canal","id":469,"etapa":"vacio"},{"t":683.49,"tipo":"tarima","id":504,"etapa":"camara","cam":"C2","pos":[30,4,2],"producto":"fresco"},{"t":688.02,"tipo":"canal","id":470,"etapa":"vacio"},{"t":691.22,"tipo":"canal","id":472,"etapa":"vacio"},{"t":699.84,"tipo":"canal","id":471,"etapa":"vacio"},{"t":700.61,"tipo":"canal","id":473,"etapa":"vacio"},{"t":701.58,"tipo":"tarima","id":505,"etapa":"embalaje","producto":"cong"},{"t":709.58,"tipo":"tarima","id":505,"etapa":"espera","producto":"cong"},{"t":710.02,"tipo":"canal","id":475,"etapa":"vacio"},{"t":712.07,"tipo":"tarima","id":505,"etapa":"camara","cam":"C1","pos":[1,3,2],"producto":"cong"},{"t":713.08,"tipo":"canal","id":474,"etapa":"vacio"},{"t":722.0,"tipo":"canal","id":478,"etapa":"vacio"},{"t":722.61,"tipo":"canal","id":476,"etapa":"vacio"},{"t":725.58,"tipo":"tarima","id":506,"etapa":"embalaje","producto":"fresco"},{"t":726.57,"tipo":"tarima","id":507,"etapa":"anden","cam":"C4"},{"t":726.72,"tipo":"tarima","id":508,"etapa":"anden","cam":"C5"},{"t":730.49,"tipo":"tarima","id":509,"etapa":"anden","cam":"C3A"},{"t":731.41,"tipo":"tarima","id":510,"etapa":"anden","cam":"C3A"},{"t":732.68,"tipo":"canal","id":477,"etapa":"vacio"},{"t":732.95,"tipo":"canal","id":479,"etapa":"vacio"},{"t":733.58,"tipo":"tarima","id":506,"etapa":"espera","producto":"fresco"},{"t":734.74,"tipo":"tarima","id":511,"etapa":"anden","cam":"C2"},{"t":737.52,"tipo":"tarima","id":512,"etapa":"anden","cam":"C3B"},{"t":739.46,"tipo":"tarima","id":506,"etapa":"camara","cam":"C2","pos":[1,0,2],"producto":"fresco"},{"t":739.5,"tipo":"tarima","id":513,"etapa":"anden","cam":"C2"},{"t":743.22,"tipo":"canal","id":481,"etapa":"vacio"},{"t":744.92,"tipo":"tarima","id":514,"etapa":"anden","cam":"C2"},{"t":745.33,"tipo":"canal","id":480,"etapa":"vacio"},{"t":745.69,"tipo":"tarima","id":515,"etapa":"anden","cam":"C4"},{"t":753.41,"tipo":"canal","id":482,"etapa":"vacio"},{"t":754.55,"tipo":"canal","id":483,"etapa":"vacio"},{"t":755.58,"tipo":"tarima","id":516,"etapa":"embalaje","producto":"fresco"},{"t":763.58,"tipo":"tarima","id":516,"etapa":"espera","producto":"fresco"},{"t":763.61,"tipo":"canal","id":484,"etapa":"vacio"},{"t":763.65,"tipo":"canal","id":485,"etapa":"vacio"},{"t":767.49,"tipo":"tarima","id":516,"etapa":"camara","cam":"C2","pos":[30,4,1],"producto":"fresco"},{"t":774.77,"tipo":"canal","id":487,"etapa":"vacio"},{"t":774.97,"tipo":"canal","id":486,"etapa":"vacio"},{"t":779.58,"tipo":"tarima","id":517,"etapa":"embalaje","producto":"cong"},{"t":784.05,"tipo":"canal","id":488,"etapa":"vacio"},{"t":784.55,"tipo":"canal","id":489,"etapa":"vacio"},{"t":787.58,"tipo":"tarima","id":517,"etapa":"espera","producto":"cong"},{"t":790.36,"tipo":"tarima","id":517,"etapa":"camara","cam":"C1","pos":[28,0,0],"producto":"cong"},{"t":793.42,"tipo":"canal","id":490,"etapa":"vacio"},{"t":795.16,"tipo":"canal","id":491,"etapa":"vacio"},{"t":806.14,"tipo":"canal","id":492,"etapa":"vacio"},{"t":808.27,"tipo":"canal","id":493,"etapa":"vacio"},{"t":809.58,"tipo":"tarima","id":518,"etapa":"embalaje","producto":"fresco"},{"t":816.26,"tipo":"canal","id":494,"etapa":"vacio"},{"t":817.58,"tipo":"tarima","id":518,"etapa":"espera","producto":"fresco"},{"t":819.72,"tipo":"tarima","id":518,"etapa":"camara","cam":"C2","pos":[1,1,2],"producto":"fresco"},{"t":821.44,"tipo":"canal","id":495,"etapa":"vacio"},{"t":826.45,"tipo":"canal","id":496,"etapa":"vacio"},{"t":832.44,"tipo":"canal","id":497,"etapa":"vacio"},{"t":833.58,"tipo":"tarima","id":519,"etapa":"embalaje","producto":"cong"},{"t":839.25,"tipo":"canal","id":498,"etapa":"vacio"},{"t":841.58,"tipo":"tarima","id":519,"etapa":"espera","producto":"cong"},{"t":844.56,"tipo":"tarima","id":519,"etapa":"camara","cam":"C1","pos":[29,1,1],"producto":"cong"},{"t":863.58,"tipo":"tarima","id":520,"etapa":"embalaje","producto":"cong"},{"t":871.58,"tipo":"tarima","id":520,"etapa":"espera","producto":"cong"},{"t":873.87,"tipo":"tarima","id":520,"etapa":"camara","cam":"C1","pos":[1,3,1],"producto":"cong"}]},"base":{"S0":{"recepcion_min":[31.9964,0.0376],"recepcion_p95_min":[58.975,0.0723],"fuera_min":[3.7578,0.0975],"fuera_p95_min":[5.4336,0.7248],"cola_max":[1.85,0.146],"carga_camion_min":[28.8693,0.8413],"busqueda_min_dia":[39.6403,2.6972],"tarimas_dia":[26.3333,0.0],"canales_dia":[120.0,0.0],"capturas_por_canal":[3,0.0],"uso_montacargas_pct":[11.9947,0.2474],"uso_descarga_pct":[5.2084,0.0057],"uso_captura_pct":[12.5116,0.0138],"uso_validacion_pct":[4.1654,0.0048],"uso_corte_pct":[68.784,0.0724],"uso_vacio_pct":[75.0,0.0],"uso_embalaje_pct":[21.9444,0.0]},"S3":{"recepcion_min":[24.3526,0.0278],"recepcion_p95_min":[44.5728,0.0446],"fuera_min":[4.3157,0.0285],"fuera_p95_min":[5.6697,0.1864],"cola_max":[1.1,0.0766],"carga_camion_min":[25.222,0.1953],"busqueda_min_dia":[1.6493,0.5642],"tarimas_dia":[26.3333,0.0],"canales_dia":[120.0,0.0],"capturas_por_canal":[1,0.0],"uso_montacargas_pct":[12.4622,0.0622],"uso_descarga_pct":[5.2087,0.0057],"uso_captura_pct":[9.3809,0.0091],"uso_validacion_pct":[4.1671,0.0044],"uso_corte_pct":[68.7233,0.0668],"uso_vacio_pct":[75.0,0.0],"uso_embalaje_pct":[21.9444,0.0]}},"supuestos":{"canales_dia":120,"camiones_recepcion":2,"lineas_descarga":3,"descarga_s":75,"captura_s":60,"captura_escaner_s":45,"validacion_s":20,"corte_lineas":2,"corte_min":11,"bolsas_canal":24,"vacio_bolsas_min":4,"kg_canal":250,"rendimiento":0.7,"kg_tarima":800,"embalaje_min":8,"prop_congelado":0.6,"camaras":{"C1":[32,"cong"],"C2":[32,"fresco"],"C3A":[16,"cong"],"C3B":[16,"cong"],"C4":[32,"cong"],"C5":[32,"fresco"]},"niveles":5,"tarimas_nivel":3,"transito_s":{"C1":60,"C2":75,"C3A":90,"C3B":105,"C4":120,"C5":150},"estancia_dias":{"cong":45,"fresco":10},"vida_dias":{"cong":365,"fresco":28},"camiones_salida":3,"montacargas":2,"skus":8,"velocidad_m_s":1.2,"puerta_m":5.0,"modulo_m":2.8,"elevacion_s":12,"maniobra_s":30,"p_fantasma":0.15,"busqueda_media_min":10,"p_no_encontrada":0.15,"cumpl_doble_escaneo":0.9,"cumpl_rfid":0.97,"lectura_rfid":0.8,"escaneo_s":15,"escaneo_rfid_s":3,"horas_dia":16,"dias":8,"calentamiento":2},"nombres":{"S0":"Hoy","S1":"+ Escáner en recepción","S2":"+ UbicaJC en cámaras","S3":"+ Portal RFID"},"sens_fantasma":[{"p":0.05,"S0":{"busqueda_min_dia":[13.4783,2.6972]},"S3":{"busqueda_min_dia":[0.4476,0.2606]}},{"p":0.15,"S0":{"busqueda_min_dia":[40.2406,3.4743]},"S3":{"busqueda_min_dia":[1.5077,0.7634]}},{"p":0.3,"S0":{"busqueda_min_dia":[82.6778,6.2915]},"S3":{"busqueda_min_dia":[3.0155,1.1629]}}]}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("datos").textContent);
+const RED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DAY = D.dia_min, T0 = 6 * 60, NS = "http://www.w3.org/2000/svg";
+const $ = (s, r = document) => r.querySelector(s);
+const fmt = (v, d = 1) => v.toLocaleString("es-MX", { minimumFractionDigits: d, maximumFractionDigits: d });
+const hhmm = t => { const m = Math.round(T0 + t); return String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const B = D.base, SUPU = D.supuestos;
+const CAMS = Object.keys(D.camaras);
+const COLD = new Set(CAMS.filter(c => D.camaras[c].tipo === "cong"));
+
+/* ---------- escenarios: eventos y existencias previas ---------- */
+function prep(key) {
+  const ev = D.escenarios[key].slice().sort((a, b) => a.t - b.t);
+  const placed = new Set(ev.filter(e => e.tipo === "tarima" && e.etapa !== "anden").map(e => e.id));
+  const init = ev.filter(e => e.etapa === "anden" && !placed.has(e.id)).map(e => {
+    const r = D.camaras[e.cam].racks;
+    return { id: e.id, cam: e.cam, pos: [(e.id * 7) % r, e.id % 5, e.id % 3], prod: COLD.has(e.cam) ? "cong" : "fresco" };
+  });
+  return { key, ev, init, searches: ev.filter(e => e.tipo === "busqueda"), cpc: B[key].capturas_por_canal[0] };
+}
+const SC = { S0: prep("S0"), S3: prep("S3") };
+
+/* ---------- instantánea del día en el minuto t ---------- */
+const VAC_VIS = 20, AND_VIS = 25;
+function snapshot(sc, t) {
+  const E = new Map();
+  for (const s of sc.init) E.set("t" + s.id, { key: "t" + s.id, kind: "t", stage: "camara", cam: s.cam, pos: s.pos, since: -1, init: true });
+  let cIn = 0, cOut = 0, cVac = 0, movs = 0, desp = 0;
+  for (const e of sc.ev) {
+    if (e.t > t) break;
+    if (e.tipo === "canal") {
+      E.set("c" + e.id, { key: "c" + e.id, kind: "c", stage: e.etapa, since: e.t });
+      if (e.etapa === "recepcion") cIn++;
+      if (e.etapa === "corte") cOut++;
+      if (e.etapa === "vacio") cVac++;
+    } else if (e.tipo === "tarima") {
+      const k = "t" + e.id, old = E.get(k) || {};
+      E.set(k, { key: k, kind: "t", stage: e.etapa, cam: e.cam || old.cam, pos: e.pos || old.pos, since: e.t, init: false });
+      if (e.etapa === "camara" || e.etapa === "anden") movs++;
+      if (e.etapa === "anden") desp++;
+    }
+  }
+  const ents = [], cnt = { recepcion: 0, corte: 0, embalaje: 0, espera: 0, camara: {}, vacio: cVac, anden: desp };
+  CAMS.forEach(c => cnt.camara[c] = 0);
+  let oldest = 0;
+  for (const x of E.values()) {
+    if (x.stage === "vacio" && t - x.since > VAC_VIS) continue;
+    if (x.stage === "anden" && t - x.since > AND_VIS) continue;
+    ents.push(x);
+    if (x.kind === "c" && (x.stage === "recepcion" || x.stage === "corte")) cnt[x.stage]++;
+    if (x.kind === "t") {
+      if (x.stage === "embalaje") cnt.embalaje++;
+      if (x.stage === "espera") { cnt.espera++; oldest = Math.max(oldest, t - x.since); }
+      if (x.stage === "camara") cnt.camara[x.cam]++;
+    }
+  }
+  let lost = 0, lostCold = 0, nSearch = 0; const act = {};
+  for (const s of sc.searches) {
+    if (s.t > t) break;
+    nSearch++;
+    const m = Math.min(s.min, t - s.t);
+    lost += m; if (COLD.has(s.cam)) lostCold += m;
+    if (t - s.t < s.min) act[s.cam] = Math.max(act[s.cam] || 0, t - s.t);
+  }
+  return { ents, cnt, lost, lostCold, nSearch, act, capt: cOut * sc.cpc, canalesOut: cOut, canalesIn: cIn, movs, oldest };
+}
+
+/* ---------- geometría del esquema (ancha y alta) ---------- */
+function geom(kind) {
+  const b = {};
+  const cellOrder = [["C1", 0, 0], ["C3A", 1, 0], ["C3B", 0, 1], ["C4", 1, 1], ["C2", 2, 0], ["C5", 2, 1]];
+  if (kind === "wide") {
+    Object.assign(b, {
+      recepcion: { x: 10, y: 24, w: 160, h: 100 }, corte: { x: 190, y: 24, w: 120, h: 100 },
+      vacio: { x: 330, y: 24, w: 120, h: 100 }, embalaje: { x: 470, y: 24, w: 140, h: 100 },
+      espera: { x: 470, y: 164, w: 140, h: 100 }, anden: { x: 10, y: 164, w: 160, h: 192 }
+    });
+    cellOrder.forEach(([c, i, j]) => b[c] = { x: 190 + i * 86, y: 164 + j * 100, w: 78, h: 92 });
+    return { W: 620, H: 386, b, capY: 376, capX: 190,
+      arrows: [[170, 74, 190, 74], [310, 74, 330, 74], [450, 74, 470, 74], [540, 124, 540, 164], [470, 214, 442, 214], [190, 260, 172, 260]],
+      portal: { x: 456, y: 214, w: 12, h: 28, lx: 456, ly: 193, horiz: false } };
+  }
+  Object.assign(b, {
+    recepcion: { x: 6, y: 24, w: 348, h: 96 }, corte: { x: 6, y: 140, w: 168, h: 64 },
+    vacio: { x: 186, y: 140, w: 168, h: 64 }, embalaje: { x: 186, y: 224, w: 168, h: 64 },
+    espera: { x: 6, y: 224, w: 168, h: 64 }, anden: { x: 6, y: 534, w: 348, h: 56 }
+  });
+  cellOrder.forEach(([c, i, j]) => b[c] = { x: 6 + i * 118, y: 316 + j * 98, w: 112, h: 92 });
+  return { W: 360, H: 598, b, capY: 522, capX: 6,
+    arrows: [[90, 120, 90, 140], [174, 172, 186, 172], [270, 204, 270, 224], [186, 256, 174, 256], [90, 288, 90, 316], [330, 508, 330, 534]],
+    portal: { x: 90, y: 302, w: 30, h: 12, lx: 110, ly: 306, horiz: true } };
+}
+const BOXES = {
+  recepcion: ["Recepción", "canaleras, en espera"], corte: ["Corte", "en proceso"], vacio: ["Vacío", "empacados (acum.)"],
+  embalaje: ["Embalaje", "en proceso"], espera: ["Espera", "afuera de la cámara"], anden: ["Andén", "despachadas (acum.)"]
+};
+
+/* ---------- lentes ---------- */
+const ALLCAM = CAMS.slice(), COLDCAM = CAMS.filter(c => COLD.has(c));
+const LENS = {
+  oper: { name: "Operación", focus: ["espera", "anden", ...ALLCAM], tags: { espera: "esperas", anden: "carga de camión" }, camTag: "Cámaras: dónde se busca una tarima",
+    desc: "Resalta dónde se espera, dónde se busca una tarima y la carga del camión.",
+    kpis: [["busqueda_min_dia", "Minutos buscando por día", "min", 1, true], ["carga_camion_min", "Carga de camión", "min", 1, true], ["recepcion_min", "Espera en recepción (media)", "min", 1, true], ["cola_max", "Cola máxima de tarimas afuera", "tarimas", 1, true]],
+    note: "<ul><li>Una búsqueda es una tarima que no está donde dice el sistema (ubicación fantasma).</li><li>Con UbicaJC las búsquedas casi desaparecen y la espera en recepción baja porque se captura una vez por canal, no tres.</li></ul>" },
+  cal: { name: "Calidad e inocuidad", focus: ["recepcion", "espera", ...ALLCAM], tags: { recepcion: "lote al recibir", espera: "fuera de cámara" }, camTag: "Cámaras: lote y orden FEFO por tarima",
+    desc: "Resalta dónde nace el lote, el tiempo que una tarima pasa fuera de la cámara y el orden FEFO (primero en caducar, primero en salir).",
+    kpis: [["capturas_por_canal", "Capturas manuales por canal (trazabilidad por lote)", "capturas", 0, true], ["fuera_min", "Tiempo fuera de la cámara (media)", "min", 2, true], ["fuera_p95_min", "Tiempo fuera de la cámara (p95)", "min", 2, true], ["busqueda_min_dia", "Minutos buscando por día", "min", 1, true]],
+    note: "<ul><li>Menos capturas manuales es menos oportunidades de error en el lote.</li><li>El tiempo fuera de la cámara no mejora en el modelo; es un punto para medir en el piloto.</li><li>El modelo no mide caducidad: FEFO es una regla de acomodo propuesta, no un resultado simulado.</li></ul>" },
+  per: { name: "Personas", focus: ["recepcion", "espera", ...COLDCAM], tags: { recepcion: "esperas", espera: "esperas" }, camTag: "Cámaras congeladas: tiempo dentro del frío",
+    desc: "Resalta las esperas y las cámaras congeladas, donde buscar una tarima significa más tiempo dentro del frío. Mide el proceso, no a las personas.",
+    kpis: [["busqueda_min_dia", "Minutos buscando por día", "min", 1, true], ["recepcion_p95_min", "Espera en recepción (p95)", "min", 1, true], ["carga_camion_min", "Carga de camión", "min", 1, true], ["uso_captura_pct", "Uso de la estación de captura", "%", 1, true]],
+    note: "<ul><li>No hay datos individuales ni seguimiento de personas: son tiempos del proceso.</li><li>Buscar menos tarimas es menos tiempo caminando dentro del frío; el modelo no separa por cámara.</li></ul>" },
+  din: { name: "Dinero", focus: ["espera", "anden", ...ALLCAM], tags: { espera: "montacargas", anden: "camión" }, camTag: "Cámaras: movimientos de montacargas",
+    desc: "Resalta los trayectos de montacargas. Solo horas y rangos del modelo; no hay cifras en pesos.",
+    kpis: [["hmc", "Horas de montacargas por día (derivado)", "h", 2, true], ["busqueda_min_dia", "Minutos buscando por día", "min", 1, true], ["carga_camion_min", "Carga de camión", "min", 1, true], ["capt_dia", "Capturas manuales por día (derivado)", "capturas", 0, true]],
+    note: "<ul><li>Horas de montacargas = uso (%) × 2 montacargas × 16 h. El uso es parecido en ambos: la ganancia no está en mover menos, sino en dejar de buscar.</li><li>Sin tarifas medidas, no se convierte a pesos. El piloto puede hacerlo con costos reales.</li></ul>" },
+  sis: { name: "Sistemas", focus: ["recepcion", "espera", "anden"], tags: { recepcion: "captura", espera: "portal RFID", anden: "portal RFID" }, camTag: "Cámaras: ubicación registrada en Odoo",
+    desc: "Resalta dónde se captura y dónde el portal RFID lee cada tarima. En el esquema, el portal solo existe en el escenario con UbicaJC.",
+    kpis: [["capturas_por_canal", "Capturas manuales por canal", "capturas", 0, true], ["uso_captura_pct", "Uso de la estación de captura", "%", 1, true], ["recepcion_min", "Espera en recepción (media)", "min", 1, true], ["busqueda_min_dia", "Minutos buscando por día", "min", 1, true]],
+    note: "<ul><li>Cada lectura del portal registra en Odoo qué tarima entró o salió y de qué cámara.</li><li>Diseño propuesto: si falla internet, el portal guarda las lecturas en el sitio y las envía a Odoo al volver la conexión. Es un diseño, no un resultado simulado.</li><li>La tasa de lectura del portal (80 %) es un supuesto.</li></ul>" },
+  sup: { name: "Supuestos y riesgos", focus: [], badges: true, tags: {}, camTag: "OBS observado · SUP supuesto · cámaras: tipo OBS, racks SUP",
+    desc: "Marca cada etapa como observada en visita o plano (OBS) o supuesta (SUP). Los resultados dependen de los supuestos.",
+    kpis: [["canales_dia", "Canales por día", "canales", 0, null, "obs"], ["tarimas_dia", "Tarimas por día (sale de 800 kg por tarima, supuesto)", "tarimas", 1, null, "sup"], ["uso_corte_pct", "Uso del corte (el cuello de botella simulado)", "%", 1, null, "sup"], ["busqueda_min_dia", "Minutos buscando por día (depende de 15 % de fantasmas, supuesto)", "min", 1, true, "sup"]],
+    note: "" }
+};
+const BADGE = { recepcion: "OBS+SUP", corte: "OBS+SUP", vacio: "OBS+SUP", embalaje: "SUP", espera: "OBS+SUP", anden: "SUP" };
+CAMS.forEach(c => BADGE[c] = "");
+
+/* ---------- construcción del SVG de un panel ---------- */
+const mk = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+function build(P) {
+  const g = geom(P.kind), svg = P.svg; P.g = g;
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${g.W} ${g.H}`);
+  const id = "ah" + P.key;
+  const defs = mk("defs", {}, svg);
+  const mkr = mk("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  mk("path", { d: "M0 0L10 5L0 10z", class: "arrh" }, mkr);
+  g.arrows.forEach(a => mk("line", { x1: a[0], y1: a[1], x2: a[2], y2: a[3], class: "arr", "marker-end": `url(#${id})` }, svg));
+  P.boxes = {}; P.cnt = {};
+  const bxl = mk("g", {}, svg); P.over = document.createElementNS(NS, "g");
+  const addBox = (k, cls) => {
+    const r = g.b[k], gr = mk("g", { class: "bx dm " + cls, "data-k": k }, bxl);
+    mk("rect", { class: "r", x: r.x, y: r.y, width: r.w, height: r.h, rx: 8 }, gr);
+    const cell = !BOXES[k];
+    mk("text", { class: "lbl", x: r.x + 8, y: r.y + 18 }, gr).textContent = cell ? k : BOXES[k][0];
+    mk("text", { class: "sb", x: r.x + 8, y: r.y + 31 }, gr).textContent = cell ? (COLD.has(k) ? "congelada" : "fresca") : BOXES[k][1];
+    P.cnt[k] = mk("text", { class: "cn", x: r.x + r.w - 8, y: r.y + 18 }, gr); P.cnt[k].textContent = "0";
+    P.boxes[k] = { g: gr, r, tg: mk("text", { class: "tg", x: r.x + r.w - 7, y: r.y + r.h - 7 }, gr), bd: mk("text", { class: "tg", x: r.x + r.w - 7, y: r.y + r.h - 7 }, gr) };
+    if (cell) {
+      const ov = mk("g", { class: "ov" }, P.over);
+      mk("rect", { class: "look", x: r.x + 1.5, y: r.y + 1.5, width: r.w - 3, height: r.h - 3, rx: 7 }, ov);
+      const lp = mk("g", { class: "lupa", transform: `translate(${r.x + r.w / 2 - 4},${r.y + r.h / 2 + 2})` }, ov);
+      mk("circle", { cx: 0, cy: 0, r: 11 }, lp); mk("line", { x1: 8, y1: 8, x2: 18, y2: 18 }, lp);
+      P.boxes[k].stx = mk("text", { class: "stx", x: r.x + r.w / 2, y: r.y + r.h - 7 }, ov); P.boxes[k].ov = ov;
+    }
+  };
+  Object.keys(BOXES).forEach(k => addBox(k, "st"));
+  CAMS.forEach(c => addBox(c, COLD.has(c) ? "cold" : "fresh"));
+  mk("text", { class: "cap", x: g.capX, y: g.capY }, svg);
+  P.cap = svg.lastChild;
+  if (P.key === "S3") {
+    const p = g.portal, pg = mk("g", {}, svg);
+    P.portal = mk("rect", { class: "portal", x: p.x - p.w / 2, y: p.y - p.h / 2, width: p.w, height: p.h, rx: 3 }, pg);
+    mk("text", { class: "ptx", x: p.lx, y: p.ly }, pg).textContent = "RFID";
+    if (p.horiz) pg.lastChild.setAttribute("text-anchor", "start");
+  }
+  P.layer = mk("g", { class: "dots" }, svg); svg.appendChild(P.over);
+  P.dots = new Map();
+  svg.setAttribute("aria-label", P.key === "S0" ? "Esquema de la planta con el sistema de hoy" : "Esquema de la planta con UbicaJC y portal RFID");
+  applyLens(P);
+}
+function applyLens(P) {
+  const L = LENS[S.lens], foc = new Set(L.focus);
+  P.svg.classList.toggle("dim", foc.size > 0);
+  for (const k in P.boxes) {
+    const b = P.boxes[k], f = foc.has(k);
+    b.g.classList.toggle("dm", foc.size > 0 && !f);
+    b.g.classList.toggle("fc", f);
+    let tg = (L.tags[k] || "");
+    if (S.lens === "sis" && k === "recepcion") tg = P.key === "S0" ? "captura manual ×3" : "captura ×1";
+    if (S.lens === "sis" && (k === "espera" || k === "anden") && P.key === "S0") tg = "sin portal";
+    b.tg.textContent = L.badges ? "" : tg;
+    b.bd.textContent = L.badges ? BADGE[k] : "";
+  }
+  P.cap.textContent = L.camTag;
+}
+
+/* ---------- posiciones de los puntos ---------- */
+function slot(r, i, pitch) {
+  const pad = 7, top = 36, cols = Math.max(1, Math.floor((r.w - 2 * pad) / pitch)), rows = Math.max(1, Math.floor((r.h - top - 4) / pitch));
+  i = i % (cols * rows);
+  return [r.x + pad + (i % cols) * pitch + pitch / 2, r.y + top + Math.floor(i / cols) * pitch + pitch / 2];
+}
+const SPAWN = { corte: "recepcion", vacio: "corte", embalaje: "vacio", espera: "embalaje", camara: "espera" };
+const center = r => [r.x + r.w / 2, r.y + r.h / 2];
+function target(P, x, idx) {
+  const b = P.g.b;
+  if (x.stage === "camara") {
+    const r = b[x.cam], rk = D.camaras[x.cam].racks, [rack, lv, sb] = x.pos;
+    return [r.x + 8 + (rack / Math.max(1, rk - 1)) * (r.w - 16), r.y + 43 + lv * 9 + sb * 2.2, 5];
+  }
+  if (x.kind === "c") { const [px, py] = slot(b[x.stage], idx, 9); return [px, py, 3.2]; }
+  const [px, py] = slot(b[x.stage], idx, 12); return [px, py, 4.5];
+}
+function spawnAt(P, x) {
+  const b = P.g.b;
+  if (x.stage === "recepcion") return [b.recepcion.x - 14, b.recepcion.y + b.recepcion.h / 2];
+  if (x.stage === "anden") return center(b[x.cam] || b.anden);
+  return center(b[SPAWN[x.stage]] || b.recepcion);
+}
+
+/* ---------- dibujo de un panel ---------- */
+const setT = (el, s) => { if (el._v !== s) { el._v = s; el.textContent = s; } };
+function drawPanel(P, snap, dt, jump) {
+  const seen = new Set(), grp = {}; let mv = false;
+  const ents = snap.ents.slice().sort((a, b) => a.since - b.since || (a.key < b.key ? -1 : 1));
+  const k = (RED || jump) ? 1 : 1 - Math.exp(-dt * 9);
+  for (const x of ents) {
+    const gk = x.stage === "camara" ? "cam" : x.kind + x.stage, idx = grp[gk] = (grp[gk] ?? -1) + 1;
+    const [tx, ty, sz] = target(P, x, idx);
+    let d = P.dots.get(x.key);
+    if (!d) {
+      const el = mk(x.kind === "c" ? "circle" : "rect", {}, P.layer);
+      d = { el, x: tx, y: ty, kind: x.kind };
+      if (!jump && !RED && !x.init) [d.x, d.y] = spawnAt(P, x);
+      P.dots.set(x.key, d);
+    }
+    if (Math.abs(tx - d.x) > .3 || Math.abs(ty - d.y) > .3) mv = true;
+    d.x += (tx - d.x) * k; d.y += (ty - d.y) * k;
+    const cls = "dot " + (x.kind === "c" ? "c-" : "t-") + x.stage;
+    if (d.cls !== cls) { d.el.setAttribute("class", cls); d.cls = cls; }
+    if (d.sz !== sz) { d.sz = sz; if (x.kind === "c") d.el.setAttribute("r", sz); else { d.el.setAttribute("width", sz * 2); d.el.setAttribute("height", sz * 2); d.el.setAttribute("rx", 2); } }
+    if (x.kind === "c") { d.el.setAttribute("cx", d.x.toFixed(1)); d.el.setAttribute("cy", d.y.toFixed(1)); }
+    else { d.el.setAttribute("x", (d.x - sz).toFixed(1)); d.el.setAttribute("y", (d.y - sz).toFixed(1)); }
+    seen.add(x.key);
+  }
+  P.moving = mv;
+  for (const [key, d] of P.dots) if (!seen.has(key)) { d.el.remove(); P.dots.delete(key); }
+  const c = snap.cnt;
+  setT(P.cnt.recepcion, c.recepcion); setT(P.cnt.corte, c.corte); setT(P.cnt.vacio, c.vacio);
+  setT(P.cnt.embalaje, c.embalaje); setT(P.cnt.espera, c.espera); setT(P.cnt.anden, c.anden);
+  for (const cm of CAMS) {
+    setT(P.cnt[cm], c.camara[cm]);
+    const flash = P.flash[cm] > performance.now(), on = snap.act[cm] !== undefined || flash;
+    P.boxes[cm].g.classList.toggle("srch", on); P.boxes[cm].ov.classList.toggle("on", on);
+    setT(P.boxes[cm].stx, on ? (snap.act[cm] !== undefined ? `buscando ${fmt(snap.act[cm], 0)} min` : "búsqueda") : "");
+  }
+  if (P.portal) P.portal.classList.toggle("hit", P.pulse > performance.now());
+  /* contadores HTML */
+  const L = S.lens, extra = {
+    oper: ["Tarimas despachadas", c.anden],
+    cal: ["Fuera de la cámara" + (c.espera ? ` (la más vieja ${fmt(snap.oldest, 0)} min)` : ""), c.espera],
+    per: ["Min buscando en cámaras congeladas", fmt(snap.lostCold, 1)],
+    din: ["Movimientos de montacargas", snap.movs],
+    sis: ["Lecturas del portal RFID", P.key === "S3" ? snap.movs : "sin portal"],
+    sup: ["Búsquedas en este día", snap.nSearch]
+  }[L];
+  const v = P.v;
+  setT(v.lost, fmt(snap.lost, 1) + " min"); v.lostBox.classList.toggle("hot", snap.lost > 0);
+  setT(v.capt, snap.capt); setT(v.out, c.espera);
+  setT(v.exL, extra[0]); setT(v.exV, String(extra[1]));
+}
+function liveHTML(P) {
+  const dl = P.dl;
+  dl.innerHTML = `<div class="big"><dt>Minutos perdidos buscando <span class="hint">(este día simulado)</span></dt><dd class="num"></dd></div>
+  <div><dt>Capturas manuales <span class="hint">(${P.key === "S0" ? 3 : 1} por canal)</span></dt><dd class="num"></dd></div>
+  <div><dt>Tarimas esperando afuera</dt><dd class="num"></dd></div>
+  <div><dt class="exl"></dt><dd class="num exv"></dd></div>`;
+  const dd = dl.querySelectorAll("dd");
+  P.v = { lostBox: dd[0].parentNode, lost: dd[0], capt: dd[1], out: dd[2], exL: dl.querySelector(".exl"), exV: dl.querySelector(".exv") };
+}
+
+/* ---------- estado y bucle ---------- */
+const S = { t: 0, playing: !RED, speed: 16, lens: "oper", story: 0, stT: 0 };
+const PANELS = [];
+document.querySelectorAll(".panel").forEach(el => {
+  const key = el.dataset.esc, P = { key, sc: SC[key], svg: el.querySelector("svg"), dl: el.querySelector(".live"), wrap: el.querySelector(".svgwrap"), kind: null, flash: {}, pulse: 0 };
+  liveHTML(P); PANELS.push(P);
+});
+function layoutKind(P) { return P.wrap.clientWidth >= 520 ? "wide" : "tall"; }
+function relayout(force) {
+  for (const P of PANELS) { const k = layoutKind(P); if (k !== P.kind || force) { P.kind = k; build(P); } }
+  need = true;
+}
+let need = true, jump = true;
+new ResizeObserver(() => relayout(false)).observe(document.body);
+
+function setT0(t, doJump = true) { S.t = Math.max(0, Math.min(DAY, t)); if (doJump) jump = true; need = true; }
+function advance(dm) {
+  const prev = S.t; S.t = Math.min(DAY, S.t + dm); need = true;
+  const now = performance.now();
+  for (const P of PANELS) for (const e of P.sc.ev) {
+    if (e.t <= prev) continue; if (e.t > S.t) break;
+    if (e.tipo === "busqueda") P.flash[e.cam] = now + 1600;
+    else if (P.key === "S3" && (e.etapa === "camara" || e.etapa === "anden")) P.pulse = now + 450;
+  }
+  if (S.t >= DAY) setPlay(false);
+}
+function setPlay(on) {
+  S.playing = on; need = true;
+  $("#tPlay").textContent = on ? "Pausa" : (S.t >= DAY ? "Repetir" : "Reproducir");
+  $("#bPlay").setAttribute("aria-label", $("#tPlay").textContent);
+  $("#icoPlay").setAttribute("d", on ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4.5v15l13-7.5z");
+}
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (S.playing) {
+    if (RED) { acc += dt; if (acc >= 1.2) { acc = 0; advance(S.speed); } }
+    else advance(dt * S.speed);
+    if (S.story && !RED) { S.stT += dt; $("#stBar").style.width = Math.min(100, S.stT / STEPS[S.story - 1].dur * 100) + "%"; if (S.stT >= STEPS[S.story - 1].dur) storyGo(S.story + 1); }
+  }
+  const anim = PANELS.some(P => (P.pulse > now) || Object.values(P.flash).some(f => f > now));
+  if (S.playing || need || jump || anim || wasAnim || PANELS.some(P => P.moving)) {
+    for (const P of PANELS) drawPanel(P, snapshot(P.sc, S.t), dt, jump);
+    ui(); jump = false; need = false;
+  }
+  wasAnim = anim;
+  requestAnimationFrame(frame);
+}
+let wasAnim = false;
+function ui() {
+  setT($("#clock"), hhmm(S.t));
+  const s = $("#seek"); if (+s.value !== Math.round(S.t)) s.value = Math.round(S.t);
+}
+
+/* ---------- controles ---------- */
+const sp = $("#speeds");
+[1, 4, 16, 60].forEach(v => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = v + "x"; b.dataset.v = v;
+  b.setAttribute("aria-pressed", v === S.speed); b.title = v + " minuto(s) simulado(s) por segundo";
+  b.onclick = () => { S.speed = v; sp.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  sp.appendChild(b);
+});
+$("#bPlay").onclick = () => { if (!S.playing && S.t >= DAY) setT0(0); setPlay(!S.playing); };
+$("#bStep").onclick = () => { setPlay(false); advance(15); };
+$("#bReset").onclick = () => { setT0(0); setPlay(false); PANELS.forEach(P => P.flash = {}); };
+$("#seek").oninput = e => { setT0(+e.target.value); if (S.t < DAY && $("#tPlay").textContent === "Repetir") setPlay(false); };
+
+/* ---------- lentes y KPIs ---------- */
+const lensBox = $("#lenses");
+Object.keys(LENS).forEach(k => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = LENS[k].name; b.dataset.k = k;
+  b.setAttribute("aria-pressed", k === S.lens); b.onclick = () => setLens(k);
+  lensBox.appendChild(b);
+});
+function setLens(k) {
+  S.lens = k;
+  lensBox.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
+  $("#lensDesc").textContent = LENS[k].desc;
+  PANELS.forEach(applyLens); renderKPIs(); need = true;
+}
+function val(esc, key) {
+  const b = B[esc];
+  if (key === "hmc") return b.uso_montacargas_pct.map(x => x * 0.32);       // uso % × 2 montacargas × 16 h
+  if (key === "capt_dia") return [b.capturas_por_canal[0] * b.canales_dia[0], 0];
+  return b[key];
+}
+function renderKPIs() {
+  const L = LENS[S.lens], box = $("#kRows"); $("#kTitle").textContent = "Indicadores: " + L.name;
+  box.innerHTML = "";
+  for (const [key, name, unit, dg, low, tag] of L.kpis) {
+    const a = val("S0", key), c = val("S3", key), d = c[0] - a[0], ci = a[1] + c[1];
+    let cls = "eq", txt;
+    if (low === null) txt = "mismo escenario en ambos";
+    else if (Math.abs(d) <= ci + 1e-9) txt = "sin diferencia clara";
+    else { const pct = d / a[0] * 100; cls = (d < 0) === low ? "good" : "bad"; txt = `${d < 0 ? "−" : "+"}${fmt(Math.abs(pct), 0)} % · ${cls === "good" ? "mejor" : "peor"}`; }
+    const cell = (who, v) => `<div class="kval"><span class="who">${who}</span><b>${fmt(v[0], dg)}</b><span class="unit">${unit}</span><small>${v[1] ? `IC 95 %: ${fmt(Math.max(0, v[0] - v[1]), dg)} a ${fmt(v[0] + v[1], dg)}` : "valor fijo"}</small></div>`;
+    const r = document.createElement("div"); r.className = "krow";
+    r.innerHTML = `<div class="kname">${name}${tag ? `<span class="chip ${tag}">${tag === "obs" ? "observado" : "supuesto"}</span>` : ""}</div>${cell("Hoy (Zorro)", a)}${cell("UbicaJC + RFID", c)}<div class="kdelta ${cls}">${txt}</div>`;
+    box.appendChild(r);
+  }
+  const n = $("#kNote");
+  if (S.lens === "sup") {
+    const fa = D.sens_fantasma, f = x => fa.map(r => fmt(r[x].busqueda_min_dia[0], 1)).join(" / ");
+    n.innerHTML = `<ul><li>OBS = observado en visita o plano. SUP = supuesto propio sin medir. La tabla completa está abajo: <button class="link" type="button" id="goSup">ver supuestos</button>.</li><li>Si las ubicaciones fantasma fueran ${fa.map(r => fmt(r.p * 100, 0) + " %").join(", ")} de las tarimas, hoy se buscarían ${f("S0")} min por día y con UbicaJC ${f("S3")} min.</li><li>La tasa de lectura del portal, el cumplimiento de escaneo y los tiempos de cada etapa son supuestos del equipo.</li></ul>`;
+    $("#goSup").onclick = () => { $("#supDet").open = true; $("#supuestos").scrollIntoView({ behavior: RED ? "auto" : "smooth" }); };
+  } else n.innerHTML = L.note;
+  n.style.display = n.innerHTML ? "" : "none";
+}
+
+/* ---------- tabla de supuestos ---------- */
+const SM = [
+  ["Lo observado (visita o plano)", null],
+  ["canales_dia", "Canales por día", "obs", "2 camiones al día; confirmado por el equipo"],
+  ["camiones_recepcion", "Camiones de recepción por día", "obs", ""],
+  ["lineas_descarga", "Líneas de canaleras", "obs", "plano"],
+  ["corte_lineas", "Líneas de corte en uso", "obs", ""],
+  ["vacio_bolsas_min", "Bolsas por minuto en vacío", "obs", "Super Vac 3/min + Smart Vac 1/min"],
+  ["niveles", "Niveles por rack", "obs", ""],
+  ["tarimas_nivel", "Tarimas por nivel", "obs", ""],
+  ["montacargas", "Montacargas", "obs", ""],
+  ["camaras", "Cámaras (racks)", "mix", "tipos observados en el plano; racks supuestos (16 o 32 observados)"],
+  ["Lo supuesto (sin medir)", null],
+  ["descarga_s", "Descarga por canal (s)", "sup", "el tiempo es supuesto; las 3 líneas son del plano"],
+  ["captura_s", "Captura manual por canal (s)", "sup", ""],
+  ["captura_escaner_s", "Captura con escáner (s)", "sup", "−25 % sale de «+33 % de capacidad» dicho por el personal"],
+  ["validacion_s", "Validación por canal (s)", "sup", ""],
+  ["corte_min", "Corte por canal (min)", "sup", ""],
+  ["bolsas_canal", "Bolsas por canal", "sup", ""],
+  ["kg_canal", "Kg por canal", "sup", "canal bovino"],
+  ["rendimiento", "Rendimiento de cortes", "sup", ""],
+  ["kg_tarima", "Kg por tarima", "sup", "define cuántas tarimas salen por día"],
+  ["embalaje_min", "Embalaje por tarima (min)", "sup", ""],
+  ["prop_congelado", "Proporción de producto congelado", "sup", ""],
+  ["transito_s", "Tránsito a cámara (s)", "sup", "de C1 a C5"],
+  ["estancia_dias", "Estancia en cámara (días)", "sup", ""],
+  ["vida_dias", "Vida útil (días)", "sup", ""],
+  ["camiones_salida", "Camiones de salida por día", "sup", ""],
+  ["skus", "Productos distintos (SKU)", "sup", ""],
+  ["velocidad_m_s", "Velocidad del montacargas (m/s)", "sup", ""],
+  ["puerta_m", "Distancia a la puerta (m)", "sup", ""],
+  ["modulo_m", "Ancho de módulo de rack (m)", "sup", ""],
+  ["elevacion_s", "Elevación por nivel (s)", "sup", ""],
+  ["maniobra_s", "Maniobra (s)", "sup", ""],
+  ["p_fantasma", "Tarimas con ubicación fantasma", "sup", "el personal confirmó que ocurre; la frecuencia es supuesta"],
+  ["busqueda_media_min", "Duración media de una búsqueda (min)", "sup", ""],
+  ["p_no_encontrada", "Búsquedas que no encuentran la tarima", "sup", ""],
+  ["cumpl_doble_escaneo", "Cumplimiento del doble escaneo (hoy)", "sup", ""],
+  ["cumpl_rfid", "Cumplimiento con portal RFID", "sup", ""],
+  ["lectura_rfid", "Tasa de lectura del portal", "sup", ""],
+  ["escaneo_s", "Escaneo manual (s)", "sup", ""],
+  ["escaneo_rfid_s", "Lectura RFID (s)", "sup", ""],
+  ["De la simulación", null],
+  ["horas_dia", "Horas del día operativo", "sim", ""]
+];
+function supVal(k) {
+  const v = SUPU[k];
+  if (k === "camaras") return Object.entries(v).map(([c, a]) => `${c} ${a[0]} ${a[1] === "cong" ? "cong." : "fresca"}`).join(", ");
+  if (typeof v === "object") { const x = Object.values(v); return k === "transito_s" ? `${Math.min(...x)} a ${Math.max(...x)}` : Object.entries(v).map(([a, b]) => `${a === "cong" ? "cong." : "fresco"} ${b}`).join(", "); }
+  if (["rendimiento", "prop_congelado", "p_fantasma", "p_no_encontrada", "cumpl_doble_escaneo", "cumpl_rfid", "lectura_rfid"].includes(k)) return fmt(v * 100, 0) + " %";
+  return fmt(v, Number.isInteger(v) ? 0 : 1);
+}
+(function () {
+  const body = $("#supBody"); let o = 0, s = 0;
+  for (const r of SM) {
+    const tr = document.createElement("tr");
+    if (r[1] === null) { tr.className = "grp"; tr.innerHTML = `<td colspan="3">${r[0]}</td>`; }
+    else {
+      const [k, nm, tp, nt] = r, lab = { obs: "Observado", sup: "Supuesto", mix: "Mixto", sim: "Simulación" }[tp];
+      if (tp === "obs") o++; else if (tp === "sup") s++;
+      tr.innerHTML = `<td>${nm}${nt ? `<span class="nt">${nt}</span>` : ""}</td><td class="v">${supVal(k)}</td><td><span class="chip ${tp}">${lab}</span></td>`;
+    }
+    body.appendChild(tr);
+  }
+  $("#supCount").textContent = `${o} observados, ${s} supuestos y 1 mixto. Lo observado es la estructura; casi todo número de tiempo es supuesto.`;
+})();
+
+/* ---------- modo historia ---------- */
+function longest(sc) { return sc.searches.reduce((a, b) => (b.min > a.min ? b : a)); }
+const sb = B.S0.busqueda_min_dia, ub = B.S3.busqueda_min_dia;
+const ci = v => `${fmt(v[0], 1)} ± ${fmt(v[1], 1)}`;
+const STEPS = [
+  { dur: 45, t: 470, speed: 4, lens: "oper", title: "Un día hoy, y una tarima que se busca",
+    html: () => { const s = longest(SC.S0), tot = SC.S0.searches.reduce((a, b) => a + b.min, 0); return `<p>Panel «Hoy», desde las ${hhmm(470)}. A las ${hhmm(s.t)} una tarima no está donde dice el sistema en ${s.cam}, y alguien la busca ${fmt(s.min, 0)} minutos. En este día simulado se pierden ${fmt(tot, 1)} minutos buscando; el promedio de 60 días simulados es ${ci(sb)} min.</p>`; } },
+  { dur: 45, t: 470, speed: 4, lens: "sis", title: "El mismo día con UbicaJC y portal RFID",
+    html: () => `<p>Panel «Con UbicaJC + RFID», mismas horas. Cada tarima se lee al cruzar el portal y su ubicación queda en Odoo, con una captura por canal en vez de tres. En este día simulado no hubo búsquedas; el promedio de 60 días es ${ci(ub)} min contra ${ci(sb)} de hoy.</p>` },
+  { dur: 45, t: 200, speed: 16, lens: "sup", title: "¿Y si la gente deja de escanear?",
+    html: () => { const f = D.sens_fantasma; return `<p>En el modelo, una tarima queda sin ubicación con probabilidad 15 % × (1 − cumplimiento de escaneo). Si el cumplimiento cae a cero, UbicaJC vuelve a la cifra de hoy por construcción. El JSON no trae una sensibilidad al cumplimiento; sí trae la de ubicaciones fantasma:</p><table class="mini"><tr><th>Fantasmas</th><th>Hoy (min/día)</th><th>UbicaJC (min/día)</th></tr>${f.map(r => `<tr><td class="num">${fmt(r.p * 100, 0)} %</td><td class="num">${fmt(r.S0.busqueda_min_dia[0], 1)}</td><td class="num">${fmt(r.S3.busqueda_min_dia[0], 1)}</td></tr>`).join("")}</table>`; } },
+  { dur: 45, t: 0, speed: 16, lens: "cal", title: "Qué mediría el piloto",
+    html: () => `<p>Todo lo de esta página es simulado. El piloto en planta mediría, con los mismos indicadores:</p><ul><li>Minutos reales de búsqueda por tarima y cuántas tarimas no están donde dice el sistema.</li><li>Tasa de lectura del portal (hoy supuesta en ${fmt(SUPU.lectura_rfid * 100, 0)} %) y cumplimiento de escaneo.</li><li>Minutos de carga de camión y tiempo fuera de la cámara.</li><li>Horas de montacargas.</li></ul>` }
+];
+function storyGo(n) {
+  if (n < 1) n = 1;
+  if (n > STEPS.length) return storyEnd(true);
+  S.story = n; S.stT = 0;
+  const st = STEPS[n - 1];
+  $("#story").hidden = false; $("#bStory").setAttribute("aria-pressed", true);
+  $("#stN").textContent = `Paso ${n} de ${STEPS.length}`;
+  $("#stT").textContent = st.title; $("#stB").innerHTML = st.html();
+  $("#stPrev").disabled = n === 1; $("#stNext").textContent = n === STEPS.length ? "Terminar" : "Siguiente";
+  $("#stBar").style.width = "0%";
+  S.speed = st.speed; sp.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === st.speed));
+  PANELS.forEach(P => P.flash = {});
+  setLens(st.lens); setT0(st.t); setPlay(!RED);
+}
+function storyEnd() { S.story = 0; $("#story").hidden = true; $("#bStory").setAttribute("aria-pressed", false); }
+$("#bStory").onclick = () => S.story ? storyEnd() : storyGo(1);
+$("#stNext").onclick = () => storyGo(S.story + 1);
+$("#stPrev").onclick = () => storyGo(S.story - 1);
+$("#stEnd").onclick = storyEnd;
+
+/* ---------- arranque ---------- */
+relayout(true); setLens("oper"); setPlay(S.playing);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
