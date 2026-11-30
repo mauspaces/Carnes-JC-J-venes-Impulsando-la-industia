@@ -76,7 +76,7 @@ function pintarFinal() {
     return `<div>${t}</div><div class="a">${fmt(a)}</div><div class="b">${fmt(b)}</div>`;
   };
   $('final').innerHTML = `<div class="caja"><h1>Mismo día, misma planta: <em>menos tiempo buscando</em> y una sola captura.</h1>
-    <div class="tabla"><div class="h">Indicador (promedio de 40 réplicas, IC 95 %)</div><div class="h">Hoy</div><div class="h">UbicaJC + RFID</div>
+    <div class="tabla"><div class="h">Indicador (promedio de 60 réplicas, IC 95 %)</div><div class="h">Hoy</div><div class="h">UbicaJC + RFID</div>
     ${fila('Búsqueda por ubicación que no coincide (min/día)', 'busqueda_min_dia')}
     ${fila('Recepción por canal (min)', 'recepcion_min')}
     ${fila('Capturas a mano por canal', 'capturas_por_canal', 0)}
@@ -107,6 +107,7 @@ function etiquetasVista(mundo, x0, ancho, alto, conZonas, sufijo) {
 }
 
 // ---------- Estado y render ----------
+let foto = null;
 let s = 0, reproduciendo = true, libre = false, tLibre = 300, ultimo = performance.now();
 // Las sombras son de la planta (estática): se calculan una vez por mundo.
 function dibujar(m) {
@@ -115,10 +116,11 @@ function dibujar(m) {
 }
 function render() {
   const w = innerWidth, h = innerHeight;
-  const e = libre ? { modo: 'dividida', tMin: tLibre } : escenaEn(s, K, datos.supuestos);
+  const e = foto ? { modo: foto.modo || 'una', tMin: foto.tMin, zonas: foto.zonas } : libre ? { modo: 'dividida', tMin: tLibre } : escenaEn(s, K, datos.supuestos);
   const tMin = e.tMin;
   for (const m of mundos) m.alertas = m.actores.actualizar(tMin);
-  if (!libre) { const c = camaraEn(s); cam.position.fromArray(c.pos); cam.lookAt(...c.mira); controles.target.fromArray(c.mira); }
+  if (foto) { cam.position.fromArray(foto.pos); cam.lookAt(...foto.mira); }
+  else if (!libre) { const c = camaraEn(s); cam.position.fromArray(c.pos); cam.lookAt(...c.mira); controles.target.fromArray(c.mira); }
   else controles.update();
   pool.forEach((el) => { el.dataset.usada = ''; });
   const dividida = e.modo === 'dividida';
@@ -133,8 +135,9 @@ function render() {
   } else {
     cam.aspect = w / h; cam.updateProjectionMatrix();
     renderer.setViewport(0, 0, w, h);
-    dibujar(mundos[0]);
-    etiquetasVista(mundos[0], 0, w, h, e.zonas, 'm0');
+    const m = mundos[foto?.mundo ?? 0];
+    dibujar(m);
+    etiquetasVista(m, 0, w, h, e.zonas, 'm0');
   }
   pool.forEach((el) => { if (!el.dataset.usada || (e.final && !libre)) el.classList.add('oculto'); });
 
@@ -183,6 +186,8 @@ addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
 
 const auto = !new URLSearchParams(location.search).has('quieto');
 window.__ubica = {
+  // Render limpio para portadas y figuras: foto({pos, mira, tMin, mundo, modo, hud, etiquetas})
+  foto(cfg) { foto = cfg; $('hud').style.display = cfg.hud ? '' : 'none'; capa.style.display = cfg.etiquetas ? '' : 'none'; render(); },
   datos, escenas: ESCENAS, duracion: DURACION,
   setTime(x) { s = x; }, renderOnce: render, play() { reproduciendo = true; }, pause() { reproduciendo = false; },
   drawCalls: () => renderer.info.render.calls,

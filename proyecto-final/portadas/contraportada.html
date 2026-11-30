@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Contraportada UbicaJC</title>
+<style>
+@font-face { font-family: 'Archivo'; font-weight: 100 900; font-stretch: 62% 125%;
+  src: url(../animacion3d/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2) format('woff2-variations'); }
+:root { --rojo: #AB1A2D; --vino: #7A1121; --vino-2: #5E0C19; --papel: #F3F0EB; --rosa: #E9C9CD; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 816px; height: 1056px; background: var(--vino); color: var(--papel); font-family: 'Archivo', sans-serif; overflow: hidden; }
+.pagina { position: relative; width: 816px; height: 1056px; padding: 64px 64px 0; }
+.marca { font-size: 30px; font-weight: 820; font-stretch: 118%; letter-spacing: -.04em; }
+.marca small { font-size: 12px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; color: var(--rosa); margin-left: 10px; }
+h2 { font-size: 46px; line-height: 1.02; font-weight: 780; font-stretch: 104%; letter-spacing: -.03em; margin-top: 58px; max-width: 620px; text-wrap: balance; }
+.sinopsis { font-size: 15.5px; line-height: 1.55; margin-top: 22px; max-width: 610px; color: #F6E9EA; font-weight: 450; }
+.foto { margin-top: 34px; height: 300px; overflow: hidden; position: relative; }
+.foto img { width: 100%; position: absolute; top: -40px; }
+.foto span { position: absolute; left: 12px; bottom: 10px; font-size: 10.5px; font-weight: 600; background: var(--vino); padding: 4px 8px; }
+.cifras { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 30px; border-top: 1px solid rgba(243,240,235,.45); }
+.cifras div { padding: 16px 18px 0 0; }
+.cifras div + div { padding-left: 18px; border-left: 1px solid rgba(243,240,235,.25); }
+.cifras b { display: block; font-size: 34px; font-weight: 800; font-stretch: 90%; letter-spacing: -.02em; line-height: 1; white-space: nowrap; }
+.cifras b i { font-style: normal; font-weight: 400; color: var(--rosa); margin: 0 .12em; }
+.cifras b small { font-size: 15px; font-weight: 600; margin-left: 4px; }
+.cifras p { font-size: 12.5px; line-height: 1.35; margin-top: 8px; color: #F6E9EA; }
+.aviso { font-size: 10.5px; color: var(--rosa); margin-top: 18px; line-height: 1.4; }
+.base { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: #fff; display: grid; place-items: center; }
+.base img { height: 27px; }
+.creditos { position: absolute; left: 64px; right: 64px; bottom: 82px; font-size: 11.5px; color: var(--rosa); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <div class="marca">UbicaJC<small>Proyecto final · Reto Carnes JC</small></div>
+  <h2>Saber dónde está cada tarima, sin buscarla.</h2>
+  <p class="sinopsis">En las cámaras de Carnes JC las tarimas llegan identificadas, pero su ubicación depende de un registro manual: cuando el registro y el rack no coinciden, el montacargas busca. UbicaJC propone un código para cada posición, doble lectura en cada movimiento, acomodo por fecha de caducidad y un portal RFID en la cortina de cada cámara. Lo probamos en un gemelo digital de la planta, con 120 canales al día, y dejamos listo un piloto de cuatro semanas para medirlo en la realidad.</p>
+  <div class="foto"><img src="render-busqueda.png" alt="Búsqueda de una tarima en la cámara C2"><span>Hoy: búsqueda de una tarima cuya ubicación registrada no coincide (simulado)</span></div>
+  <div class="cifras">
+    <div><b>39.9<i>→</i>1.5<small>min</small></b><p>de búsqueda de tarimas al día en cámaras</p></div>
+    <div><b>3<i>→</i>1</b><p>capturas a mano por cada canal recibido</p></div>
+    <div><b>32<i>→</i>24<small>min</small></b><p>de cada canal en recepción, en promedio</p></div>
+  </div>
+  <p class="aviso">Resultados de una simulación de eventos discretos (60 réplicas) con supuestos declarados en el Anexo B. No son mediciones de Carnes JC; el piloto propuesto las medirá.</p>
+  <div class="creditos"><span>Mauro Acuña Olivarria · Héctor Rafael Esquer Camacho · Francisco Efraín Pazos Quintero<br>Asesor: Jesús Renato Montoya Morales</span><span style="text-align:right">Instituto Tecnológico de Hermosillo<br>TecNM · 30 de noviembre de 2026</span></div>
+  <div class="base"><img src="../../anteproyecto/assets/encabezado-oficial.jpg" alt="Gobierno de Sonora, COECYT y Jóvenes Impulsando la Industria"></div>
+</div>
+</body>
+</html>

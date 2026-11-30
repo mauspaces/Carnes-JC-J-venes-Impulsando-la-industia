@@ -6,7 +6,7 @@ const path = require('path');
 const {
   Document, Packer, Paragraph, TextRun, ImageRun, Header, Footer, Table, TableRow, TableCell, WidthType,
   AlignmentType, LevelFormat, BorderStyle, ShadingType, PageNumber, ExternalHyperlink, SectionType,
-  VerticalAlign, TableLayoutType, LineRuleType,
+  VerticalAlign, TableLayoutType, LineRuleType, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType,
 } = require('docx');
 
 const [, , entrada, salida] = process.argv;
@@ -233,8 +233,15 @@ const pie = new Footer({ children: [new Paragraph({ alignment: AlignmentType.CEN
 
 // ---------- Secciones: columnas y ancho completo ----------
 const pagina = { size: { width: PAG.ancho, height: PAG.alto }, margin: { top: PAG.arriba, bottom: PAG.abajo, left: PAG.izq, right: PAG.der, header: 700, footer: 500 } };
-const secciones = [{ properties: { titlePage: true, page: pagina, column: { count: 1 } },
-  headers: { first: encPrimera, default: encResto }, footers: { first: pie, default: pie }, children: portada }];
+// Portada y contraportada opcionales (imagen carta a página completa): PORTADA=... CONTRAPORTADA=...
+const vacio = () => ({ headers: { default: new Header({ children: [] }), first: new Header({ children: [] }) }, footers: { default: new Footer({ children: [] }), first: new Footer({ children: [] }) } });
+const hojaCompleta = (archivo) => ({ ...vacio(), properties: { page: { size: { width: PAG.ancho, height: PAG.alto }, margin: { top: 0, bottom: 0, left: 0, right: 0, header: 0, footer: 0 } } },
+  children: [new Paragraph({ children: [new ImageRun({ type: archivo.endsWith('.png') ? 'png' : 'jpg', data: fs.readFileSync(archivo), transformation: { width: 816, height: 1056 },
+    floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 },
+      behindDocument: true, wrap: { type: TextWrappingType.NONE } } })] })] });
+const secciones = process.env.PORTADA ? [hojaCompleta(process.env.PORTADA)] : [];
+secciones.push({ properties: { titlePage: true, page: { ...pagina, pageNumbers: { start: 1 } }, column: { count: 1 } },
+  headers: { first: encPrimera, default: encResto }, footers: { first: pie, default: pie }, children: portada });
 let flujoActual = [];
 const volcar = () => { if (flujoActual.length) { secciones.push({ properties: { type: SectionType.CONTINUOUS, page: pagina, column: { count: 2, space: SEP, equalWidth: true } }, children: flujoActual }); flujoActual = []; } };
 for (const b of bloques) {
@@ -242,6 +249,7 @@ for (const b of bloques) {
   else flujoActual.push(...b.nodes);
 }
 volcar();
+if (process.env.CONTRAPORTADA) secciones.push(hojaCompleta(process.env.CONTRAPORTADA));
 
 const doc = new Document({
   creator: 'Equipo UbicaJC', title: titulo,

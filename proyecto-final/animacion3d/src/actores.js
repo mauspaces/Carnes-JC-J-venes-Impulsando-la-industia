@@ -10,7 +10,7 @@ const ESTACIONAMIENTO = [[64, 53.2], [69, 53.2]];
 const Z_PASILLO = 54.2;
 
 // Tarima de madera con su carga de cajas master envuelta en película (textura dibujada aquí mismo).
-function geometriaTarima(THREE, mergeGeometries) {
+export function geometriaTarima(THREE, mergeGeometries) {
   const piezas = [];
   const madera = (w, h, d, x, y, z) => piezas.push([new THREE.BoxGeometry(w, h, d).translate(x, y, z), 0.62]);
   madera(1.15, 0.03, 0.9, 0, 0.125, 0);
@@ -24,7 +24,7 @@ function geometriaTarima(THREE, mergeGeometries) {
     return g;
   }));
 }
-function texturaMasters(THREE) {
+export function texturaMasters(THREE) {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);

@@ -43,7 +43,7 @@ export function crearPlanta(THREE, { camaras }) {
   const piso = (color, x0, x1, z0, z1, y = 0.02) => bloque(color, x0, x1, 0, y, z0, z1, { recibe: true });
 
   // Terreno y patio de maniobras
-  piso(COLORES.suelo, -60, 200, -60, 140, 0.001);
+  piso(COLORES.suelo, -400, 500, -400, 500, 0.001) // grande: una cámara justo en el borde de esta caja rompe el render en SwiftShader;
   piso(0xdcd5cb, -6, 132, -22, -6, 0.01);
 
   // 02 Canaleras: 3 líneas de riel (los canales los mueve actores.js); camiones al norte.
