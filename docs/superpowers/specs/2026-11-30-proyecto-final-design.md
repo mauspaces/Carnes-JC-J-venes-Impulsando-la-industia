@@ -42,3 +42,11 @@ Héctor: IA e integración del puente RFID. Pazos: hardware, costos RFID y verif
 
 ## Calendario
 11:30 a 15:00 simulación y borrador. 15:00 a 18:00 IA, panel y resto del reporte. 18:00 a 20:00 diapositivas y fuentes. 20:00 a 22:00 integración y revisión. 22:00 subir (margen de 1 h).
+
+## Anexo al diseño: animación 3D (aprobado el 30 nov, 13:00)
+- Enfoque A: gemelo digital 3D en el navegador con Three.js, en UN solo archivo HTML sin internet (se mostrará en laptop con proyector).
+- Datos: los mismos eventos de la simulación (`proyecto-final/simulacion/animacion_datos.json`) y los KPI de `planta_completa_resultados.json`. No se inventan cifras.
+- Contenido: planta en 3D basada en el layout esquemático (recepción, corte y vacío, embalaje, andén y 6 cámaras con racks de 5 niveles), tarimas y 2 montacargas que se mueven con los eventos, portal RFID que se ilumina, búsqueda por ubicación fantasma como haz rojo, niebla fría en cámaras de congelado. Comparación "Hoy" contra "UbicaJC + RFID" en pantalla dividida, recorrido de cámara y textos de historia.
+- Rótulo "SIMULADO con supuestos" siempre visible; pie que aclara que no es un sistema oficial de Carnes JC.
+- Entregas: HTML interactivo, video MP4 de 60 a 90 s a 1920x1080 y capturas para el PDF y la presentación.
+- Opción B (render en Blender) solo si sobra tiempo.
