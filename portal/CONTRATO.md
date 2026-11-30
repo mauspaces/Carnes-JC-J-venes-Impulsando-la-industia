@@ -1,0 +1,109 @@
+# Contrato de eventos del portal UbicaJC (v1)
+
+Acuerdo entre el **portal** (ESP32 + RFID + sensores, Pazos) y el **puente** (laptop, Héctor).
+Si algo de aquí cambia, se sube `v` y se avisa a los dos lados.
+
+## Cómo viaja
+
+- El ESP32 hace `POST http://<IP-de-la-laptop>:8080/api/eventos`
+  con `Content-Type: application/json`.
+- El cuerpo es **un evento** (objeto) o **varios** (arreglo, hasta 100). El arreglo sirve
+  para mandar de golpe lo que se acumuló mientras no hubo WiFi.
+- Todo corre en la red local de la laptop (hotspot o router propio). No se necesita internet.
+
+Respuestas del puente:
+
+| Código | Significado | Qué hace el ESP32 |
+|---|---|---|
+| `200` | `{"ok":true,"aceptados":N,"duplicados":D,"errores":[...]}` | Borra **todos** los eventos que mandó de su cola |
+| `400` | `{"ok":false,"errores":[...]}` | El cuerpo no es JSON válido: **no** reintentar, revisar el código |
+| sin respuesta / timeout | Puente caído o sin WiFi | Guardar en cola y reintentar cada 5 s |
+
+En un arreglo, los eventos válidos se aceptan aunque otros vengan mal. Los malos aparecen en
+`errores` con su posición (`{"i":3,"error":"..."}`) y no se deben reintentar, porque volverían a fallar.
+
+## Campos comunes (todos los eventos)
+
+| Campo | Tipo | Obligatorio | Ejemplo | Nota |
+|---|---|---|---|---|
+| `v` | int | sí | `1` | Versión del contrato |
+| `tipo` | texto | sí | `"paso"` | `paso`, `puerta`, `temp` o `latido` |
+| `dispositivo` | texto | sí | `"portal-c3a"` | Nombre fijo de la placa |
+| `camara` | texto | sí | `"C3A"` | `C1`, `C2`, `C3A`, `C3B`, `C4` o `C5` |
+| `arranque` | int ≥ 0 | sí | `2841907733` | Número al azar que la placa elige al encender (`esp_random()`) y no cambia hasta reiniciarse |
+| `seq` | int ≥ 0 | sí | `118` | Contador que sube +1 por evento desde 0 en cada arranque |
+| `ms` | int ≥ 0 | no | `5231002` | `millis()` del ESP32 al ocurrir el evento |
+
+La hora real la pone el puente al recibir (`recibido`). El ESP32 no necesita reloj ni NTP.
+Un evento repetido (mismo `dispositivo` + `arranque` + `seq`) se cuenta como duplicado y se ignora,
+así que reintentar siempre es seguro. Como `arranque` cambia en cada encendido, que `seq` vuelva a 0
+no se confunde con un duplicado.
+
+## Tipos de evento
+
+### `paso`: una tarima cruzó el portal
+
+```json
+{"v":1,"tipo":"paso","dispositivo":"portal-c3a","camara":"C3A","arranque":2841907733,"seq":118,"ms":5231002,
+ "tag":"04A1B2C3","dir":"desconocida"}
+```
+
+- `tag` (obligatorio): UID del tag RFID en hexadecimal, **mayúsculas, sin espacios ni `:`**
+  (4 a 10 bytes, o sea 8 a 20 caracteres).
+- `dir` (opcional): `"entrada"`, `"salida"` o `"desconocida"`. Con un solo lector no se sabe
+  la dirección, así que se manda `"desconocida"` (o se omite). El puente la deduce:
+  si el último paso de ese tag fue *entrada* a esa cámara, ahora es *salida*, y si no, *entrada*.
+  En ese caso el evento sale con `"dir_inferida": true`.
+- Si el lector ve el mismo tag varias veces seguidas, el ESP32 manda **un solo** `paso`
+  (ignorar el mismo UID durante 3 s).
+
+### `puerta`: la cortina cambió de estado (sensor magnético)
+
+```json
+{"v":1,"tipo":"puerta","dispositivo":"portal-c3a","camara":"C3A","arranque":2841907733,"seq":119,"estado":"cerrada","abierta_s":47}
+```
+
+- `estado` (obligatorio): `"abierta"` o `"cerrada"`.
+- `abierta_s` (obligatorio al cerrar): cuántos segundos estuvo abierta.
+- Se manda solo cuando cambia (con antirrebote de ~50 ms).
+
+### `temp`: lectura de temperatura (DS18B20)
+
+```json
+{"v":1,"tipo":"temp","dispositivo":"portal-c3a","camara":"C3A","arranque":2841907733,"seq":120,"c":-17.8}
+```
+
+- `c` (obligatorio): grados Celsius, entre -55 y 125 (el rango del DS18B20).
+- Cada 30 s. Si el sensor falla (lee -127 u 85 al arrancar), **no** mandar la lectura.
+
+### `latido`: la placa sigue viva
+
+```json
+{"v":1,"tipo":"latido","dispositivo":"portal-c3a","camara":"C3A","arranque":2841907733,"seq":121,"rssi":-61,"cola":0}
+```
+
+- `rssi` (opcional): señal WiFi en dBm.
+- `cola` (opcional): eventos pendientes en la cola local.
+- Cada 10 s. Si el puente no recibe nada de una placa en 30 s, la marca **desconectada**.
+
+## Qué agrega el puente
+
+A cada evento aceptado el puente le añade:
+
+| Campo | Ejemplo | Nota |
+|---|---|---|
+| `id` | `"portal-c3a:2841907733:118"` | Único |
+| `recibido` | `"2026-11-30T17:42:05.123-07:00"` | Hora de la laptop |
+| `master` | `"MST-26-000123"` o `null` | Solo en `paso`, sale de `portal/puente/tags.json` |
+| `tag_conocido` | `true` | Solo en `paso`. `false` = tarima sin alta, se manda igual (posible alerta) |
+| `dir_inferida` | `true` | Solo en `paso`, cuando el puente dedujo la dirección |
+
+## Qué ofrece el puente (para el prototipo, el monitor y Unity)
+
+| Ruta | Qué da |
+|---|---|
+| `GET /api/stream` | Eventos en vivo (Server-Sent Events). Al conectarse llega un `estado` inicial |
+| `GET /api/estado` | Foto actual en JSON: placas (en línea o no), puertas, última temperatura, últimos 200 eventos |
+| `GET /api/tags` | El mapa de tag a master |
+| `GET /monitor` | Página para ver los eventos llegar (para probar el ESP32) |
+| `GET /prototipo/demo.html` | El prototipo servido desde la laptop |

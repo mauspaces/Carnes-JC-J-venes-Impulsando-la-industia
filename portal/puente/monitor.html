@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor del portal · UbicaJC</title>
+<style>
+  :root { --vino:#8c1d2b; --fondo:#f6f4f2; --tinta:#1f1b1a; --gris:#6b6462; --linea:#ddd6d2; --ok:#1f7a4d; --mal:#b3261e; --hielo:#1d5f8c; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#171313; --tinta:#f1ebe8; --gris:#a49b98; --linea:#3a3230; --vino:#d8566a; --ok:#5cc28f; --mal:#f2867d; --hielo:#79b7e3; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, "Segoe UI", sans-serif; background:var(--fondo); color:var(--tinta); }
+  header { padding:14px 20px; border-bottom:3px solid var(--vino); display:flex; flex-wrap:wrap; gap:8px 20px; align-items:baseline; }
+  h1 { font-size:18px; margin:0; color:var(--vino); }
+  #con { font-size:13px; color:var(--gris); }
+  #con.ok::before { content:"● "; color:var(--ok); } #con.mal::before { content:"● "; color:var(--mal); }
+  main { padding:16px 20px; display:grid; gap:16px; }
+  .tarjetas { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
+  .t { border:1px solid var(--linea); border-radius:8px; padding:12px 14px; }
+  .t h2 { margin:0 0 6px; font-size:15px; }
+  .t p { margin:2px 0; font-size:13px; color:var(--gris); }
+  .t b { color:var(--tinta); font-variant-numeric:tabular-nums; }
+  .abierta { color:var(--mal); font-weight:600; } .cerrada { color:var(--ok); }
+  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--linea); white-space:nowrap; }
+  th { color:var(--gris); font-weight:600; }
+  td.det { white-space:normal; }
+  code { font:12px ui-monospace, Consolas, monospace; }
+  .nuevo { animation:brillo 1.2s ease-out; }
+  @keyframes brillo { from { background:color-mix(in srgb, var(--vino) 22%, transparent); } }
+  .aviso { color:var(--mal); font-weight:600; }
+  .vacio { color:var(--gris); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Monitor del portal UbicaJC</h1>
+  <span id="con" class="mal">Conectando…</span>
+</header>
+<main>
+  <section class="tarjetas" id="placas"><p class="vacio">Esperando placas…</p></section>
+  <section>
+    <table>
+      <thead><tr><th>Hora</th><th>Placa</th><th>Cámara</th><th>Tipo</th><th>Detalle</th></tr></thead>
+      <tbody id="eventos"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hora = iso => iso ? new Date(iso).toLocaleTimeString('es-MX') : '';
+let est = {placas: [], puertas: {}, temperaturas: {}};
+
+function detalle(e) {
+  if (e.tipo === 'paso') {
+    const m = e.tag_conocido ? '<b>' + esc(e.master) + '</b>' : '<span class="aviso">tag sin alta</span>';
+    return 'Tag <code>' + esc(e.tag) + '</code> → ' + m + ' · <b>' + esc(e.dir) + '</b>' + (e.dir_inferida ? ' (deducida)' : '');
+  }
+  if (e.tipo === 'puerta') return '<span class="' + e.estado + '">' + e.estado + '</span>' + (e.estado === 'cerrada' ? ' tras ' + e.abierta_s + ' s' : '');
+  if (e.tipo === 'temp') return '<b>' + e.c.toFixed(1) + ' °C</b>';
+  return 'RSSI ' + esc(e.rssi ?? '—') + ' dBm · cola ' + esc(e.cola ?? 0);
+}
+function fila(e, nuevo) {
+  const tr = document.createElement('tr');
+  if (nuevo) tr.className = 'nuevo';
+  tr.innerHTML = '<td>' + hora(e.recibido) + '</td><td>' + esc(e.dispositivo) + '</td><td>' + esc(e.camara) + '</td><td>' + esc(e.tipo) + '</td><td class="det">' + detalle(e) + '</td>';
+  return tr;
+}
+function pintarPlacas() {
+  const cont = $('#placas');
+  if (!est.placas.length) { cont.innerHTML = '<p class="vacio">Esperando placas…</p>'; return; }
+  cont.innerHTML = est.placas.map(p => {
+    const pu = est.puertas[p.camara], t = est.temperaturas[p.camara];
+    return '<div class="t"><h2>' + esc(p.dispositivo) + ' · ' + esc(p.camara) + '</h2>' +
+      '<p>' + (p.en_linea ? '<span class="cerrada">en línea</span>' : '<span class="aviso">sin señal</span>') + (p.rssi != null ? ' · RSSI <b>' + p.rssi + '</b>' : '') + '</p>' +
+      '<p>Puerta: ' + (pu ? '<span class="' + pu.estado + '">' + pu.estado + '</span> desde ' + hora(pu.desde) : '—') + '</p>' +
+      '<p>Temperatura: ' + (t ? '<b>' + t.c.toFixed(1) + ' °C</b> · ' + hora(t.recibido) : '—') + '</p></div>';
+  }).join('');
+}
+function conectar() {
+  const es = new EventSource('/api/stream');
+  es.onopen = () => { $('#con').className = 'ok'; $('#con').textContent = 'Conectado al puente'; };
+  es.onerror = () => { $('#con').className = 'mal'; $('#con').textContent = 'Sin conexión con el puente, reintentando…'; };
+  es.addEventListener('estado', m => {
+    est = JSON.parse(m.data);
+    const tb = $('#eventos'); tb.innerHTML = '';
+    est.recientes.slice().reverse().filter(e => e.tipo !== 'latido').forEach(e => tb.appendChild(fila(e, false)));
+    pintarPlacas();
+  });
+  es.addEventListener('portal', m => {
+    const e = JSON.parse(m.data);
+    if (e.tipo === 'temp') est.temperaturas[e.camara] = {c: e.c, recibido: e.recibido};
+    if (e.tipo === 'puerta') est.puertas[e.camara] = {estado: e.estado, desde: e.recibido};
+    const p = est.placas.find(x => x.dispositivo === e.dispositivo);
+    if (p) { p.en_linea = true; if (e.tipo === 'latido') p.rssi = e.rssi; }
+    pintarPlacas();
+    if (e.tipo === 'latido') return;
+    const tb = $('#eventos');
+    tb.insertBefore(fila(e, true), tb.firstChild);
+    while (tb.children.length > 200) tb.lastChild.remove();
+  });
+  es.addEventListener('placa', m => {
+    const d = JSON.parse(m.data), i = est.placas.findIndex(x => x.dispositivo === d.dispositivo);
+    if (i < 0) est.placas.push(d); else Object.assign(est.placas[i], d);
+    pintarPlacas();
+  });
+}
+conectar();
+</script>
+</body>
+</html>
