@@ -155,19 +155,39 @@ for i, (t, c) in enumerate((("Ahora", "Posiciones etiquetadas, doble confirmaci�
                            ("Visión", "Alertas de caducidad, acomodo dinámico, simulación «qué pasaría si», capacitación en realidad virtual y extensión a Nogales y Obregón."))):
     tarjeta(s, 0.6 + i * 4.1, 1.6, 3.9, 3.9, t, c, size=17)
 
+# Finanzas
+s = lamina("La inversión se decide con ahorro neto", "No confundir valor de venta con pérdida económica evitada. Casos hipotéticos, no pronósticos.", simulado=True)
+txt(s, 0.6, 1.35, 12.1, 0.65, "Equipo básico: $6,600–$15,700 MXN · UHF e integración por cotizar", 20, True, OSC)
+for i, (t, cuerpo) in enumerate((("Sin beneficio", "Bruto: $0/mes\nNeto: −$1,000/mes\nNo se recupera"), ("Caso A", "Bruto: $2,000/mes\nNeto: $1,000/mes\n15.7 meses"), ("Caso B", "Bruto: $5,000/mes\nNeto: $4,000/mes\n3.9 meses"))):
+    tarjeta(s, 0.6 + i * 4.1, 2.3, 3.9, 2.6, t, cuerpo, size=18)
+txt(s, 0.6, 5.25, 12.1, 0.9, "Supuestos: inversión $15,700; costo recurrente $1,000/mes. Validar con Finanzas.", 17, False, GRIS)
+
+# IA
+s = lamina("Analítica: contamos donde hay más riesgo", "Isolation Forest se ejecuta por separado; el panel web usa heurísticas. La regla del portal no es IA.", simulado=True)
+for i, (t, cuerpo) in enumerate((("43.3 → 21.2", "Ubicaciones fantasma promedio diario"), ("2,070 → 441", "Búsquedas fallidas en 60 días"), ("8.8% → 18.4%", "Conteos que detectan errores"))):
+    tarjeta(s, 0.6 + i * 4.1, 1.6, 3.9, 2.5, t, cuerpo, size=18)
+txt(s, 0.6, 4.5, 12.1, 1.3, "90 días sintéticos · 5 semillas · 10 conteos diarios. Azar vs. IA + regla RFID. La merma no mejora de forma uniforme.", 20, False, OSC)
+
+# Criterios de aceptación
+s = lamina("El comité decide si escalar, ajustar o detener", "El piloto no sustituye el ERP ni el proceso oficial. Acordar metas antes de comenzar.")
+for i, (a, b) in enumerate((("Logística", "Exactitud física, tiempo total por movimiento y P90 de búsqueda"), ("Finanzas", "Costo total, beneficio neto y recuperación con datos reales"), ("RH", "Capacitación, uso con guantes y adopción sin vigilancia punitiva"), ("Sistemas", "Reinicios, duplicados, permisos y conciliación con el ERP"), ("Dirección", "Escalar solo si cumple metas sin afectar la operación"))):
+    y = 1.5 + i * 1.0
+    caja(s, 0.6, y, 3.0, 0.85, ROJO); txt(s, 0.75, y, 2.7, 0.85, a, 17, True, BLANCO, anchor=MSO_ANCHOR.MIDDLE)
+    caja(s, 3.6, y, 9.1, 0.85, CLARO); txt(s, 3.8, y, 8.7, 0.85, b, 16, anchor=MSO_ANCHOR.MIDDLE)
+
 # 12 Petición
 s = lamina("Nuestra petición: 4 semanas, una cámara", "Cerrar con esto. Es concreto y fácil de aceptar. Costos estimados, a cotizar.")
 txt(s, 0.6, 1.5, 12.1, 1.2, "Un piloto de 4 semanas en una cámara de congelado de 16 racks", 30, True, ROJO)
 for i, (t, c) in enumerate((("Semana 1", "Línea base: 20 búsquedas, 30 ubicaciones auditadas"), ("Semanas 2 y 3", "Operación en paralelo con el sistema actual"), ("Semana 4", "Medición y decisión: escalar, ajustar o detener"))):
     tarjeta(s, 0.6 + i * 4.1, 3.0, 3.9, 1.9, t, c, size=14)
 txt(s, 0.6, 5.3, 12.1, 0.6, "Se mide: tiempo de localización · exactitud de ubicación · tasa de lectura del portal", 18, True, OSC)
-txt(s, 0.6, 6.0, 12.1, 0.9, ["Equipo de prueba estimado entre $6,600 y $15,700 MXN con las pistolas actuales (a cotizar).", "Ejemplo: con un precio supuesto de $120/kg, una tarima de 800 kg vale ~$96,000; evitar perder una sola cubriría el equipo."], 15, False, GRIS)
+txt(s, 0.6, 6.0, 12.1, 0.9, ["Equipo de prueba estimado entre $6,600 y $15,700 MXN con las pistolas actuales (a cotizar).", "La recuperación depende del ahorro neto comprobado; no del valor comercial de una tarima."], 15, False, GRIS)
 
 # 13 Cierre
 s = prs.slides.add_slide(vacio)
 caja(s, 0, 0, 13.333, 7.5, OSC); caja(s, 0, 4.3, 13.333, 0.1, ROJO)
 txt(s, 0.8, 1.6, 11.5, 1.2, "Gracias", 64, True, BLANCO)
-txt(s, 0.8, 3.0, 11.5, 1.0, "Cada tarima en su lugar, con o sin internet.", 26, False, RGBColor(0xF4, 0xB6, 0xC4))
+txt(s, 0.8, 3.0, 11.5, 1.0, "Cada tarima en su lugar. Cada movimiento, verificable.", 26, False, RGBColor(0xF4, 0xB6, 0xC4))
 txt(s, 0.8, 4.7, 11.5, 1.5, ["Héctor Rafael Esquer Camacho · Mauro Acuña Olivarria · Francisco Efraín Pazos Quintero", "Asesor: Jesús Renato Montoya Morales", "Instituto Tecnológico de Hermosillo (TecNM)"], 16, False, BLANCO)
 s.notes_slide.notes_text_frame.text = "Abrir a preguntas. Respuestas clave: los resultados son simulados; el piloto mide dos cifras que hoy no existen; complementamos la plataforma de sistemas."
 
