@@ -1,0 +1,15 @@
+// Arma index.html: un solo archivo, sin internet (JS, datos y fuente incrustados).
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const leer = (p) => readFileSync(new URL(p, import.meta.url));
+const json = (p) => JSON.stringify(JSON.parse(leer(p))).replace(/</g, '\\u003c');
+const js = (await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, absWorkingDir: new URL('.', import.meta.url).pathname }))
+  .outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const html = leer('plantilla.html').toString()
+  .replace('__FUENTE__', () => leer('node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2').toString('base64'))
+  .replace('__ANIM__', () => json('../simulacion/animacion_datos.json'))
+  .replace('__KPI__', () => json('../simulacion/planta_completa_resultados.json'))
+  .replace('__JS__', () => js);
+writeFileSync(new URL('index.html', import.meta.url), html);
+console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);

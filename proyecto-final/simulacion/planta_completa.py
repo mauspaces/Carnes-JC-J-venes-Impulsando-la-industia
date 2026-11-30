@@ -28,8 +28,8 @@ SUP = dict(
     kg_canal=250, rendimiento=0.70, kg_tarima=800,       # sup: canal bovino, cortes empacados, tarima de ~800 kg
     embalaje_min=8,                                      # sup
     prop_congelado=0.60,                                 # sup
-    camaras={"C1": (32, "cong"), "C2": (32, "fresco"), "C3A": (16, "cong"),
-             "C3B": (16, "cong"), "C4": (32, "cong"), "C5": (32, "fresco")},   # tipos obs plano; racks sup (16 o 32 obs)
+    camaras={"C1": (16, "cong"), "C2": (16, "fresco"), "C3A": (32, "cong"),
+             "C3B": (32, "cong"), "C4": (32, "cong"), "C5": (16, "fresco")},   # obs plano: 8 o 16 racks por lado
     niveles=5, tarimas_nivel=3,                          # obs
     transito_s={"C1": 60, "C2": 75, "C3A": 90, "C3B": 105, "C4": 120, "C5": 150},  # sup
     estancia_dias={"cong": 45, "fresco": 10}, vida_dias={"cong": 365, "fresco": 28},  # sup
@@ -152,11 +152,12 @@ def planta(esc, semilla, log=None, **cambios):
                         sg = 1 if caduca < med else -1
                     else:
                         sg = 1
-                    pos = min(c["libres"], key=lambda x: (sg * d(x), x[1]))
-                    c["libres"].discard(pos)
-                    c["stock"][pos] = (rng.randrange(p["skus"]), caduca)
-                    yield env.timeout(t_tarea(pos, escaneo()))
-                    reg("tarima", i, "camara", cam=nombre, pos=list(pos), producto=tipo)
+                    if c["libres"]:  # otro montacargas pudo llenar la cámara mientras este viajaba
+                        pos = min(c["libres"], key=lambda x: (sg * d(x), x[1]))
+                        c["libres"].discard(pos)
+                        c["stock"][pos] = (rng.randrange(p["skus"]), caduca)
+                        yield env.timeout(t_tarea(pos, escaneo()))
+                        reg("tarima", i, "camara", cam=nombre, pos=list(pos), producto=tipo)
                 yield env.timeout(p["transito_s"][nombre])
             if medir():
                 uso["montacargas"] += env.now - t_mc

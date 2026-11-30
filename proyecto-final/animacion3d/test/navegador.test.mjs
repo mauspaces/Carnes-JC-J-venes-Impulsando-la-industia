@@ -1,0 +1,63 @@
+// Pruebas en Chromium real (WebGL por SwiftShader). Requieren index.html ya armado (node build.mjs).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const archivo = 'file://' + fileURLToPath(new URL('../index.html', import.meta.url)) + '?quieto';
+let navegador;
+const abrir = async (width, height) => {
+  const p = await navegador.newPage({ viewport: { width, height } });
+  const red = [], errores = [];
+  p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) red.push(r.url()); });
+  p.on('pageerror', (e) => errores.push(e.message));
+  await p.goto(archivo);
+  await p.waitForFunction(() => window.__ubica);
+  return { p, red, errores };
+};
+before(async () => { navegador = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); });
+after(() => navegador.close());
+
+test('a las 14:22 el HUD de Hoy marca minutos buscando y el de UbicaJC + RFID marca 0', async () => {
+  const { p } = await abrir(1920, 1080);
+  // en la escena dividida, s tal que el reloj marque 14:22 (t = 502 min)
+  const s = await p.evaluate(() => { const e = window.__ubica.escenas[3]; return e.s0 + (502 - e.t0) / (e.t1 - e.t0) * (e.s1 - e.s0); });
+  await p.evaluate((x) => { window.__ubica.setTime(x); window.__ubica.renderOnce(); }, s);
+  assert.equal(await p.textContent('#reloj'), '14:22Día simulado');
+  const hud = await p.evaluate(() => window.__ubica.hud());
+  assert.ok(parseFloat(hud.izq) > 0, hud.izq);
+  assert.equal(parseFloat(hud.der), 0);
+});
+
+test('no hace ninguna petición de red ni tira errores', async () => {
+  const { p, red, errores } = await abrir(1366, 768);
+  for (const s of [5, 30, 50, 70]) await p.evaluate((x) => { window.__ubica.setTime(x); window.__ubica.renderOnce(); }, s);
+  assert.deepEqual(red, []);
+  assert.deepEqual(errores, []);
+});
+
+test('cada vista queda por debajo de 150 llamadas de dibujo', async () => {
+  const { p } = await abrir(1366, 768);
+  for (const s of [5, 30, 50]) {
+    const n = await p.evaluate((x) => { window.__ubica.setTime(x); window.__ubica.renderOnce(); return window.__ubica.drawCalls(); }, s);
+    assert.ok(n < 150, `s=${s}: ${n}`);
+  }
+});
+
+test('a 1366x768 el texto del HUD no se desborda', async () => {
+  const { p } = await abrir(1366, 768);
+  await p.evaluate(() => { window.__ubica.setTime(50); window.__ubica.renderOnce(); });
+  const desbordes = await p.evaluate(() => [...document.querySelectorAll('.kpi, .lado > div, .relato, .tiempo')]
+    .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth).map((el) => el.className));
+  assert.deepEqual(desbordes, []);
+  const izq = await p.$eval('#kpisIzq', (el) => el.getBoundingClientRect());
+  assert.ok(izq.right <= 683 + 1, `KPI izquierdo invade la otra mitad: ${izq.right}`);
+});
+
+test('sin WebGL 2 muestra un mensaje en lugar de una pantalla en blanco', async () => {
+  const p = await navegador.newPage();
+  await p.addInitScript(() => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' ? null : o.call(this, t, ...a); }; });
+  await p.goto(archivo);
+  assert.match(await p.textContent('body'), /necesita WebGL 2/);
+});

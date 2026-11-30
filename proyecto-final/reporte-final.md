@@ -105,14 +105,14 @@ Construimos un modelo de eventos discretos (SimPy) de todo el flujo, desde la ll
 |---|---|---|---|---|
 | Tiempo medio de un canal en recepción (min) | 32 | 24 | 24 | 24 |
 | Capturas manuales por canal | 3 | 1 | 1 | 1 |
-| Búsqueda de tarimas en cámaras (min por día) | 40 | 39 | 5 | 1.6 |
+| Búsqueda de tarimas en cámaras (min por día) | 40 | 39 | 5 | 1.5 |
 | Tiempo de carga de un camión (min) | 29 | 29 | 27 | 25 |
 
 ![Fig. 2. Escenarios acumulativos de la simulación (simulado).](simulacion/figuras/fig3_planta_escenarios.png)
 
 Qué nos dice el modelo y qué no:
 - El escáner en recepción acorta el tiempo de un canal porque se apoya en la estimación del personal (capacidad +33%); hay que cronometrarlo.
-- El efecto en las cámaras depende de cuántas ubicaciones fantasma haya. Con 5% de fantasmas se pierden 13 min de búsqueda por día; con 15%, 40 y con 30%, 83. **No sabemos cuál es el valor real**, y es lo primero que mediría el piloto.
+- El efecto en las cámaras depende de cuántas ubicaciones fantasma haya. Con 5% de fantasmas se pierden 13 min de búsqueda por día; con 15%, unos 40, y con 30%, 78. **No sabemos cuál es el valor real**, y es lo primero que mediría el piloto.
 - El doble escaneo agrega segundos a cada movimiento; el portal RFID los compensa. Cuando el cumplimiento humano del escaneo baja, el RFID gana más: con 50% de cumplimiento, la búsqueda diaria es de 26 min con doble escaneo y de 7 con RFID (modelo de una cámara).
 - Los montacargas no se saturan con unas 26 tarimas por día (12% de ocupación). En el modelo, lo más cargado son el corte y el vacío, pero esos tiempos son supuestos y no lo presentamos como hallazgo.
 
