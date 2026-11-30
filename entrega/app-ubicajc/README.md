@@ -1,27 +1,51 @@
 # UbicaJC
 
-Prototipo académico de un sistema de ubicación y trazabilidad de tarimas para las cámaras frigoríficas de Carnes JC.
-Propuesta del equipo del Instituto Tecnológico de Hermosillo (TecNM) para el reto "Gestión y Administración de Inventarios"
-del programa Jóvenes Impulsando la Industria 2026.
+Prototipo académico de un sistema de ubicación y trazabilidad de tarimas para las cámaras frigoríficas de Carnes JC. Propuesta del equipo del Instituto Tecnológico de Hermosillo (TecNM) para el reto "Gestión y Administración de Inventarios" del programa Jóvenes Impulsando la Industria 2026.
 
-**Todos los datos son simulados.** No es un sistema oficial de Carnes JC. El nombre UbicaJC es una propuesta; la marca JC pertenece a Carnes JC.
+> **Alcance del prototipo:** los registros de inventario, cámaras, temperaturas, movimientos y conexión con Odoo que ya contiene la aplicación son datos de demostración. No es un sistema oficial de Carnes JC ni está conectado a su ERP.
 
-## Qué incluye
+## Módulos
 
-- Mapa de las 6 cámaras (plano 2D y vista 3D) con semáforo de caducidad.
-- Acomodo con asignación sugerida (tipo de cámara, espacio libre y FEFO).
-- Búsqueda por producto, lote o etiqueta master.
-- Surtido y reubicación con doble escaneo (ubicación + master).
-- Reporte de "no encontrado" que genera un conteo cíclico.
-- Bitácora de movimientos por lote, indicadores y simulación de caída de internet.
+- **Mapa:** plano 2D y vista 3D de seis cámaras, posiciones, ocupación y semáforo de caducidad.
+- **Acomodo:** asignación sugerida con compatibilidad de cámara, espacio y FEFO.
+- **Buscar:** búsqueda de producto, lote, etiqueta master y ubicación.
+- **Surtido:** preparación de órdenes FEFO con validación de ubicación y tarima.
+- **Reubicar:** confirmación de origen y destino mediante escaneo.
+- **Conteos:** conteos cíclicos y tratamiento de ubicaciones no encontradas.
+- **Bitácora e Indicadores:** movimientos y métricas de demostración.
+- **RFID / IoT:** conexión WebSocket con un gateway, asociación de EPC con una etiqueta master, lecturas recientes y detección de discrepancias entre cámara detectada y cámara registrada.
 
-## Cómo usarlo
+## RFID / IoT: alcance actual
 
-Es un solo archivo, `index.html`, sin dependencias ni instalación. Ábrelo en cualquier navegador.
+El módulo RFID es una **integración de software preparada para un gateway**, no un driver de un lector RFID específico. El modelo del lector y su protocolo deben conocerse para implementar el adaptador de hardware.
 
-Para publicarlo con GitHub Pages: en el repositorio ve a **Settings → Pages**, elige **Deploy from a branch**,
-la rama `main` y la carpeta `/ (root)`, y guarda. En un par de minutos queda disponible en
-`https://<usuario>.github.io/<repositorio>/`.
+1. El gateway envía eventos JSON al navegador por WebSocket.
+2. El operador vincula el EPC leído con una etiqueta master que exista en el inventario local de UbicaJC.
+3. Al volver a detectarse el EPC, el sistema compara la cámara que reporta el lector con la cámara de la ubicación registrada.
+4. Si hay discrepancia, UbicaJC ofrece iniciar el flujo existente de reubicación. El operador confirma el rack y nivel exactos.
+
+**Una lectura asociada a una cámara no determina por sí sola el rack ni el nivel.** Por seguridad, la detección RFID no cambia automáticamente la ubicación del inventario. La asociación EPC–master y el historial de lecturas se guardan en el almacenamiento local del navegador; todavía no se sincronizan entre equipos ni con Odoo.
+
+La pestaña incluye una acción de **lectura de prueba** claramente identificada. Sus eventos no se cuentan como lecturas físicas ni modifican el inventario.
+
+Consulta [RFID-GATEWAY.md](./RFID-GATEWAY.md) para el contrato de mensajes y las consideraciones de despliegue.
+
+## Cómo abrir la aplicación
+
+La aplicación utiliza dos archivos: `index.html` y `rfid-iot.js`. Para probarla localmente, descarga ambos en la misma carpeta y abre `index.html` en un navegador. También puedes usar un servidor HTTP local para evitar restricciones del navegador.
+
+La dirección del gateway que aparece inicialmente (`ws://192.168.1.50:8765`) es un ejemplo: cámbiala por la IP y el puerto reales del gateway.
+
+## Publicar con GitHub Pages
+
+La publicación debe habilitarla alguien con permisos de administración del repositorio:
+
+1. Abre **Settings → Pages**.
+2. En **Build and deployment**, selecciona **Deploy from a branch**.
+3. Selecciona la rama `francisco-desarrollo` y la carpeta `/ (root)`.
+4. Guarda y espera a que GitHub termine el despliegue.
+
+La aplicación quedará bajo la ruta `/entrega/app-ubicajc/` del sitio Pages del repositorio. Habilitar Pages no conecta el lector físico: en un sitio HTTPS, el gateway debe ofrecer **WSS** con un certificado válido; un navegador bloqueará una conexión insegura `ws://`.
 
 ## Equipo
 
