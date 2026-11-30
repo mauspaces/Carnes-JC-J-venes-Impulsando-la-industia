@@ -26,7 +26,7 @@ El módulo RFID es una **integración de software preparada para un gateway**, n
 
 **Una lectura asociada a una cámara no determina por sí sola el rack ni el nivel.** Por seguridad, la detección RFID no cambia automáticamente la ubicación del inventario. La asociación EPC–master y el historial de lecturas se guardan en el almacenamiento local del navegador; todavía no se sincronizan entre equipos ni con Odoo.
 
-La pestaña incluye una acción de **lectura de prueba** claramente identificada. Sus eventos no se cuentan como lecturas físicas ni modifican el inventario.
+La pestaña incluye una acción de **lectura de prueba** claramente identificada. Sus eventos no se cuentan como lecturas físicas ni modifican el inventario. También permite **exportar e importar las asociaciones EPC–master** mediante un archivo JSON de respaldo; al importar, solo acepta masters que existan en el inventario local y omite conflictos.
 
 Consulta [RFID-GATEWAY.md](./RFID-GATEWAY.md) para el contrato de mensajes y las consideraciones de despliegue.
 
