@@ -6,44 +6,51 @@
 <style>
 @font-face { font-family: 'Archivo'; font-weight: 100 900; font-stretch: 62% 125%;
   src: url(../animacion3d/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2) format('woff2-variations'); }
-:root { --rojo: #AB1A2D; --vino: #7A1121; --vino-2: #5E0C19; --papel: #F3F0EB; --rosa: #E9C9CD; }
+:root { --rojo: #AB1A2D; --papel: #F3F0EB; --tinta: #1F1B1A; --tinta-2: #6A615D; --linea: rgba(31,27,26,.16); }
 * { box-sizing: border-box; margin: 0; }
-html, body { width: 816px; height: 1056px; background: var(--vino); color: var(--papel); font-family: 'Archivo', sans-serif; overflow: hidden; }
-.pagina { position: relative; width: 816px; height: 1056px; padding: 64px 64px 0; }
-.marca { font-size: 30px; font-weight: 820; font-stretch: 118%; letter-spacing: -.04em; }
-.marca small { font-size: 12px; font-weight: 500; font-stretch: 100%; letter-spacing: 0; color: var(--rosa); margin-left: 10px; }
-h2 { font-size: 46px; line-height: 1.02; font-weight: 780; font-stretch: 104%; letter-spacing: -.03em; margin-top: 58px; max-width: 620px; text-wrap: balance; }
-.sinopsis { font-size: 15.5px; line-height: 1.55; margin-top: 22px; max-width: 610px; color: #F6E9EA; font-weight: 450; }
-.foto { margin-top: 34px; height: 300px; overflow: hidden; position: relative; }
-.foto img { width: 100%; position: absolute; top: -40px; }
-.foto span { position: absolute; left: 12px; bottom: 10px; font-size: 10.5px; font-weight: 600; background: var(--vino); padding: 4px 8px; }
-.cifras { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 30px; border-top: 1px solid rgba(243,240,235,.45); }
-.cifras div { padding: 16px 18px 0 0; }
-.cifras div + div { padding-left: 18px; border-left: 1px solid rgba(243,240,235,.25); }
-.cifras b { display: block; font-size: 34px; font-weight: 800; font-stretch: 90%; letter-spacing: -.02em; line-height: 1; white-space: nowrap; }
-.cifras b i { font-style: normal; font-weight: 400; color: var(--rosa); margin: 0 .12em; }
-.cifras b small { font-size: 15px; font-weight: 600; margin-left: 4px; }
-.cifras p { font-size: 12.5px; line-height: 1.35; margin-top: 8px; color: #F6E9EA; }
-.aviso { font-size: 10.5px; color: var(--rosa); margin-top: 18px; line-height: 1.4; }
-.base { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: #fff; display: grid; place-items: center; }
-.base img { height: 27px; }
-.creditos { position: absolute; left: 64px; right: 64px; bottom: 82px; font-size: 11.5px; color: var(--rosa); display: flex; justify-content: space-between; }
+html, body { width: 816px; height: 1056px; background: var(--papel); color: var(--tinta); font-family: 'Archivo', sans-serif; overflow: hidden; }
+.pagina { position: relative; width: 816px; height: 1056px; padding: 58px 64px 0; }
+.marca { font-size: 22px; font-weight: 830; font-stretch: 120%; letter-spacing: -.045em; color: var(--rojo); }
+h2 { font-size: 38px; line-height: 1.04; font-weight: 760; font-stretch: 104%; letter-spacing: -.028em; margin-top: 46px; max-width: 600px; text-wrap: balance; }
+.sinopsis { font-size: 14px; line-height: 1.6; margin-top: 18px; max-width: 590px; color: #3E3835; }
+.planta { position: relative; margin: 0 -64px 8px; height: 310px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent 0, #000 18%, #000 72%, transparent 100%); }
+.planta img { position: absolute; width: 900px; left: -30px; top: -50px; }
+.entregas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; border-top: 1.5px solid var(--tinta); }
+.entregas div { padding: 12px 0 11px; border-bottom: 1px solid var(--linea); }
+.entregas b { display: block; font-size: 13px; font-weight: 720; }
+.entregas span { font-size: 11.5px; color: var(--tinta-2); line-height: 1.4; }
+.cifras { display: flex; gap: 34px; margin-top: 22px; align-items: baseline; }
+.cifras b { font-size: 22px; font-weight: 800; font-stretch: 92%; letter-spacing: -.02em; color: var(--rojo); white-space: nowrap; }
+.cifras b i { font-style: normal; font-weight: 400; color: var(--tinta-2); margin: 0 .1em; }
+.cifras span { display: block; font-size: 10.5px; color: var(--tinta-2); margin-top: 2px; }
+.aviso { font-size: 9.5px; color: var(--tinta-2); margin-top: 12px; }
+.base { position: absolute; left: 64px; right: 64px; bottom: 46px; display: flex; justify-content: space-between; align-items: center; }
+.base img { height: 17px; opacity: .8; }
+.base span { font-size: 10px; color: var(--tinta-2); }
 </style>
 </head>
 <body>
 <div class="pagina">
-  <div class="marca">UbicaJC<small>Proyecto final · Reto Carnes JC</small></div>
-  <h2>Saber dónde está cada tarima, sin buscarla.</h2>
-  <p class="sinopsis">En las cámaras de Carnes JC las tarimas llegan identificadas, pero su ubicación depende de un registro manual: cuando el registro y el rack no coinciden, el montacargas busca. UbicaJC propone un código para cada posición, doble lectura en cada movimiento, acomodo por fecha de caducidad y un portal RFID en la cortina de cada cámara. Lo probamos en un gemelo digital de la planta, con 120 canales al día, y dejamos listo un piloto de cuatro semanas para medirlo en la realidad.</p>
-  <div class="foto"><img src="render-busqueda.png" alt="Búsqueda de una tarima en la cámara C2"><span>Hoy: búsqueda de una tarima cuya ubicación registrada no coincide (simulado)</span></div>
-  <div class="cifras">
-    <div><b>39.9<i>→</i>1.5<small>min</small></b><p>de búsqueda de tarimas al día en cámaras</p></div>
-    <div><b>3<i>→</i>1</b><p>capturas a mano por cada canal recibido</p></div>
-    <div><b>32<i>→</i>24<small>min</small></b><p>de cada canal en recepción, en promedio</p></div>
+  <div class="marca">UbicaJC</div>
+  <h2>Saber dónde está cada tarima, sin tener que buscarla.</h2>
+  <p class="sinopsis">En las cámaras de Carnes JC las tarimas llegan identificadas, pero su ubicación depende de un registro manual. Cuando el registro y el rack no coinciden, el montacargas busca. UbicaJC da un código a cada posición, confirma cada movimiento con doble lectura, acomoda por fecha de caducidad y registra entradas y salidas con un portal RFID en la cortina de cada cámara.</p>
+  <div class="planta"><img src="render-heroe.png" alt="Gemelo digital de la planta"></div>
+  <div class="entregas">
+    <div><b>Gemelo digital 3D</b><span>La planta y sus seis cámaras; un mismo día, hoy contra UbicaJC.</span></div>
+    <div><b>Simulación de procesos</b><span>SimPy, cuatro escenarios, 60 réplicas y análisis de sensibilidad.</span></div>
+    <div><b>Prototipo web</b><span>Mapa de cámaras, acomodo por caducidad y doble lectura.</span></div>
+    <div><b>Portal RFID</b><span>Contrato de eventos, puente local y simulador del portal.</span></div>
+    <div><b>Propuesta por área</b><span>Operación, calidad, personas, finanzas y sistemas.</span></div>
+    <div><b>Plan de piloto</b><span>Cuatro semanas en una cámara para medir lo que hoy suponemos.</span></div>
   </div>
-  <p class="aviso">Resultados de una simulación de eventos discretos (60 réplicas) con supuestos declarados en el Anexo B. No son mediciones de Carnes JC; el piloto propuesto las medirá.</p>
-  <div class="creditos"><span>Mauro Acuña Olivarria · Héctor Rafael Esquer Camacho · Francisco Efraín Pazos Quintero<br>Asesor: Jesús Renato Montoya Morales</span><span style="text-align:right">Instituto Tecnológico de Hermosillo<br>TecNM · 30 de noviembre de 2026</span></div>
-  <div class="base"><img src="../../anteproyecto/assets/encabezado-oficial.jpg" alt="Gobierno de Sonora, COECYT y Jóvenes Impulsando la Industria"></div>
+  <div class="cifras">
+    <div><b>39.9<i>→</i>1.5 min</b><span>búsqueda de tarimas al día</span></div>
+    <div><b>3<i>→</i>1</b><span>capturas a mano por canal</span></div>
+    <div><b>32<i>→</i>24 min</b><span>de cada canal en recepción</span></div>
+  </div>
+  <p class="aviso">Cifras simuladas con supuestos declarados (Anexo B); no son mediciones de Carnes JC.</p>
+  <div class="base"><img src="logos-tinta.png" alt="Gobierno de Sonora, COECYT y Jóvenes Impulsando la Industria"><span>Instituto Tecnológico de Hermosillo · TecNM</span></div>
 </div>
 </body>
 </html>

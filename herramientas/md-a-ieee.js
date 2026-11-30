@@ -84,18 +84,21 @@ function anchos(filas, total, tam) {
 }
 function tabla(filas, ancha) {
   const total = ancha ? ANCHO_TOTAL : ANCHO_COL;
-  const tam = ancha ? 15 : 14;                  // medios puntos
+  const tam = 16;                               // 8 pt, como las tablas IEEE
   const ws = anchos(filas, total, tam / 2);
-  const b = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
-  const bordes = { top: b, bottom: b, left: b, right: b };
+  // Filetes estilo libro: grueso arriba y abajo, fino bajo el encabezado y tenue entre filas; sin verticales.
+  const fil = (size, color = '000000') => ({ style: BorderStyle.SINGLE, size, color });
+  const nada = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  const bordesDe = (r) => ({ left: nada, right: nada,
+    top: r === 0 ? fil(12) : r === 1 ? fil(6) : fil(2, 'BFBFBF'),
+    bottom: r === filas.length - 1 ? fil(12) : r === 0 ? fil(6) : fil(2, 'BFBFBF') });
   return new Table({
     width: { size: total, type: WidthType.DXA }, columnWidths: ws, layout: TableLayoutType.FIXED, alignment: AlignmentType.CENTER,
     rows: filas.map((f, r) => new TableRow({
       tableHeader: r === 0, cantSplit: true,
       children: ws.map((w, c) => new TableCell({
-        width: { size: w, type: WidthType.DXA }, borders: bordes, verticalAlign: VerticalAlign.CENTER,
-        margins: { top: 30, bottom: 30, left: 60, right: 60 },
-        shading: r === 0 ? { type: ShadingType.CLEAR, color: 'auto', fill: 'E7E6E6' } : undefined,
+        width: { size: w, type: WidthType.DXA }, borders: bordesDe(r), verticalAlign: VerticalAlign.CENTER,
+        margins: { top: 36, bottom: 36, left: 70, right: 70 },
         children: (f[c] || '').split(/<br\s*\/?>/).map((p) => new Paragraph({
           alignment: AlignmentType.LEFT, spacing: { before: 0, after: 0, line: 220, lineRule: LineRuleType.AUTO },
           children: enLinea(p, { size: tam, bold: r === 0 }),
@@ -139,10 +142,10 @@ for (; i < lineasCrudas.length; i++) {
     const nivel = h[1].length, texto = h[2].trim().replace(/\*\*/g, '');
     if (nivel <= 2) {
       let rot;
-      if (/^Anexo/i.test(texto)) { enAnexos = true; rot = texto.toUpperCase(); }
-      else if (/^Referencias/i.test(texto)) { enRef = true; rot = 'REFERENCIAS'; }
-      else { secNum++; subNum = 0; rot = `${ROMANOS[secNum - 1]}. ${texto.toUpperCase()}`; }
-      flujo(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 140, after: 60, line: 240, lineRule: LineRuleType.AUTO }, children: [new TextRun({ text: rot, font: FUENTE, size: 18, bold: false })] }));
+      if (/^Anexo/i.test(texto)) { enAnexos = true; rot = texto; }
+      else if (/^Referencias/i.test(texto)) { enRef = true; rot = 'Referencias'; }
+      else { secNum++; subNum = 0; rot = `${ROMANOS[secNum - 1]}. ${texto}`; }
+      flujo(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 200, after: 80, line: 240, lineRule: LineRuleType.AUTO }, children: [new TextRun({ text: rot, font: FUENTE, size: 20, smallCaps: true })] }));
     } else {
       const letra = (!enAnexos && !enRef && nivel === 3) ? `${LETRAS[subNum++]}. ` : '';
       flujo(new Paragraph({ keepNext: true, spacing: { before: 80, after: 40 }, children: [new TextRun({ text: letra + texto, font: FUENTE, size: 20, italics: true })] }));
@@ -215,7 +218,7 @@ for (; i < lineasCrudas.length; i++) {
 
 // ---------- Portada (ancho completo) ----------
 const portada = [
-  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 120, line: 240, lineRule: LineRuleType.AUTO }, children: [new TextRun({ text: titulo, font: FUENTE, size: 40 })] }),
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 120, line: 240, lineRule: LineRuleType.AUTO }, children: [new TextRun({ text: titulo, font: FUENTE, size: 48 })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 60 }, children: enLinea(autores, { size: 22 }) }),
   ...afil.map((a) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 20 }, children: enLinea(a, { size: 18, italics: true }) })),
 ];

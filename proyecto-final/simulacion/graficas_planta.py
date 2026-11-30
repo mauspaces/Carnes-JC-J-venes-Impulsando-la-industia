@@ -1,29 +1,29 @@
 """Figuras, tablas (resultados_planta.md) y datos de animación a partir de planta_completa_resultados.json."""
 import json, os
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from estilo import plt, HOY, UBICA, UBICA_CLARO, NEUTRO, TINTA, titulo, nota
 from planta_completa import planta, SUP, ESCENARIOS, NOMBRES
 
 aqui = os.path.dirname(os.path.abspath(__file__))
 d = json.load(open(os.path.join(aqui, "planta_completa_resultados.json"), encoding="utf-8"))
 B = d["base"]
-COL = {"S0": "#6B6B6B", "S1": "#B38B8F", "S2": "#C9454F", "S3": "#AB1A2D"}
-plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.alpha": .25, "axes.axisbelow": True})
+COL = {"S0": HOY, "S1": NEUTRO, "S2": UBICA_CLARO, "S3": UBICA}
 
-fig, ax = plt.subplots(1, 3, figsize=(11, 3.8))
-for a, (k, t, u) in zip(ax, (("recepcion_min", "Tiempo de un canal en recepción", "min (promedio)"),
-                             ("busqueda_min_dia", "Búsqueda de tarimas en cámaras", "min por día, toda la planta"),
-                             ("carga_camion_min", "Tiempo de carga de un camión", "min (promedio)"))):
+fig, ax = plt.subplots(1, 3, figsize=(11, 3.9))
+for a, (k, t, u, dec) in zip(ax, (("recepcion_min", "Recepción de un canal", "min en promedio", 0),
+                                  ("busqueda_min_dia", "Búsqueda de tarimas", "min por día, toda la planta", 1),
+                                  ("carga_camion_min", "Carga de un camión", "min en promedio", 0))):
     vals = [B[e][k][0] for e in ESCENARIOS]
     err = [B[e][k][1] for e in ESCENARIOS]
-    a.bar(range(4), vals, yerr=err, color=[COL[e] for e in ESCENARIOS], capsize=3)
-    a.set_xticks(range(4)); a.set_xticklabels(["Hoy", "+Escáner", "+UbicaJC", "+RFID"], fontsize=8)
-    a.set(title=t, ylabel=u)
+    a.bar(range(4), vals, width=.62, color=[COL[e] for e in ESCENARIOS], edgecolor="white", linewidth=2)
+    a.errorbar(range(4), vals, yerr=err, fmt="none", ecolor=TINTA, elinewidth=.8, capsize=2.5)
+    a.set_xticks(range(4)); a.set_xticklabels(["Hoy", "+ Escáner\nen recepción", "+ UbicaJC", "+ Portal\nRFID"], fontsize=7.8)
+    titulo(a, t, u)
     for i, v in enumerate(vals):
-        a.text(i, v, f"{v:.1f}", ha="center", va="bottom", fontsize=8)
-fig.suptitle("Escenarios acumulativos (SIMULADO, 120 canales/día)", fontsize=10)
-fig.tight_layout(); fig.savefig(os.path.join(aqui, "figuras", "fig3_planta_escenarios.png"), dpi=160); plt.close(fig)
+        a.text(i, v + err[i] + max(vals) * .02, f"{v:.{dec}f}", ha="center", va="bottom", fontsize=9, fontweight="bold", color=TINTA)
+    a.set_ylim(0, max(vals) * 1.18); a.set_yticklabels([])
+    a.grid(False)
+nota(fig, "Simulado con supuestos (Anexo B) · 120 canales por día · promedio de 60 réplicas, barras: IC 95 %")
+fig.tight_layout(rect=(0, .04, 1, 1)); fig.savefig(os.path.join(aqui, "figuras", "fig3_planta_escenarios.png")); plt.close(fig)
 
 md = ["# Resultados de la planta completa (SIMULADOS, no medidos)", "",
       "> Gemelo digital con supuestos propios. Parte de lo observado: **2 camiones y 120 canales por día**. Los supuestos y su fuente "

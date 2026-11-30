@@ -80,9 +80,7 @@ G = r'''
 
 ![Fig. G2. Vista en 3D de una cámara, con la ocupación y las tarimas próximas a caducar.](../prototipo/capturas/vista-3d.png)
 
-![Fig. G3. Animación de un día en la planta (simulado): a la izquierda, "hoy" con una búsqueda de tarima en la cámara C1; a la derecha, el mismo día con UbicaJC y portal RFID.](animacion/capturas/escritorio-1366x800-claro-busqueda.png)
-
-![Fig. G4. La misma animación, en el paso de la historia que compara las ubicaciones fantasma (simulado).](animacion/capturas/escritorio-1366x800-claro-historia3.png)
+![Fig. G3. Gemelo digital 3D, escena de la búsqueda: el sistema indica una posición en la cámara C2 donde la tarima no está y el montacargas recorre el pasillo (simulado).](figuras3d/busqueda-3d.png)
 
 ## Anexo G2. Conceptos de pantalla (propuestas, no existen)
 
