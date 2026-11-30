@@ -23,6 +23,7 @@
     reads: [],
     links: {},
     temperatures: {},
+    testTemperatures: {},
     seen: new Map(),
     error: ''
   };
@@ -201,9 +202,10 @@
     const uniqueTags = new Set(real.map(row => row.epc)).size;
     const alerts = real.filter(row => ['mismatch', 'unknown'].includes(analyzeRead(row).code)).length;
     const temperatureCards = CAMERAS.map(camera => {
-      const row = state.temperatures[camera];
+      const row = state.temperatures[camera] || state.testTemperatures[camera];
+      const isTest = row && row.source === 'test';
       const temp = row ? (row.celsius < 0 ? '−' : '') + Math.abs(row.celsius).toFixed(1) + ' °C' : '—';
-      const source = row ? (row.source === 'test' ? 'Lectura de prueba' : 'Sensor ' + (row.sensor || 'sin ID')) + ' · ' + dateText(row.seenAt) : 'Sin telemetría recibida';
+      const source = row ? (isTest ? 'Dato de prueba · no físico' : 'Sensor ' + (row.sensor || 'sin ID')) + ' · ' + dateText(row.seenAt) : 'Sin telemetría recibida';
       return '<div class="kpi"><span class="kpi-l">Cámara ' + camera + '</span><span class="kpi-v">' + temp + '</span><span class="kpi-s">' + esc(source) + '</span></div>';
     }).join('');
     const readRows = state.reads.length ? state.reads.slice(0, 60).map(readRow).join('') :
@@ -438,15 +440,16 @@
       setError('Telemetría ignorada: revisa la cámara y el campo celsius (-60 a 60 °C).');
       return false;
     }
-    state.temperatures[camera] = {
+    const row = {
       camera,
       celsius,
       sensor: String(event.sensor || '').slice(0, 40),
       seenAt: timeValue(event.seenAt),
       source: source === 'test' ? 'test' : 'reader'
     };
+    if (source === 'test') state.testTemperatures[camera] = row;
+    else { state.temperatures[camera] = row; persist(); }
     state.error = '';
-    persist();
     notifyStatus();
     const root = document.getElementById('tab-rfid');
     if (root && !root.hidden) render(root);
