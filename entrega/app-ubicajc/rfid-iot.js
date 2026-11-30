@@ -22,6 +22,7 @@
     retry: 0,
     reads: [],
     links: {},
+    temperatures: {},
     seen: new Map(),
     error: ''
   };
@@ -59,6 +60,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         endpoint: state.endpoint,
         links: state.links,
+        temperatures: state.temperatures,
         reads: state.reads.slice(0, MAX_READS)
       }));
     } catch (_) {
@@ -75,6 +77,14 @@
         Object.entries(saved.links).forEach(([epc, master]) => {
           const cleanEpc = normalizeEpc(epc), cleanMaster = normalizeMaster(master);
           if (validEpc(cleanEpc) && cleanMaster) state.links[cleanEpc] = cleanMaster;
+        });
+      }
+      if (saved.temperatures && typeof saved.temperatures === 'object' && !Array.isArray(saved.temperatures)) {
+        Object.entries(saved.temperatures).forEach(([camera, row]) => {
+          const id = String(camera).toUpperCase(), celsius = row && Number(row.celsius);
+          if (CAMERAS.includes(id) && Number.isFinite(celsius) && celsius >= -60 && celsius <= 60) {
+            state.temperatures[id] = {camera: id, celsius, sensor: String(row.sensor || '').slice(0, 40), seenAt: timeValue(row.seenAt), source: row.source === 'test' ? 'test' : 'reader'};
+          }
         });
       }
       if (Array.isArray(saved.reads)) {
@@ -134,7 +144,8 @@
       readCount: real.length,
       linkedCount: Object.keys(state.links).length,
       alertCount: real.filter(row => ['mismatch', 'unknown'].includes(analyzeRead(row).code)).length,
-      lastReadAt: latest ? latest.seenAt : null
+      lastReadAt: latest ? latest.seenAt : null,
+      temperatureCameras: Object.values(state.temperatures).filter(row => row.source === 'reader').length
     };
   }
 
@@ -189,6 +200,12 @@
     const latest = real[0] || null;
     const uniqueTags = new Set(real.map(row => row.epc)).size;
     const alerts = real.filter(row => ['mismatch', 'unknown'].includes(analyzeRead(row).code)).length;
+    const temperatureCards = CAMERAS.map(camera => {
+      const row = state.temperatures[camera];
+      const temp = row ? (row.celsius < 0 ? '−' : '') + Math.abs(row.celsius).toFixed(1) + ' °C' : '—';
+      const source = row ? (row.source === 'test' ? 'Lectura de prueba' : 'Sensor ' + (row.sensor || 'sin ID')) + ' · ' + dateText(row.seenAt) : 'Sin telemetría recibida';
+      return '<div class="kpi"><span class="kpi-l">Cámara ' + camera + '</span><span class="kpi-v">' + temp + '</span><span class="kpi-s">' + esc(source) + '</span></div>';
+    }).join('');
     const readRows = state.reads.length ? state.reads.slice(0, 60).map(readRow).join('') :
       '<tr><td colspan="9" class="muted">Sin lecturas. Conecta un gateway o genera una lectura de prueba claramente identificada.</td></tr>';
 
@@ -229,6 +246,13 @@
       '</section>' +
 
       '<section class="panel">' +
+        '<div class="panel-h"><h3>Temperatura por cámara</h3>' + chip(status().temperatureCameras + ' cámaras con sensor físico', status().temperatureCameras ? 'ok' : 'warn') + '</div>' +
+        '<p class="small muted">Última telemetría recibida por el gateway. Una lectura ausente no significa que la cámara esté fuera de rango.</p>' +
+        '<div class="kpis">' + temperatureCards + '</div>' +
+        '<p class="small muted">No se generan alarmas térmicas: los límites deben configurarse y validarse con la operación real antes de usarlos.</p>' +
+      '</section>' +
+
+      '<section class="panel">' +
         '<div class="panel-h"><h3>Vincular etiqueta con tarima</h3>' + chip('Guardado en este navegador', 'info') + '</div>' +
         '<p class="small muted">Lee el EPC de la etiqueta RFID y escribe la etiqueta master que ya existe en el inventario de UbicaJC.</p>' +
         '<form data-rfid-form="link" autocomplete="off">' +
@@ -256,7 +280,7 @@
           '<div class="fld"><label class="fld-lab" for="rfid-test-camera">Cámara simulada</label><select id="rfid-test-camera" class="inp">' +
             CAMERAS.map(camera => '<option value="' + camera + '">' + camera + '</option>').join('') +
           '</select></div>' +
-          '<div class="fld"><span class="fld-lab">Acción</span><div class="btn-row"><button type="button" class="btn btn-sim" data-rfid-action="test-read">Generar lectura de prueba</button></div></div>' +
+          '<div class="fld"><span class="fld-lab">Acción</span><div class="btn-row"><button type="button" class="btn btn-sim" data-rfid-action="test-read">Generar lectura RFID de prueba</button><button type="button" class="btn btn-sim" data-rfid-action="test-temperature">Generar temperatura de prueba</button></div></div>' +
         '</div>' +
       '</section>' +
 
@@ -284,6 +308,7 @@
       else if (action === 'unlink') unlink(button.dataset.epc);
       else if (action === 'export-links') exportLinks();
       else if (action === 'test-read') testRead();
+      else if (action === 'test-temperature') testTemperature();
       else if (action === 'start-move') {
         const started = app.startMove(button.dataset.master);
         if (!started) setError('No se pudo iniciar la reubicación. Verifica que la tarima siga almacenada.');
@@ -406,11 +431,34 @@
     notifyStatus();
   }
 
+  function acceptTemperature(event, source) {
+    const camera = String(event.camera || '').toUpperCase();
+    const celsius = Number(event.celsius);
+    if (!CAMERAS.includes(camera) || !Number.isFinite(celsius) || celsius < -60 || celsius > 60) {
+      setError('Telemetría ignorada: revisa la cámara y el campo celsius (-60 a 60 °C).');
+      return false;
+    }
+    state.temperatures[camera] = {
+      camera,
+      celsius,
+      sensor: String(event.sensor || '').slice(0, 40),
+      seenAt: timeValue(event.seenAt),
+      source: source === 'test' ? 'test' : 'reader'
+    };
+    state.error = '';
+    persist();
+    notifyStatus();
+    const root = document.getElementById('tab-rfid');
+    if (root && !root.hidden) render(root);
+    return true;
+  }
+
   function acceptEvent(raw, source) {
     let event;
     try { event = typeof raw === 'string' ? JSON.parse(raw) : raw; }
     catch (_) { setError('El gateway envió un JSON inválido.'); return false; }
 
+    if (event && event.type === 'sensor.temperature') return acceptTemperature(event, source);
     if (!event || event.type !== 'rfid.read') return false;
     const epc = normalizeEpc(event.epc);
     const camera = String(event.camera || '').toUpperCase();
@@ -442,6 +490,13 @@
     const root = document.getElementById('tab-rfid');
     if (root && !root.hidden) render(root);
     return true;
+  }
+
+  function testTemperature() {
+    const cameraInput = $('#rfid-test-camera');
+    const camera = cameraInput ? cameraInput.value : 'C1';
+    const values = {C1: -18.1, C2: 2.1, C3A: -18.4, C3B: -18.2, C4: -18.0, C5: 2.3};
+    acceptEvent({type: 'sensor.temperature', camera, sensor: 'TEMP-PRUEBA', celsius: values[camera], seenAt: Date.now()}, 'test');
   }
 
   function testRead() {
