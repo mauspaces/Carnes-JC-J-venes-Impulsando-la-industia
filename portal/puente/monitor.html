@@ -38,6 +38,14 @@
 </header>
 <main>
   <section class="tarjetas" id="placas"><p class="vacio">Esperando placas…</p></section>
+  <section aria-labelledby="t-ensayo">
+    <h2 id="t-ensayo" style="font-size:15px;margin:0 0 6px">Ensayo de aceptación del portal <span class="vacio">(criterios de portal/UHF-VALIDACION.md; se actualiza cada 5 s)</span></h2>
+    <table>
+      <thead><tr><th>Cámara</th><th>Pasos</th><th>Dirección confirmada (≥ 95 %)</th><th>A revisión (≤ 5 %)</th><th>Aperturas</th><th>Abierta máx.</th><th>Temp. mín. / máx.</th></tr></thead>
+      <tbody id="ensayo"><tr><td colspan="7" class="vacio">Sin pasos todavía</td></tr></tbody>
+    </table>
+    <p class="vacio" id="ensayo-pie"></p>
+  </section>
   <section>
     <table>
       <thead><tr><th>Hora</th><th>Placa</th><th>Cámara</th><th>Tipo</th><th>Detalle</th></tr></thead>
@@ -110,7 +118,25 @@ function conectar() {
     pintarPlacas();
   });
 }
+// Indicadores del ensayo (GET /api/metricas). Semáforo con los criterios propuestos, no con resultados.
+function marca(v, ok) { return v == null ? '—' : '<span class="' + (ok(v) ? 'cerrada' : 'aviso') + '">' + v + ' %</span>'; }
+async function pintarEnsayo() {
+  try {
+    const m = await (await fetch('/api/metricas')).json();
+    const filas = Object.entries(m.camaras).filter(([, c]) => c.pasos || c.aperturas);
+    $('#ensayo').innerHTML = filas.length ? filas.map(([cam, c]) => '<tr><td>' + esc(cam) + '</td><td>' + c.pasos + '</td><td>' +
+      marca(c.dir_confirmada_pct, v => v >= 95) + '</td><td>' + marca(c.a_revision_pct, v => v <= 5) + '</td><td>' + c.aperturas +
+      '</td><td>' + (c.abierta_max_s == null ? '—' : c.abierta_max_s + ' s') + '</td><td>' +
+      (c.temp_min == null ? '—' : c.temp_min.toFixed(1) + ' / ' + c.temp_max.toFixed(1) + ' °C') + '</td></tr>').join('')
+      : '<tr><td colspan="7" class="vacio">Sin pasos todavía</td></tr>';
+    $('#ensayo-pie').innerHTML = m.eventos + ' eventos en la bitácora · ' +
+      (m.perdidos ? '<span class="aviso">' + m.perdidos + ' perdidos</span>' : '0 perdidos') +
+      ' · Lectura por pasada y lecturas falsas se miden contra la hoja de campo.';
+  } catch (e) { /* el puente se reinicia: se reintenta en 5 s */ }
+}
 conectar();
+pintarEnsayo();
+setInterval(pintarEnsayo, 5000);
 </script>
 </body>
 </html>
