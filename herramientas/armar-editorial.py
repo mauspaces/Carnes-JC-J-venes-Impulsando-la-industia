@@ -63,7 +63,7 @@ for i,p in enumerate(orig):
   if not p._p.xpath('.//w:t|.//w:drawing'):p._p.getparent().remove(p._p)
 assert len(d.sections)==3
 s=d.sections[1];s.start_type=WD_SECTION_START.NEW_PAGE
-s.top_margin=Inches(.78);s.bottom_margin=Inches(.72);s.left_margin=Inches(.82);s.right_margin=Inches(.82);s.header_distance=Inches(.36);s.footer_distance=Inches(.32)
+s.top_margin=Inches(.95);s.bottom_margin=Inches(.8);s.left_margin=Inches(.82);s.right_margin=Inches(.82);s.header_distance=Inches(.36);s.footer_distance=Inches(0)
 for k in ('cols','titlePg','pgNumType'):clear_tag(s._sectPr,k)
 s._sectPr.append(element('cols',{'num':1}));s._sectPr.append(element('pgNumType',{'start':1}))
 for name,size,color in [('Normal',10.5,INK),('Heading 1',18,RED),('Heading 2',12.5,RED),('Caption',9,MUTE)]:
@@ -71,14 +71,15 @@ for name,size,color in [('Normal',10.5,INK),('Heading 1',18,RED),('Heading 2',12
 for h in (s.header,s.first_page_header):
  h.is_linked_to_previous=False
  for p in h.paragraphs[1:]:p._p.getparent().remove(p._p)
- p=h.paragraphs[0];p.clear();fmt(p,after=0,line=1);p.paragraph_format.tab_stops.add_tab_stop(Inches(6.86),WD_TAB_ALIGNMENT.RIGHT)
- p.add_run().add_picture(str(Path(__file__).resolve().parents[1]/'proyecto-final'/'portadas'/'logos-tinta.png'),height=Inches(.2))  # membrete
- run(p,'\tUBICAJC  ·  REPORTE TÉCNICO  ·  CARNES JC',8,True,RED);border(p)
+ p=h.paragraphs[0];p.clear();fmt(p,after=0,line=1);p.alignment=WD_ALIGN_PARAGRAPH.CENTER
+ p.add_run().add_picture(str(Path(__file__).resolve().parents[1]/'proyecto-final'/'portadas'/'membrete-encabezado.jpg'),width=Inches(6.35))  # membrete oficial, igual que el anteproyecto
+
 for f in (s.footer,s.first_page_footer):
  f.is_linked_to_previous=False
  for p in f.paragraphs[1:]:p._p.getparent().remove(p._p)
  p=f.paragraphs[0];p.clear();fmt(p,after=0,line=1);p.paragraph_format.tab_stops.add_tab_stop(Inches(6.86),WD_TAB_ALIGNMENT.RIGHT)
- run(p,'TecNM  ·  Instituto Tecnológico de Hermosillo',8,False,MUTE);run(p,'\tPÁGINA ',8,True,RED);fld=element('fldSimple',{'instr':'PAGE'});r=element('r');t=element('t');t.text='1';r.append(t);fld.append(r);p._p.append(fld);border(p,'top')
+ run(p,'TecNM  ·  Instituto Tecnológico de Hermosillo',8,False,MUTE);run(p,'\tPÁGINA ',8,True,RED);fld=element('fldSimple',{'instr':'PAGE'});r=element('r');t=element('t');t.text='1';r.append(t);fld.append(r);p._p.append(fld)
+ q=f.add_paragraph();fmt(q,after=0,before=4,line=1);q.paragraph_format.left_indent=Inches(-.82);q.paragraph_format.right_indent=Inches(-.82);q.add_run().add_picture(str(Path(__file__).resolve().parents[1]/'proyecto-final'/'portadas'/'membrete-pie.png'),width=Inches(8.5))  # franja de pie del membrete
 def heading(p,level=1):
  p.style=d.styles['Heading '+str(level)];fmt(p,after=7 if level==1 else 4,before=13 if level==1 else 8,keep=True,line=1.06);fonts(p,18 if level==1 else 12.5,RED,True,False)
  if level==1:border(p)
