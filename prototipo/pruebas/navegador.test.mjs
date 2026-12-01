@@ -61,7 +61,11 @@ test('decisiones: 7 escenarios, retorno económico, exportación y vista móvil'
     await page.selectOption('#ghost','5');
     assert.match(await page.locator('#opstatus').innerText(),/aumenta el tiempo de carga/);
     await page.selectOption('#ghost','15');
+    await page.fill('#loss','-100');
+    assert.equal(await page.locator('#export').isDisabled(),true);
+    assert.equal(await page.locator('#loss').getAttribute('aria-invalid'),'true');
     await page.fill('#loss','5000');
+    assert.equal(await page.locator('#export').isEnabled(),true);
     assert.match(await page.locator('#finmetrics').innerText(),/3\.9 meses/);
     const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
     const csv=await readFile(await download.path(),'utf8');
