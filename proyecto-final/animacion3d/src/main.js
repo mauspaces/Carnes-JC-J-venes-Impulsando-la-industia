@@ -27,8 +27,8 @@ document.body.prepend(renderer.domElement);
 
 function crearMundo(esc, rfid) {
   const escena = new THREE.Scene();
-  escena.background = new THREE.Color(0xf3f0eb);
-  escena.fog = new THREE.Fog(0xf3f0eb, 220, 480);
+  escena.background = new THREE.Color(0xf6f3ef); // tras el tone mapping queda en #F3F0EB, el papel del HUD
+  escena.fog = new THREE.Fog(0xf6f3ef, 220, 480);
   escena.add(new THREE.HemisphereLight(0xffffff, 0xe2ddd5, 1.75));
   const sol = new THREE.DirectionalLight(0xffffff, 2.4);
   sol.position.set(-10, 120, 90); sol.target.position.set(65, 0, 45);
@@ -187,7 +187,7 @@ addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
 const auto = !new URLSearchParams(location.search).has('quieto');
 window.__ubica = {
   // Render limpio para portadas y figuras: foto({pos, mira, tMin, mundo, modo, hud, etiquetas})
-  foto(cfg) { foto = cfg; $('hud').style.display = cfg.hud ? '' : 'none'; capa.style.display = cfg.etiquetas ? '' : 'none'; render(); },
+  foto(cfg) { foto = cfg; document.body.classList.add('foto'); $('hud').style.display = cfg.hud ? '' : 'none'; capa.style.display = cfg.etiquetas ? '' : 'none'; render(); },
   datos, escenas: ESCENAS, duracion: DURACION,
   setTime(x) { s = x; }, renderOnce: render, play() { reproduciendo = true; }, pause() { reproduciendo = false; },
   drawCalls: () => renderer.info.render.calls,

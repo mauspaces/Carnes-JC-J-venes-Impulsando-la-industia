@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>UbicaJC · Presentación</title>
+<style>
+@font-face { font-family: 'Archivo'; font-weight: 100 900; font-stretch: 62% 125%;
+  src: url(../animacion3d/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2) format('woff2-variations'); }
+:root { --rojo: #AB1A2D; --vino: #7A1121; --azul: #1E6FB8; --papel: #F3F0EB; --tinta: #1F1B1A; --tinta-2: #6A615D; --linea: rgba(31,27,26,.16); --rosa: #F0C9CE; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #555; font-family: 'Archivo', sans-serif; color: var(--tinta); }
+section { position: relative; width: 1920px; height: 1080px; background: var(--papel); overflow: hidden; margin-bottom: 20px; padding: 96px 120px; }
+h1 { font-size: 66px; line-height: 1.04; font-weight: 780; font-stretch: 104%; letter-spacing: -.028em; max-width: 1400px; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--rojo); }
+.sub { font-size: 28px; color: var(--tinta-2); margin-top: 20px; max-width: 1300px; line-height: 1.4; }
+.pie { position: absolute; left: 120px; right: 120px; bottom: 44px; display: flex; justify-content: space-between; font-size: 17px; color: var(--tinta-2); font-weight: 500; }
+.pie b { color: var(--rojo); font-weight: 830; font-stretch: 120%; letter-spacing: -.04em; }
+.sim { position: absolute; right: 120px; top: 100px; background: var(--rojo); color: #fff; font-size: 17px; font-weight: 700; letter-spacing: .05em; padding: 9px 16px; text-transform: uppercase; }
+.roja { background: radial-gradient(120% 80% at 62% 38%, #B9233A 0%, #AB1A2D 45%, #8E1426 100%); color: #F6EFE6; }
+.roja .pie, .roja .pie b { color: var(--rosa); }
+.img { position: absolute; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 56px; margin-top: 64px; border-top: 2px solid var(--tinta); }
+.grid3 > div { padding: 26px 0 28px; border-bottom: 1px solid var(--linea); }
+.grid3 b { display: block; font-size: 30px; font-weight: 740; letter-spacing: -.01em; }
+.grid3 span { display: block; font-size: 22px; color: var(--tinta-2); margin-top: 8px; line-height: 1.4; }
+.num { font-size: 104px; font-weight: 820; font-stretch: 92%; letter-spacing: -.03em; line-height: 1; color: var(--rojo); }
+.num i { font-style: normal; font-weight: 400; color: var(--tinta-2); margin: 0 .08em; }
+.num.azul { color: var(--azul); }
+.lista { margin-top: 40px; font-size: 28px; line-height: 1.45; }
+.lista li { margin: 0 0 16px 28px; }
+.nota { font-size: 18px; color: var(--tinta-2); }
+.pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; margin-top: 110px; }
+.pasos div { border-top: 6px solid var(--rojo); padding-top: 22px; }
+.pasos[style*="--chico"] strong { font-size: 34px; } .pasos[style*="--chico"] span { font-size: 22px; }
+.pasos b { display: block; font-size: 22px; color: var(--rojo); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.pasos strong { display: block; font-size: 46px; font-weight: 760; margin-top: 10px; letter-spacing: -.015em; }
+.pasos span { display: block; font-size: 28px; color: var(--tinta-2); margin-top: 10px; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<!-- 1 Portada -->
+<section class="roja">
+  <img class="img" src="../portadas/logos-blanco.png" style="left:120px;top:84px;height:30px;opacity:.92" alt="">
+  <div style="position:absolute;right:120px;top:88px;font-size:19px;font-weight:600;letter-spacing:.05em;color:var(--rosa)">PROYECTO FINAL · 2026</div>
+  <img class="img" src="../portadas/render-rack.png" style="right:40px;top:150px;width:700px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 8%,#000 86%,transparent 100%)" alt="">
+  <div style="position:absolute;left:112px;top:470px">
+    <div style="font-size:216px;line-height:.8;font-weight:830;font-stretch:120%;letter-spacing:-.05em">UbicaJC</div>
+    <p style="font-size:38px;margin:40px 0 0 10px;color:var(--rosa)"><b style="color:#F6EFE6">Tradición trazable:</b> cada tarima en su lugar.</p>
+  </div>
+  <div class="pie"><span>Reto Carnes JC · Gestión y Administración de Inventarios</span><span>Mauro Acuña · Héctor Esquer · Francisco Pazos · Asesor: Jesús Renato Montoya · TecNM Hermosillo</span></div>
+</section>
+
+<!-- 2 El reto -->
+<section>
+  <p style="font-size:24px;color:var(--tinta-2);font-weight:600">La pregunta de Carnes JC</p>
+  <h1 style="margin-top:18px;font-size:72px">“¿Cómo podemos mejorar la identificación, ubicación y gestión de nuestro inventario para hacer más eficiente la operación de los almacenes?”</h1>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:48px;margin-top:110px;border-top:2px solid var(--tinta);padding-top:34px">
+    <div><div class="num">~40</div><p class="sub" style="font-size:24px;margin-top:10px">años de tradición sonorense</p></div>
+    <div><div class="num">~450</div><p class="sub" style="font-size:24px;margin-top:10px">colaboradores</p></div>
+    <div><div class="num">120</div><p class="sub" style="font-size:24px;margin-top:10px">canales al día, en 2 camiones</p></div>
+    <div><div class="num">6</div><p class="sub" style="font-size:24px;margin-top:10px">cámaras: 4 de congelado y 2 de fresco</p></div>
+  </div>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>2</span></div>
+</section>
+
+<!-- 3 La planta -->
+<section style="padding-top:84px">
+  <h1 style="position:relative;z-index:2;max-width:none;font-size:58px">De la canalera al andén: seis cámaras y dos montacargas</h1>
+  <img class="img" src="../figuras3d/layout-3d.png" style="left:200px;top:190px;width:1560px" alt="">
+  <p class="nota" style="position:absolute;left:120px;bottom:90px;max-width:900px">Gemelo digital trazado a partir del plano: C1, C2 y C5 con 8 racks por lado; C3A, C3B y C4 con 16. Cinco niveles y tres tarimas de fondo por nivel.</p>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>3</span></div>
+</section>
+
+<!-- 4 El problema -->
+<section>
+  <h1>El problema: <em>el sistema dice que está ahí, y no está</em></h1>
+  <img class="img" src="../figuras3d/busqueda-3d.png" style="right:0;top:260px;width:1040px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 12%)" alt="">
+  <div style="position:absolute;left:120px;top:330px;width:700px">
+    <div class="pasos" style="grid-template-columns:1fr;gap:34px;margin-top:0;--chico:1">
+      <div><b>1</b><strong>Se mueve sin registro</strong><span>Una tarima sale o cambia de lugar y nadie lo captura.</span></div>
+      <div><b>2</b><strong>El sistema sigue diciendo que está</strong><span>Zorro conserva el rack de antes; no se conecta con Odoo y depende de internet.</span></div>
+      <div><b>3</b><strong>El montacargas busca</strong><span>Recorre pasillos a −18 °C. Y cada canal se captura tres veces: Odoo, hoja y Excel.</span></div>
+    </div>
+  </div>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>4</span></div>
+</section>
+
+<!-- 5 Solución -->
+<section>
+  <h1>UbicaJC: la capa de ubicación que le falta al inventario</h1>
+  <p class="sub">No sustituye a Odoo ni a la plataforma de sistemas: les entrega eventos confiables de dónde está cada tarima.</p>
+  <div class="grid3">
+    <div><b>Código por posición</b><span>C3A-R07-N3: cámara, rack y nivel. 240 posiciones en una cámara de 16 racks.</span></div>
+    <div><b>Doble lectura</b><span>Se escanea la posición y la etiqueta master. Sin las dos, no se registra.</span></div>
+    <div><b>Acomodo por caducidad</b><span>Sugiere el lugar y saca primero lo que caduca antes (FEFO).</span></div>
+    <div><b>Portal RFID</b><span>En la cortina de cada cámara: registra entradas y salidas sin teclear.</span></div>
+    <div><b>Funciona sin internet</b><span>Puente local que guarda y sincroniza cuando vuelve la conexión.</span></div>
+    <div><b>Análisis con IA</b><span>Decide qué posiciones contar cada día y avisa de lotes en riesgo.</span></div>
+  </div>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>5</span></div>
+</section>
+
+<!-- 6 RFID en el frío -->
+<section>
+  <h1>RFID en el frío funciona, si se diseña para el frío</h1>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:80px;margin-top:80px">
+    <div>
+      <div style="display:flex;gap:60px;align-items:flex-end">
+        <div><div class="num azul">97.6 %</div><p class="sub" style="font-size:24px;margin-top:8px">lectura en producto enlatado</p></div>
+        <div><div class="num">61.9 %</div><p class="sub" style="font-size:24px;margin-top:8px">lectura en carne fresca</p></div>
+      </div>
+      <p class="nota" style="margin-top:30px;max-width:720px">Estudio con carga refrigerada (Laniel y Émond, 2010). El agua y el hielo absorben la señal: por eso el diseño de abajo y por eso el piloto mide la tasa real.</p>
+    </div>
+    <ul class="lista" style="margin-top:0">
+      <li>Etiqueta UHF pegada por fuera del emplaye, en la tarima.</li>
+      <li>Portal en la cortina de cada cámara (UHF 860–960 MHz).</li>
+      <li>Código de barras como respaldo de cada lectura.</li>
+      <li>El piloto mide la tasa de lectura a −18 °C antes de escalar.</li>
+    </ul>
+  </div>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>6</span></div>
+</section>
+
+<!-- 7 Gemelo digital -->
+<section style="padding:0">
+  <img class="img" src="../figuras3d/comparacion-3d.png" style="left:0;top:0;width:1920px" alt="">
+  <div class="pie" style="bottom:14px"><span></span><span></span></div>
+</section>
+
+<!-- 8 Simulación -->
+<section>
+  <div class="sim">Simulado con supuestos</div>
+  <h1>Qué dice la simulación de la planta</h1>
+  <p class="sub">SimPy, 120 canales al día, cuatro escenarios acumulativos, 60 réplicas cada uno.</p>
+  <img class="img" src="../simulacion/figuras/fig3_planta_escenarios.png" style="left:110px;top:330px;width:1700px" alt="">
+  <p class="nota" style="position:absolute;left:120px;bottom:96px;max-width:1500px">El beneficio en cámaras depende de cuántas ubicaciones no coinciden: con 5 % se pierden 13 min al día; con 30 %, 78. Es lo primero que mediría el piloto.</p>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>8</span></div>
+</section>
+
+<!-- 9 IA -->
+<section>
+  <div class="sim">Datos sintéticos</div>
+  <h1>Contar donde hay errores, no al azar</h1>
+  <p class="sub">Un modelo de IA (Isolation Forest) elige cada día las 10 posiciones con más probabilidad de estar mal: movimientos tecleados, acomodos de noche, esperas largas, FEFO saltado y reportes de “no encontrado”.</p>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:56px;margin-top:80px;border-top:2px solid var(--tinta);padding-top:34px">
+    <div><div class="num">43<i>→</i><span style="color:var(--azul)">21</span></div><p class="sub" style="font-size:24px">ubicaciones fantasma en el sistema, con IA y portal</p></div>
+    <div><div class="num">9<i>→</i><span style="color:var(--azul)">18 %</span></div><p class="sub" style="font-size:24px">de los conteos encuentran un error</p></div>
+    <div><div class="num" style="font-size:84px">−68 a −79 %</div><p class="sub" style="font-size:24px">búsquedas fallidas en 60 días</p></div>
+  </div>
+  <p class="nota" style="margin-top:44px">90 días sintéticos de las seis cámaras con errores inyectados a tasas supuestas (Anexo I). Se reentrena con los datos del piloto.</p>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>9</span></div>
+</section>
+
+<!-- 10 Áreas -->
+<section>
+  <h1>Un beneficio para cada área de la empresa</h1>
+  <div class="grid3">
+    <div><b>Logística</b><span>Ubica sin buscar, acomodo sugerido y carga de camiones más rápida.</span></div>
+    <div><b>Calidad e inocuidad</b><span>Trazabilidad por lote y salida por caducidad, con evidencia de cada movimiento.</span></div>
+    <div><b>Sistemas</b><span>Eventos abiertos que se conectan con Odoo y con su plataforma nueva.</span></div>
+    <div><b>Personas</b><span>Menos tiempo buscando en el frío y capacitación más sencilla.</span></div>
+    <div><b>Finanzas</b><span>Menos merma por producto que caduca sin encontrarse; ahorro a medir en el piloto.</span></div>
+    <div><b>Dirección</b><span>Tablero con ocupación, conteos y lotes en riesgo de las seis cámaras.</span></div>
+  </div>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>10</span></div>
+</section>
+
+<!-- 11 Lo construido -->
+<section>
+  <h1>Lo que ya construimos</h1>
+  <img class="img" src="../../prototipo/capturas/mapa-escritorio.png" style="right:120px;top:250px;width:900px;box-shadow:0 30px 60px -30px rgba(31,27,26,.45)" alt="">
+  <div class="grid3" style="grid-template-columns:1fr;width:700px;margin-top:70px">
+    <div><b>Gemelo digital 3D</b><span>La planta y un día completo: hoy contra UbicaJC, en video y en vivo.</span></div>
+    <div><b>Simulación y modelo de IA</b><span>Cuatro escenarios con sensibilidad; conteo inteligente y lotes en riesgo.</span></div>
+    <div><b>Prototipo web</b><span>Mapa de las seis cámaras, acomodo por caducidad y doble lectura.</span></div>
+    <div><b>Portal RFID</b><span>Contrato de eventos, puente local y simulador del portal.</span></div>
+  </div>
+  <p class="nota" style="position:absolute;right:120px;top:850px;width:900px">Prototipo con datos simulados; no es un sistema oficial de Carnes JC.</p>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>11</span></div>
+</section>
+
+<!-- 12 Crecimiento -->
+<section>
+  <h1>Hacia dónde puede crecer</h1>
+  <div class="pasos">
+    <div><b>Ahora</b><strong>Sin hardware nuevo</strong><span>Posiciones etiquetadas, doble lectura, conteo dirigido por IA y acomodo por caducidad.</span></div>
+    <div><b>Siguiente</b><strong>Portal RFID</strong><span>Lectura en la cortina con sensores de puerta y temperatura; eventos compatibles con GS1 EPCIS.</span></div>
+    <div><b>Visión</b><strong>Planta que se anticipa</strong><span>Gemelo digital para probar cambios antes de hacerlos y acomodo dinámico según la demanda.</span></div>
+  </div>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>12</span></div>
+</section>
+
+<!-- 13 Petición -->
+<section>
+  <h1>Nuestra propuesta: <em>4 semanas, una cámara</em></h1>
+  <p class="sub">Un piloto en una cámara de congelado de 16 racks, en paralelo con el sistema actual.</p>
+  <div class="pasos">
+    <div><b>Semana 1</b><strong>Línea base</strong><span>20 búsquedas cronometradas y 30 ubicaciones auditadas.</span></div>
+    <div><b>Semanas 2 y 3</b><strong>Operación en paralelo</strong><span>Doble lectura y acomodo sugerido junto al sistema actual.</span></div>
+    <div><b>Semana 4</b><strong>Medir y decidir</strong><span>Escalar, ajustar o detener, con números de la planta.</span></div>
+  </div>
+  <p class="sub" style="font-size:24px;margin-top:56px">Se mide: tiempo para localizar una tarima, ubicaciones que no coinciden, capturas por canal y lectura RFID a −18 °C.</p>
+  <div class="pie"><span><b>UbicaJC</b> · Reto Carnes JC</span><span>13</span></div>
+</section>
+
+<!-- 14 Gracias -->
+<section class="roja">
+  <div style="position:absolute;left:112px;top:330px">
+    <div style="font-size:200px;line-height:.85;font-weight:830;font-stretch:118%;letter-spacing:-.05em">Gracias</div>
+    <p style="font-size:38px;margin:40px 0 0 8px;color:var(--rosa)">Cada tarima en su lugar, con o sin internet.</p>
+  </div>
+  <img class="img" src="../portadas/logos-blanco.png" style="left:120px;bottom:120px;height:30px;opacity:.92" alt="">
+  <div class="pie"><span>Mauro Acuña Olivarria · Héctor Rafael Esquer Camacho · Francisco Efraín Pazos Quintero · Asesor: Jesús Renato Montoya Morales</span><span>TecNM Hermosillo</span></div>
+</section>
+
+</body>
+</html>
