@@ -132,7 +132,7 @@ class Estado:
         self.antenas = antenas or {}
         self._gw_lock = threading.Lock()
         self._pasadas = {}          # epc -> {cam, roles, primera, t_ult, emitido}
-        self._gw_seq, self._gw_arranque = 0, int(time.time())
+        self._gw_seq, self._gw_arranque = {}, int(time.time())
         self._gw_abierta = {}       # camara -> instante en que se abrió la puerta
         self._db = self._abrir_base()
         self._restaurar_bitacora()
@@ -317,9 +317,9 @@ class Estado:
 
     # -- gateway UHF (entrega/app-ubicajc/RFID-GATEWAY.md): mensajes del lector traducidos al contrato
     def _gw(self, tipo, cam, **extra):
-        self._gw_seq += 1
+        self._gw_seq[cam] = self._gw_seq.get(cam, -1) + 1  # una secuencia por cámara (cada una es un dispositivo)
         return {"v": VERSION, "tipo": tipo, "dispositivo": f"gateway-{cam.lower()}", "camara": cam,
-                "arranque": self._gw_arranque, "seq": self._gw_seq, **extra}
+                "arranque": self._gw_arranque, "seq": self._gw_seq[cam], **extra}
 
     def recibir_lecturas(self, mensajes):
         """Recibe un lote de mensajes del gateway. Agrupa las lecturas repetidas de una pasada y saca la
@@ -379,6 +379,7 @@ class Estado:
             p["t_ult"] = t
             if rol:
                 p["roles"].add(rol)
+                p["primera"] = p["primera"] or rol  # una antena fuera del mapa no decide la dirección
             if p["dos"] and not p["emitido"] and len(p["roles"]) == 2:
                 eventos.append(self._gw("paso", cam, tag=epc, dir="entrada" if p["primera"] == "exterior" else "salida", antenas=2))
                 p["emitido"] = True

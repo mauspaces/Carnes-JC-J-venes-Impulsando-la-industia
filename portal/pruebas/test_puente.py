@@ -432,6 +432,17 @@ class GatewayUHF(unittest.TestCase):
         self.assertEqual(len(p), 1)
         self.assertIn("una de las dos antenas", p[0]["revision"])
 
+    def test_antena_sin_mapa_no_decide_la_direccion(self):
+        self.leer("ANT-09")
+        self.leer("ANT-01")
+        self.leer("ANT-02")
+        self.assertEqual([x["dir"] for x in self.pasos()], ["entrada"])
+
+    def test_cada_camara_del_gateway_numera_aparte_y_no_inventa_perdidos(self):
+        for c in ("C1", "C2", "C1", "C2"):
+            self.e.recibir_lecturas([{"type": "sensor.temperature", "camera": c, "celsius": -18}])
+        self.assertEqual([p["perdidos"] for p in self.e.foto()["placas"]], [0, 0])
+
     def test_temperatura_y_puerta(self):
         self.e.recibir_lecturas([{"type": "sensor.temperature", "camera": "C1", "sensor": "T1", "celsius": -18.3}])
         self.e.recibir_lecturas([{"type": "sensor.environment", "camera": "C1", "door": "open", "humidityPct": 70}])
