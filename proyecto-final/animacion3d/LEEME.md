@@ -1,6 +1,6 @@
 # Gemelo digital 3D de UbicaJC
 
-Un solo archivo, `index.html`, que funciona **sin internet**. Para presentar: abrirlo en Chrome o Edge, pantalla completa (F11) y dejar correr el recorrido de 80 s. Si la laptop no tiene WebGL 2, la página lo dice; en ese caso usar el video MP4.
+Un solo archivo, `index.html`, que funciona **sin internet**. Para presentar: abrirlo en Chrome o Edge, pantalla completa (F11) y dejar correr el recorrido de 80 s. Si la laptop no tiene WebGL 2, la página lo dice; en ese caso usar el video `UbicaJC_gemelo3d.mp4` (80 s, 1920x1080, en esta carpeta).
 
 ## Controles
 
