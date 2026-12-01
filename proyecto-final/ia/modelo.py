@@ -543,10 +543,15 @@ def informe(o):
     L += ["", "## Lotes en riesgo de caducar (Modelo B)", "",
           f"Alerta cuando, al ritmo pronosticado de salidas, una tarima no alcanza a salir en los próximos {s['horizonte_alerta_dias']} días. "
           f"'Anticipada' = la alerta llegó al menos {s['anticipacion_minima_dias']} días antes de caducar.", "",
-          "| Estrategia de conteo | Merma total | Merma anticipada por la alerta | En pesos (a ${} /kg, supuesto) |".format(s["precio_kg"]),
-          "|---|---|---|---|"]
+          "| Estrategia de conteo | Merma total | Merma anticipada por la alerta | En pesos (a ${} /kg, supuesto) | Alertas en 60 d | % de alertas que terminaron en merma |".format(s["precio_kg"]),
+          "|---|---|---|---|---|---|"]
     for e in ESTRATEGIAS:
-        L.append(f"| {nombres[e]} | {f(e, 'merma_kg', 0)} kg | {f(e, 'merma_anticipada_kg', 0)} kg | ${o['pesos_merma_anticipada'][e]:,} de ${o['pesos_merma_total'][e]:,} |")
+        al, fin = r[e]["alertas_caducidad"]["media"], r[e]["alertas_que_terminaron_en_merma"]["media"]
+        L.append(f"| {nombres[e]} | {f(e, 'merma_kg', 0)} kg | {f(e, 'merma_anticipada_kg', 0)} kg | ${o['pesos_merma_anticipada'][e]:,} de ${o['pesos_merma_total'][e]:,} | "
+                 f"{al:.0f} | {100 * fin / max(al, 1):.0f} % |")
+    L += ["", "**Falsas alarmas:** la mayoría de las alertas no termina en merma: la tarima alcanza a salir. En el modelo nadie actúa sobre la alerta; "
+          "en la realidad, adelantar la salida de esas tarimas es justamente su uso, y cambiaría estas cifras. Aun así, son cerca de una alerta "
+          "diaria para revisar: el piloto debe medir cuántas son útiles antes de automatizar cualquier acción."]
     L += ["", "## Ejemplo: las 10 posiciones que el modelo manda contar un día", "",
           "| Posición | Puntaje | ¿Era fantasma? | Por qué |", "|---|---|---|---|"]
     for x in o["ejemplo_lista_de_hoy"]:
@@ -565,7 +570,8 @@ def informe(o):
           f"En esta corrida, la de mayor % de conteos con error es: **{nombres[mejor]}** (y con portal: **{nombres[mejor_p]}**). "
           "Si en el piloto la regla iguala al modelo, conviene empezar con la regla (más barata y explicable) y dejar el modelo como mejora.",
           "- **La regla del portal es la que más aporta**: una salida leída sin orden de surtido es evidencia directa, no una sospecha.",
-          f"- Rangos amplios entre semillas: las diferencias de merma entre estrategias son ruido en {o['semillas']} semillas; no se presentan como hallazgo."]
+          f"- La merma baja en promedio cuando se cuenta mejor (un sistema corregido surte por FEFO la tarima correcta), pero los rangos entre las "
+          f"{o['semillas']} semillas se traslapan mucho: es un mecanismo plausible, no una cifra para prometer."]
     L += ["", "Supuestos: ver `supuestos` en `resultados.json`. Todo se debe reentrenar y medir con los datos del piloto."]
     return "\n".join(L) + "\n"
 

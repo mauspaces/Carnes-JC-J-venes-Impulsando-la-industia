@@ -14,13 +14,15 @@ Datos sintéticos, 30 semillas, 60 días de prueba después de 30 de entrenamien
 
 Alerta cuando, al ritmo pronosticado de salidas, una tarima no alcanza a salir en los próximos 10 días. 'Anticipada' = la alerta llegó al menos 7 días antes de caducar.
 
-| Estrategia de conteo | Merma total | Merma anticipada por la alerta | En pesos (a $120 /kg, supuesto) |
-|---|---|---|---|
-| Conteo al azar (hoy) | 11493 (3200 a 30400) kg | 4827 (0 a 25600) kg | $579,200 de $1,379,200 |
-| Regla de supervisor (sin IA) | 4240 (0 a 18400) kg | 3093 (0 a 18400) kg | $371,200 de $508,800 |
-| Regla de supervisor + regla del portal RFID | 3547 (0 a 20000) kg | 2427 (0 a 14400) kg | $291,200 de $425,600 |
-| Modelo IA | 4933 (0 a 18400) kg | 3680 (0 a 17600) kg | $441,600 de $592,000 |
-| Modelo IA + regla del portal RFID | 4427 (0 a 17600) kg | 3120 (0 a 13600) kg | $374,400 de $531,200 |
+| Estrategia de conteo | Merma total | Merma anticipada por la alerta | En pesos (a $120 /kg, supuesto) | Alertas en 60 d | % de alertas que terminaron en merma |
+|---|---|---|---|---|---|
+| Conteo al azar (hoy) | 11493 (3200 a 30400) kg | 4827 (0 a 25600) kg | $579,200 de $1,379,200 | 63 | 23 % |
+| Regla de supervisor (sin IA) | 4240 (0 a 18400) kg | 3093 (0 a 18400) kg | $371,200 de $508,800 | 51 | 10 % |
+| Regla de supervisor + regla del portal RFID | 3547 (0 a 20000) kg | 2427 (0 a 14400) kg | $291,200 de $425,600 | 43 | 10 % |
+| Modelo IA | 4933 (0 a 18400) kg | 3680 (0 a 17600) kg | $441,600 de $592,000 | 50 | 12 % |
+| Modelo IA + regla del portal RFID | 4427 (0 a 17600) kg | 3120 (0 a 13600) kg | $374,400 de $531,200 | 47 | 11 % |
+
+**Falsas alarmas:** la mayoría de las alertas no termina en merma: la tarima alcanza a salir. En el modelo nadie actúa sobre la alerta; en la realidad, adelantar la salida de esas tarimas es justamente su uso, y cambiaría estas cifras. Aun así, son cerca de una alerta diaria para revisar: el piloto debe medir cuántas son útiles antes de automatizar cualquier acción.
 
 ## Ejemplo: las 10 posiciones que el modelo manda contar un día
 
@@ -44,6 +46,6 @@ Ese día, 0 de las 10 posiciones elegidas tenía un error. En promedio el modelo
 - **Es circular a propósito y hay que decirlo.** El mundo sintético genera los errores con las mismas señales que usa el modelo (movimiento tecleado, acomodo nocturno, espera larga). El experimento muestra que, *si* esas señales anticipan los errores, elegir qué contar con ellas encuentra más errores que contar al azar. Si anticipan o no los errores reales, solo lo dice el piloto.
 - **La regla de supervisor (sin IA) es la línea base honesta.** Usa las mismas señales en un orden fijo decidido antes de comparar. En esta corrida, la de mayor % de conteos con error es: **Regla de supervisor (sin IA)** (y con portal: **Regla de supervisor + regla del portal RFID**). Si en el piloto la regla iguala al modelo, conviene empezar con la regla (más barata y explicable) y dejar el modelo como mejora.
 - **La regla del portal es la que más aporta**: una salida leída sin orden de surtido es evidencia directa, no una sospecha.
-- Rangos amplios entre semillas: las diferencias de merma entre estrategias son ruido en 30 semillas; no se presentan como hallazgo.
+- La merma baja en promedio cuando se cuenta mejor (un sistema corregido surte por FEFO la tarima correcta), pero los rangos entre las 30 semillas se traslapan mucho: es un mecanismo plausible, no una cifra para prometer.
 
 Supuestos: ver `supuestos` en `resultados.json`. Todo se debe reentrenar y medir con los datos del piloto.
