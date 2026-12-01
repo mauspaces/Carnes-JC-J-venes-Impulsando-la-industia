@@ -9,7 +9,7 @@
 
 > Proyecto de diseño y validación experimental. Las cifras de simulación no son mediciones industriales; las metas y costos son propuestas sujetas a validación de Carnes JC.
 
-**Resumen.** Este trabajo presenta UbicaJC, una propuesta de ubicación y trazabilidad de tarimas para las seis cámaras de Carnes JC, en respuesta al reto de gestión y administración de inventarios del programa Jóvenes Impulsando la Industria 2026. Con base en visitas a la planta se identificó que las tarimas llegan identificadas, pero su ubicación depende de un registro manual, con riesgos de ubicaciones erróneas, búsquedas, recaptura y dependencia de internet reportados u observados cualitativamente; su incidencia aún debe medirse. Se propone codificar posiciones, confirmar movimientos con doble lectura, asistir al surtido por caducidad y complementar el registro mediante evidencia RFID. La innovación no consiste en reemplazar el ERP, sino en vincular la verificación física, el conteo dirigido y la evaluación de alternativas. Se desarrollaron un prototipo web, un puente de eventos RFID con persistencia SQLite y simulador, un laboratorio de decisiones y un modelo de simulación de eventos discretos de la planta con 120 canales por día. Los resultados son simulados y dependen de supuestos declarados: la búsqueda de tarimas pasaría de unos 40 a menos de 5 minutos por día, y el beneficio crece con la frecuencia de las ubicaciones erróneas. En 30 corridas sintéticas, la regla de supervisor con RFID dejó 18.5 discrepancias diarias frente a 47.1 con conteo aleatorio; el modelo de IA con RFID dejó 20.5. Se propone un piloto de cuatro semanas que determine el valor incremental, incluyendo el costo operativo del FEFO y la confiabilidad real del portal.
+**Resumen.** UbicaJC propone complementar el sistema de inventario de Carnes JC mediante verificación física de tarimas, eventos RFID, conteo dirigido y simulación de decisiones. A partir de tres visitas se identificaron riesgos de discrepancia entre ubicación registrada y física; su incidencia real no se midió. Se desarrollaron un prototipo web, un puente local de eventos con SQLite, un simulador de planta y un laboratorio de decisiones. En la simulación de 60 réplicas por escenario, la búsqueda diaria disminuyó de 39.9 a 1.5 min con la alternativa RFID, bajo supuestos explícitos. En otro experimento de 30 corridas sintéticas, una regla de supervisor con RFID redujo las ubicaciones fantasma de 47.1 a 18.5 por día; Isolation Forest con RFID obtuvo 20.5. La evaluación identificó además el costo operativo del surtido por caducidad (FEFO). Se propone un piloto de cuatro semanas con criterios de aceptación, control de riesgos y evaluación económica. Los resultados no constituyen mediciones industriales ni beneficios garantizados.
 
 **Palabras clave.** trazabilidad, RFID, cadena de frío, simulación de eventos discretos, inventario, FEFO.
 
@@ -56,6 +56,16 @@ La inexactitud de los registros de inventario no es exclusiva de esta empresa. D
 Un caso cercano al nuestro es Eskimo Cold Storage, un almacén de congelados en Estados Unidos que instaló lectores RFID en la entrada de 20 pasillos y etiqueta las tarimas de sus dos clientes principales. Según la empresa, el sistema costó unos 100,000 dólares y unos cuatro meses después de instalarse ya había ahorrado esa cantidad, sobre todo en horas de búsqueda de tarimas perdidas [2]. Las cifras las dio la propia empresa, sin una auditoría independiente.
 
 Resolver estas discrepancias podría reducir búsquedas y retrabajos, mejorar la trazabilidad y favorecer una rotación oportuna. Su efecto sobre merma y exposición al frío debe verificarse.
+
+### Antecedentes técnicos y estado del arte
+
+**Exactitud de inventario y conteo dirigido.** La literatura sobre operaciones de almacén distingue recepción, almacenamiento, preparación de pedidos y expedición [29]. Las decisiones de asignación de ubicaciones y rutas afectan el tiempo de preparación [8]. Kök y Shang estudian políticas de inspección y reposición bajo registros inexactos, mostrando por qué importa seleccionar cuándo verificar físicamente el inventario [9]. Esto fundamenta comparar conteo aleatorio, reglas de supervisión y detección de anomalías con el mismo presupuesto diario; los resultados externos no fijan la tasa de discrepancias de Carnes JC.
+
+**Trazabilidad alimentaria e interoperabilidad.** ISO 22005 establece principios de diseño de sistemas de trazabilidad alimentaria [10]; la NOM-251-SSA1-2009 aporta el marco mexicano de prácticas de higiene [11]. La guía GS1 de carne y aves contempla identificar unidades logísticas mediante SSCC [12], mientras EPCIS permite representar eventos de visibilidad interoperables [13]. UbicaJC conserva la master existente y propone mapear identidad, lugar y evento a un estándar, sin afirmar que la etiqueta actual cumpla GS1 ni que el prototipo esté certificado.
+
+**Captura de evidencia física en frío.** Los trabajos de Laniel y colaboradores examinan el efecto de la carga y de la ubicación de antenas sobre la lectura RFID en contenedores refrigerados [5], [16]. El MFRC522 es un lector HF de corto alcance [14]; el protocolo UHF EPC Gen2 corresponde a una alternativa de alcance industrial [15]. Por ello se separa la demostración electrónica del diseño industrial y se plantea un ensayo de campo con etiquetas, orientación y zonas de lectura. La lectura de una etiqueta no equivale a confirmar su rack ni su temperatura interna.
+
+**Brecha de aplicación.** Odoo ya ofrece ubicaciones, políticas de acomodo y FEFO [3], [4], [26]. Por tanto, un mapa digital o FEFO por sí solos no constituyen nuestra innovación. El valor diferencial propuesto es combinar evidencia de cruces, conciliación física, selección de conteos por riesgo y evaluación de alternativas con restricciones de calidad, en coordinación con la plataforma actual de Carnes JC.
 
 ## Objetivo
 
@@ -105,14 +115,14 @@ UbicaJC no sustituye a Odoo ni a la plataforma nueva de sistemas; es una capa de
 3. **Acomodo y salida por caducidad (FEFO).** El sistema sugiere dónde acomodar según el tipo de cámara, el espacio libre y la fecha de caducidad, y al sacar indica qué tarima debe salir primero. Odoo ya maneja lotes con caducidad y la estrategia de salida FEFO [3], pero su documentación de reglas de acomodo describe criterios por producto, categoría y tipo de paquete, no por caducidad [4].
 4. **Portal RFID en la cortina de cada cámara.** Un portal industrial, sujeto a validación de cobertura y dirección de paso, registraría los cruces de tarimas, de modo que el registro no dependa de que alguien se acuerde de escanear. Es la parte que el personal de sistemas nos comentó que aún no tiene en las cámaras de frío. Se propone que el portal lea la etiqueta pegada **por fuera del emplaye**, porque el agua y el hielo del producto reducen la lectura: en un estudio a 915 MHz en un contenedor marítimo refrigerado se leyó 97.6% de las etiquetas con vegetales enlatados, 61.9% con carne fresca y 57.1% con pan congelado [5]. Por eso lo proponemos con un piloto que mida la tasa de lectura real, y con el código de barras como respaldo. Para el prototipo definimos un contrato de eventos entre el portal (ESP32) y un puente local con SQLite, simulador y pruebas automáticas (Anexo A). El RC522 de corto alcance es demostrativo, no una solución UHF industrial. En un Monte Carlo de dirección con probabilidad de lectura de 90% por antena, la alternancia de una antena generó 24.9% de cruces invertidos sin aviso; dos antenas dieron 0% invertidos y 18% a revisión bajo los supuestos del modelo. Recomendamos dos zonas de lectura y verificación física de toda dirección ambigua; no se ha validado en planta.
 5. **Conteo cíclico dirigido.** Cuando alguien reporta que una tarima "no está", la posición queda en verificación y se programa un conteo. Los conteos se priorizan por riesgo (posiciones con más movimientos y más tiempo sin revisar). El personal de logística mencionó los conteos cíclicos, así que esto coincide con su práctica.
-6. **Funcionamiento sin internet y conexión con Odoo.** Se propone que el sistema corra en un servidor dentro de la planta y sincronice con Odoo cuando hay red. La arquitectura separa adquisición de eventos, registro persistente, revisión de discrepancias y conciliación ERP. Un cruce RFID ambiguo nunca autoriza por sí solo un movimiento; la recuperación tras pérdida de alimentación del firmware y la autenticación de la red local son requisitos de implantación. El puente actual registra eventos localmente; el inventario del navegador y la sincronización ERP son simulados. Se propone conservar Odoo como fuente de producto, lote y caducidad. Sistemas deberá designar una única autoridad para la ubicación y la escritura de movimientos: la plataforma actual o UbicaJC, no ambas. La integración propuesta representa posiciones como ubicaciones, tarimas como paquetes y movimientos confirmados como transferencias internas, con una clave de idempotencia verificable. No tuvimos acceso, así que se presenta como diseño, con una implantación por fases que empieza en solo lectura sobre una copia de prueba (Anexo J).
+6. **Funcionamiento sin internet y conexión con Odoo.** Se propone que el sistema corra en un servidor dentro de la planta y sincronice con Odoo cuando hay red. La arquitectura separa adquisición de eventos, registro persistente, revisión de discrepancias y conciliación ERP. Un cruce RFID ambiguo nunca autoriza por sí solo un movimiento; la recuperación tras pérdida de alimentación del firmware y la autenticación de la red local son requisitos de implantación. El puente actual registra eventos localmente mediante transacciones SQLite con registro WAL [17]; el inventario del navegador y la sincronización ERP son simulados. El uso industrial exige segmentación de red, autenticación, mínimos privilegios, respaldo y recuperación verificable, siguiendo como referencia la guía de seguridad OT de NIST [18]. La documentación JSON-2 y RPC de Odoo [7], [27] orienta el diseño, pero la versión y permisos de la instalación deben verificarse. Se propone conservar Odoo como fuente de producto, lote y caducidad. Sistemas deberá designar una única autoridad para la ubicación y la escritura de movimientos: la plataforma actual o UbicaJC, no ambas. La integración propuesta representa posiciones como ubicaciones, tarimas como paquetes y movimientos confirmados como transferencias internas, con una clave de idempotencia verificable. No tuvimos acceso, así que se presenta como diseño, con una implantación por fases que empieza en solo lectura sobre una copia de prueba (Anexo J).
 
 **Modelo de análisis (IA).** Comparamos estrategias para priorizar qué posiciones contar cada día, incluyendo una regla de supervisor y un modelo experimental. Usa Isolation Forest [6], un método de aprendizaje automático que detecta registros fuera de lo común sin necesitar ejemplos etiquetados; eso importa porque en la planta no se sabe de antemano qué registros están mal. Revisa siete variables que el sistema ya registra: el tiempo que la tarima lleva sin moverse comparado con su producto, si ya salieron tarimas más nuevas del mismo producto (FEFO saltado), si el último movimiento se tecleó en vez de escanearse, si se acomodó de noche, cuánto esperó para acomodarse y los reportes de "no encontrado" en su posición y en su rack. Con el portal RFID se suma una regla, que no es IA: si el portal vio salir una tarima sin orden de surtido, esa posición se cuenta primero. Un segundo modelo pronostica las salidas de cada producto y avisa qué tarimas no alcanzarán a salir antes de caducar.
 
-Como no tuvimos datos de la operación, comparamos 30 semillas con 90 días **sintéticos** por corrida (30 de entrenamiento y 60 de prueba), 10 conteos diarios y errores inyectados (Anexo I). Azar: 47.1 ubicaciones fantasma/día y 2,320 búsquedas fallidas en 60 días; regla de supervisor: 28.1 y 579; regla + portal: 18.5 y 271; Isolation Forest: 30.2 y 743; modelo + portal: 20.5 y 415. La regla + portal detectó errores en 18.8% de conteos frente a 8.6% al azar. El modelo + portal dejó 2.0 fantasmas/día más que la regla + portal (IC 95%: +1.0 a +2.9). Recomendamos iniciar el piloto con la regla explicable y probar IA como segunda opinión; el experimento es circular porque inyecta errores usando las señales evaluadas. La alerta de caducidad anticipó cerca de 70% de la merma bajo las estrategias dirigidas, pero solo 10–12% de sus alertas terminó en merma; no prueba ahorro ni merma evitada. La utilidad de ambas herramientas debe medirse con datos reales.
+Como no tuvimos datos de la operación, comparamos 30 semillas con 90 días **sintéticos** por corrida (30 de entrenamiento y 60 de prueba), 10 conteos diarios y errores inyectados (Anexo I). Azar: 47.1 ubicaciones fantasma/día y 2,320 búsquedas fallidas en 60 días; regla de supervisor: 28.1 y 579; regla + portal: 18.5 y 271; Isolation Forest: 30.2 y 743; modelo + portal: 20.5 y 415. La regla + portal detectó errores en 18.8% de conteos frente a 8.6% al azar. El modelo + portal dejó 2.0 fantasmas/día más que la regla + portal (IC 95%: +1.0 a +2.9). Recomendamos iniciar el piloto con la regla explicable y probar IA como segunda opinión; el experimento es circular porque inyecta errores usando las señales evaluadas. La alerta de caducidad anticipó cerca de 70% de la merma bajo las estrategias dirigidas, pero solo 10–12% de sus alertas terminó en merma; no prueba ahorro ni merma evitada. La utilidad de ambas herramientas debe medirse con datos reales. Para los pronósticos de salida se recomienda validación cronológica con ventanas de prueba posteriores al entrenamiento, comparación contra una referencia simple y reporte de errores y falsas alertas, de acuerdo con la metodología de evaluación temporal de Hyndman y Athanasopoulos [22]. No se reentrenará con el mismo periodo utilizado para evaluar.
 
 ### Simulación de la planta
-Construimos un modelo de eventos discretos (SimPy) de todo el flujo, desde la llegada de los 2 camiones con 120 canales hasta el andén, con 6 cámaras y 2 montacargas. De los 120 canales sale la carga logística: con los supuestos del modelo (250 kg por canal, 70% de rendimiento y 800 kg por tarima) son unas 26 tarimas por día. Los tiempos de proceso y proporciones se parametrizaron según supuestos declarados en el Anexo B; **los resultados son simulados, no medidos**. Se modelan jornadas de 16 h durante 8 días, con 2 días de calentamiento y 60 réplicas por escenario. Los intervalos de confianza describen variabilidad del modelo, no incertidumbre sobre los parámetros reales de la planta.
+Construimos un modelo de eventos discretos mediante SimPy [21] de todo el flujo, desde la llegada de los 2 camiones con 120 canales hasta el andén, con 6 cámaras y 2 montacargas. De los 120 canales sale la carga logística: con los supuestos del modelo (250 kg por canal, 70% de rendimiento y 800 kg por tarima) son unas 26 tarimas por día. Los tiempos de proceso y proporciones se parametrizaron según supuestos declarados en el Anexo B; **los resultados son simulados, no medidos**. Se modelan jornadas de 16 h durante 8 días, con 2 días de calentamiento y 60 réplicas por escenario. Los intervalos de confianza describen variabilidad del modelo, no incertidumbre sobre los parámetros reales de la planta. La ocupación inicial usa la relación L = λW de Little [19], donde L es el inventario medio, λ la tasa de entrada y W la estancia media, bajo condiciones estables. Se distingue la verificación del código de la validación con la operación real, conforme al enfoque metodológico de Sargent [20]: pruebas de consistencia y sensibilidad no sustituyen la calibración con datos industriales.
 
 **Tabla II.** Escenarios acumulativos (promedio de 60 réplicas, supuestos del Anexo B).
 
@@ -156,7 +166,7 @@ Proponemos un piloto de cuatro semanas en una cámara de congelado, elegida con 
 | Rastreo por lote (M8) | Tiempo para listar y confirmar tarimas | ≤30 min |
 | Seguimiento (M9) | Tareas completadas ÷ programadas | ≥90% PPC semanal, futuro |
 
-Las metas M1–M9 provienen del anteproyecto y se conservan como objetivos propuestos, no resultados obtenidos. Para M2, 30 ubicaciones constituyen una muestra exploratoria: incluso 30 aciertos no demuestran estadísticamente una exactitud poblacional de 97%. Se ampliará la muestra y se reportará incertidumbre antes de escalar.
+Las metas M1–M9 provienen del anteproyecto y se conservan como objetivos propuestos, no resultados obtenidos. Para M2, 30 ubicaciones constituyen una muestra exploratoria: incluso 30 aciertos no demuestran estadísticamente una exactitud poblacional de 97%. Se ampliará la muestra y se reportará incertidumbre antes de escalar. Para proporciones se propone utilizar intervalos de Wilson o binomiales exactos en lugar de depender solo de una aproximación normal [23].
 
 **Ensayo RFID propuesto.** Se realizará un registro independiente de pasadas reales, con 200 por condición de producto y posición de etiqueta, comparando los eventos recibidos con la referencia. Criterios de aceptación propuestos: ≥99% de pasadas leídas, ≥95% de dirección correcta entre las leídas, cero direcciones invertidas sin revisión, ≤5% a revisión, ≤1% de lecturas falsas y latencia menor a 3 s. Se mide pérdida de eventos con números de secuencia y se prueba reinicio; una cola RAM no garantiza recuperación tras corte eléctrico. Si no se cumplen los requisitos, se conserva el código de barras y no se escala el portal. La decisión de escalar, ajustar o detener se toma con los resultados de la semana 4.
 
@@ -235,16 +245,16 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 4. Cronometrar la captura en recepción antes de comprar escáneres, y revisar si el proveedor puede imprimir código de barras en la etiqueta del canal.
 5. Acordar con el TecNM y con Carnes JC la titularidad de lo desarrollado.
 
-**Limitaciones y madurez.** UbicaJC es un demostrador académico validado por pruebas de software y experimentos sintéticos. No constituye un WMS productivo ni un gemelo digital conectado en tiempo real. El puente local no cuenta aún con autenticación y cifrado para uso industrial; el inventario del demostrador es local al navegador, no multiusuario. La verificación RFID UHF, integración ERP, calibración del modelo, seguridad de la red y aceptación de usuarios son requisitos pendientes. El escalamiento requiere permisos, soporte, responsable del proceso y aprobación de Calidad y Sistemas.
+**Limitaciones y madurez.** UbicaJC es un demostrador académico validado por pruebas de software y experimentos sintéticos. No constituye un WMS productivo ni un gemelo digital conectado en tiempo real. ISO 23247-1 [28] se utiliza como referencia conceptual para una futura representación sincronizada de la operación, no como declaración de conformidad. El puente local no cuenta aún con autenticación y cifrado para uso industrial; el inventario del demostrador es local al navegador, no multiusuario. La verificación RFID UHF, integración ERP, calibración del modelo, seguridad de la red y aceptación de usuarios son requisitos pendientes. El escalamiento requiere permisos, soporte, responsable del proceso y aprobación de Calidad y Sistemas.
 
 **Lecciones aprendidas.** (1) Validar pronto con la empresa qué sistemas están por implementarse. (2) Pedir las visitas y los datos al inicio, y dejar registro escrito. (3) Cuando no hay datos, modelar con supuestos declarados es mejor que inventar cifras. (4) La participación de varias áreas desde el principio mejora el diseño.
 
-**Sostenimiento.** Se propone el ciclo PDCA (planear la medición, hacer el piloto, verificar con los indicadores, actuar estandarizando) y, si un indicador falla de forma repetida, un análisis 8D.
+**Sostenimiento.** Se propone el ciclo PDCA (planear la medición, hacer el piloto, verificar con los indicadores, actuar estandarizando) y, si un indicador falla de forma repetida, un análisis 8D [24], [25].
 
 ## Referencias
 
 
-[1] N. DeHoratius y A. Raman, "Inventory record inaccuracy: An empirical analysis," *Management Science*, vol. 54, no. 4, pp. 627–641, 2008.
+[1] N. DeHoratius y A. Raman, "Inventory record inaccuracy: An empirical analysis," *Management Science*, vol. 54, no. 4, pp. 627–641, 2008. doi:10.1287/mnsc.1070.0789.
 
 [2] C. Swedberg, "Eskimo Cold Storage Recoups RFID Investment in a Flash," *RFID Journal*, 24 de junio de 2014. https://www.rfidjournal.com/news/eskimo-cold-storage-recoups-rfid-investment-in-a-flash/74168/
 
@@ -258,6 +268,50 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 
 [7] Odoo S.A., "External JSON-2 API," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/developer/misc/api/odoo.html
 
+[8] R. de Koster, T. Le-Duc y K. J. Roodbergen, "Design and control of warehouse order picking: A literature review," *European Journal of Operational Research*, vol. 182, no. 2, pp. 481–501, 2007. doi:10.1016/j.ejor.2006.07.009.
+
+[9] A. G. Kök y K. H. Shang, "Inspection and replenishment policies for systems with inventory record inaccuracy," *Manufacturing & Service Operations Management*, vol. 9, no. 2, pp. 185–205, 2007. doi:10.1287/msom.1060.0136.
+
+[10] ISO, *ISO 22005:2007, Traceability in the feed and food chain — General principles and basic requirements for system design and implementation*, 2007. https://www.iso.org/standard/36297.html
+
+[11] Secretaría de Salud, "NOM-251-SSA1-2009, Prácticas de higiene para el proceso de alimentos, bebidas o suplementos alimenticios," Diario Oficial de la Federación, 1 mar. 2010. https://dof.gob.mx/nota_detalle.php?codigo=5133449&fecha=01/03/2010
+
+[12] GS1, *Global Meat and Poultry Traceability Guideline, Part 1: The GS1 System*, rel. 1.0, nov. 2015. https://www.gs1.org/docs/traceability/GS1_Global_Meat_and_Poultry_Guideline_Part1_The_GS1_System.pdf
+
+[13] GS1, "EPCIS and CBV standards," repositorio de estándares GS1. https://ref.gs1.org/standards/epcis/
+
+[14] NXP Semiconductors, "MFRC522: Standard performance MIFARE and NTAG frontend," hoja de datos. https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf
+
+[15] GS1, *EPC Radio-Frequency Identity Generation-2 UHF RFID Standard*, archivo de especificaciones. https://ref.gs1.org/standards/gen2/archive
+
+[16] M. Laniel, J.-P. Émond y A. E. Altunbas, "Effects of antenna position on readability of RFID tags in a refrigerated sea container of frozen bread at 433 and 915 MHz," *Transportation Research Part C: Emerging Technologies*, vol. 19, no. 6, pp. 1071–1077, 2011. https://www.sciencedirect.com/science/article/abs/pii/S0968090X11000982
+
+[17] SQLite, "Write-Ahead Logging," documentación técnica. https://www.sqlite.org/wal.html
+
+[18] NIST, *Guide to Operational Technology (OT) Security*, SP 800-82 Rev. 3, 2023. doi:10.6028/NIST.SP.800-82r3.
+
+[19] J. D. C. Little, "A proof for the queuing formula: L = λW," *Operations Research*, vol. 9, no. 3, pp. 383–387, 1961. doi:10.1287/opre.9.3.383.
+
+[20] R. G. Sargent, "Verification and validation of simulation models," *Journal of Simulation*, vol. 7, pp. 12–24, 2013. doi:10.1057/jos.2012.20.
+
+[21] SimPy, "Overview," documentación del marco de simulación de eventos discretos, v. 4.1.2. https://simpy.readthedocs.io/en/stable/
+
+[22] R. J. Hyndman y G. Athanasopoulos, *Forecasting: Principles and Practice*, 3a ed. OTexts, 2021. https://otexts.com/fpp3/
+
+[23] NIST/SEMATECH, "Confidence intervals for proportions," *e-Handbook of Statistical Methods*, sec. 7.2.4.1. https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm
+
+[24] ASQ, "PDCA Cycle," recursos de calidad. https://asq.org/quality-resources/pdca-cycle
+
+[25] ASQ, "Eight Disciplines (8D) Model," recursos de calidad. https://asq.org/quality-resources/eight-disciplines-8d
+
+[26] Odoo S.A., "Locations," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/management/warehouses/use_locations.html
+
+[27] Odoo S.A., "External RPC API," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/developer/reference/external_rpc_api.html
+
+[28] ISO, *ISO 23247-1:2021, Automation systems and integration — Digital twin framework for manufacturing — Part 1: Overview and general principles*, 2021. https://www.iso.org/standard/75066.html
+
+[29] J. Gu, M. Goetschalckx y L. F. McGinnis, "Research on warehouse operation: A comprehensive review," *European Journal of Operational Research*, vol. 177, no. 1, pp. 1–21, 2007. https://www.sciencedirect.com/science/article/abs/pii/S0377221706001056
+
 ## Anexos
 
 - **A.** Contrato de eventos del portal RFID y puente local (`portal/CONTRATO.md`).
@@ -270,4 +324,5 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 - **H.** Fuentes y su nivel de confianza (`proyecto-final/investigacion/`).
 - **I.** Modelo de análisis (IA) con datos sintéticos (`proyecto-final/ia/`).
 - **J.** Diseño de la conexión con Odoo (`proyecto-final/odoo/`).
+- **K.** Requisitos de implantación y ensayo RFID.
 - Plano de la planta: solo si la empresa lo autoriza.
