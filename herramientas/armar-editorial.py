@@ -279,7 +279,7 @@ def index_group(title,entries,br=True,spacing=5):
   num=1000+len(idx);anchor='uj_index_'+str(num)
   target._p.insert(1 if target._p.pPr is not None else 0,element('bookmarkStart',{'id':num,'name':anchor}));target._p.append(element('bookmarkEnd',{'id':num}))
   p=index_at.insert_paragraph_before();fmt(p,after=spacing,line=1.04);p.paragraph_format.tab_stops.add_tab_stop(Inches(6.86),WD_TAB_ALIGNMENT.RIGHT,WD_TAB_LEADER.DOTS)
-  h=element('hyperlink',{'anchor':anchor,'history':1});r=element('r');pr=element('rPr');pr.append(element('rFonts',{'ascii':FONT,'hAnsi':FONT}));pr.append(element('color',{'val':INK}));pr.append(element('sz',{'val':19}));r.append(pr);x=element('t');x.text=label if len(label)<105 else label[:102]+'…';r.append(x);h.append(r);p._p.append(h);run(p,'\t00',9.5,True,RED);idx.append(p)
+  h=element('hyperlink',{'anchor':anchor,'history':1});r=element('r');pr=element('rPr');pr.append(element('rFonts',{'ascii':FONT,'hAnsi':FONT}));pr.append(element('color',{'val':INK}));pr.append(element('sz',{'val':19}));r.append(pr);x=element('t');x.text=label if len(label)<82 else label[:79]+'…';r.append(x);h.append(r);p._p.append(h);run(p,'\t00',9.5,True,RED);idx.append(p)
 index_group('Contenido',[(p,l) for p,l in head_entries if not l.startswith('Anexo')],True,7)
 index_group('Índice de anexos',[(p,l) for p,l in head_entries if l.startswith('Anexo')],False,5)
 index_group('Lista de figuras',figure_entries,True,6)
@@ -309,7 +309,7 @@ with fitz.open(pdf) as f:
 d.save(doc);convert()
 with fitz.open(pdf) as f:
  text='\n'.join(p.get_text() for p in f)
- assert len(re.findall(r'(?m)^\[\d+\]',text))>=29
+ assert len(re.findall(r'(?m)^\s*\[\d+\]',text))>=29
  assert '18.5' in text and '60.7' in text and 'Anexo K' in text
  pages=len(f)
  print('Páginas:',pages,'tablas:',len(table_entries),'figuras:',len(figure_entries),'índice:',len(idx))
