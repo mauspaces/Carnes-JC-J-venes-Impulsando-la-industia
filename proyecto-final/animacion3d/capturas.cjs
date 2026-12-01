@@ -23,7 +23,8 @@ const GPU = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swift
 
 (async () => {
   const b = await chromium.launch({ args: GPU });
-  for (const [archivo, w, h, k, cfg] of FIGURAS) {
+  for (const [archivo, w, h, k0, cfg] of FIGURAS) {
+    const k = +(process.env.ESCALA || k0);
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: k });
     await p.goto('file://' + path.join(__dirname, 'index.html') + '?quieto');
     await p.waitForFunction(() => window.__ubica);
@@ -34,7 +35,7 @@ const GPU = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swift
   }
   // Explicador del portal: entrada decidida y caso "solo lee una zona" (con su HUD)
   for (const [archivo, s] of [['portal-entrada-3d.png', 4.6], ['portal-revision-3d.png', 21.5]]) {
-    const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
+    const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: +(process.env.ESCALA || 2) });
     await p.goto('file://' + path.join(__dirname, 'portal-rfid.html') + '?quieto');
     await p.waitForFunction(() => window.__portal);
     await p.addStyleTag({ content: '.btn, .todo { visibility: hidden !important; }' });
