@@ -81,6 +81,9 @@ jobs:
           name: UbicaJC-paquete-revision
           path: |
             entrega/inicio.html
+            entrega/reporte-final/UbicaJC_Reporte_Integral.pdf
+            entrega/reporte-final/UbicaJC_Reporte_Integral.docx
+            proyecto-final/figuras3d/layout-3d.png
             entrega/REVISION.txt
             entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf
             entrega/Proyecto_Final_UbicaJC_IEEE_borrador.docx

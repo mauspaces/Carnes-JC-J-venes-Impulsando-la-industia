@@ -8,13 +8,13 @@ Las fechas, aprobaciones y avances históricos no comprobados se identifican com
 |---|---|---|---|
 | 1 | Octubre de 2026; día pendiente de confirmar | Mauro, representante del equipo | Recorrido: recepción de canales, corte, vacío, embalaje, valor agregado y cámaras. Se observó captura en Odoo y papel. El personal describió el sistema anterior Zorro y dificultades ante falta de internet. Se identificó el riesgo de discrepancias entre registro y ubicación física. |
 | 2 | 26 de octubre de 2026 | Mauro, Héctor y Francisco | Visita de finalistas y reunión con el subdirector. La empresa mostró una plataforma de ubicaciones similar a la propuesta inicial. Se recibió orientación para seguir innovando y buscar valor adicional. |
-| 3 | Por confirmar | Mauro | Conversación con Logística y Sistemas: plataforma con vista 3D y varias áreas; se mencionaron conteos cíclicos y evaluación de etiquetas RFID para frío. No se observaron las funciones de analítica propuestas; no se puede concluir que la plataforma carezca de ellas. |
+| 3 | 12 de noviembre de 2026 (fecha programada; confirmar correspondencia con visita realizada) | Mauro | Conversación con Logística y Sistemas: plataforma con vista 3D y varias áreas; se mencionaron conteos cíclicos y evaluación de etiquetas RFID para frío. No se observaron las funciones de analítica propuestas; no se puede concluir que la plataforma carezca de ellas. |
 
 **Evidencia de programación de la visita 2.** Aviso del programa para los equipos de Fase 3: lunes 26 de octubre de 2026, llegada 13:45 h, recorrido de 14:00 a 15:00 h y reunión con el subdirector a partir de las 15:00 h. Se autorizó la participación de todos los integrantes; en la visita anterior solo podía asistir un representante por equipo. Se solicitó actualizar los formatos de acceso para el periodo del 26 de octubre al 8 de diciembre. El aviso acredita la programación, no la entrega efectiva de los formatos ni la duración real de las actividades. La asistencia indicada en la tabla corresponde al relato del equipo.
 
 La fecha exacta de la visita 1, posiblemente anterior a la entrega del anteproyecto, y la fecha de la visita 3 se mantienen pendientes de confirmación.
 
-Posible cuarta visita: asistencia no confirmada; no se contabiliza como actividad realizada. Las fotografías y el plano solo deben difundirse con autorización de la empresa.
+El rol oficial asignó al equipo 21 una visita el jueves 12 de noviembre de 2026, de 14:40 a 15:10 h, y otra el jueves 26 de noviembre, de 14:40 a 15:10 h. Los roles enumeran integrantes y asesor, pero no certifican asistencia. La visita del 26 de noviembre queda como programada, asistencia no confirmada; no se contabiliza como actividad realizada. Las fotografías y el plano solo deben difundirse con autorización de la empresa.
 
 ## Anexo E. Control de cambios
 
