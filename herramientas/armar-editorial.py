@@ -19,7 +19,7 @@ import fitz
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch,FancyArrowPatch
+from matplotlib.patches import FancyBboxPatch,FancyArrowPatch,Polygon,Rectangle,Arc
 SRC=Path(sys.argv[1]);OUT=Path(sys.argv[2]);OUT.mkdir(parents=True,exist_ok=True)
 FIG=OUT/'figuras';FIG.mkdir(exist_ok=True)
 RED='A51A2D';INK='302A27';MUTE='70645E';CREAM='F3EFE9';GRID='D8CFC7';FONT='Liberation Sans'
@@ -206,12 +206,32 @@ for x in (2.45,5.1,7.75):arrow(a,x,2.44,x+.3,2.44)
 box(a,.4,.3,3.0,.9,'ANALÍTICA EXPERIMENTAL','Regla · IA · SimPy');box(a,3.75,.3,3.1,.9,'PLATAFORMA VIGENTE','Autoridad por acordar');box(a,7.2,.3,2.85,.9,'ODOO','Conexión no ejecutada')
 arrow(a,6.5,1.92,5.4,1.2,True);arrow(a,6.85,.75,7.2,.75,True);arrow(a,3.75,.75,3.4,.75,True)
 a.text(.1,.06,'Doble escaneo confirma identidad y posición en la aplicación. Discontinua: integración propuesta.',fontsize=8,color=C(MUTE));save(f,'arquitectura.png')
-f,a=canvas(2.9)
-for x,t,z in [(.15,'ZONA A','Exterior'),(2.8,'ZONA B','Interior'),(5.45,'ORDEN DE LECTURA','A → B: entrada\nB → A: salida'),(8.1,'CONCILIACIÓN','Master y cámara\nOrden de surtido')]:box(a,x,1.65,2.25,.92,t,z,x>8)
-for x in (2.4,5.05,7.7):arrow(a,x,2.11,x+.4,2.11)
-box(a,.15,.3,4.95,.92,'LECTURA AMBIGUA','Revisión física; no alterar inventario');box(a,5.45,.3,4.9,.92,'EVIDENCIA CONSISTENTE','Registrar cruce; confirmar posición mediante escaneo')
-arrow(a,6.5,1.65,2.6,1.22,True);arrow(a,9.2,1.65,7.9,1.22)
-a.text(.15,.05,'Esquema conceptual. No representa una instalación industrial ejecutada.',fontsize=8,color=C(MUTE));save(f,'portal.png')
+# Engineering concept: two sensing zones, not a claim of installed equipment.
+f,a=canvas(4.15)
+a.add_patch(Rectangle((.2,1.25),10.1,2.4,facecolor='#F8F5F1',edgecolor=C(GRID)))
+a.add_patch(Rectangle((5.1,1.25),5.2,2.4,facecolor='#E9E3DB',edgecolor='none'))
+a.text(.45,3.42,'EXTERIOR',weight='bold',color=C(MUTE),fontsize=10)
+a.text(9.95,3.42,'CÁMARA FRIGORÍFICA',weight='bold',color=C(MUTE),fontsize=10,ha='right')
+# doorway/cross-section and conceptual sensing fields
+a.plot([5.1,5.1],[1.25,1.78],lw=7,color='#A39A90',solid_capstyle='butt');a.plot([5.1,5.1],[3.08,3.65],lw=7,color='#A39A90',solid_capstyle='butt')
+for x,zone in [(3.55,'A'),(6.65,'B')]:
+ a.add_patch(Rectangle((x-.63,1.47),1.26,1.92,facecolor=C(RED),alpha=.08,edgecolor=C(RED),linestyle='--',lw=1.2))
+ a.add_patch(Rectangle((x-.23,3.04),.46,.27,facecolor=C(RED),edgecolor='none'))
+ for r in [.45,.75,1.05]:a.add_patch(Arc((x,3.0),r,r,theta1=205,theta2=335,edgecolor=C(RED),lw=1.2,alpha=.8))
+ a.text(x,1.61,'ZONA '+zone,ha='center',fontsize=10,weight='bold',color=C(RED))
+# pallet visual, drawn in orthographic top view, plus barcode/tag on exterior
+a.add_patch(Rectangle((.8,2.0),1.46,.88,facecolor='#B7A391',edgecolor='#786553',lw=1.1))
+for x in [.88,1.34,1.8]:
+ for y in [2.08,2.48]:a.add_patch(Rectangle((x,y),.37,.32,facecolor='#DCCBB5',edgecolor='#9B8771',lw=.7))
+a.add_patch(Rectangle((2.02,2.48),.19,.15,facecolor='white',edgecolor=C(RED),lw=1.1))
+a.text(1.52,1.83,'Tarima + etiqueta exterior',ha='center',fontsize=8.3,color=C(MUTE))
+arrow(a,2.55,2.48,8.9,2.48)
+a.text(8.9,2.65,'Entrada A → B',ha='right',fontsize=9.4,weight='bold',color=C(RED))
+arrow(a,8.9,2.06,7.35,2.06);a.text(8.9,1.89,'Salida B → A',ha='right',fontsize=8.6,color=C(MUTE))
+a.text(5.1,3.82,'CORTINA / UMBRAL DE PASO',ha='center',fontsize=9.5,weight='bold',color=C(RED))
+box(a,.2,.22,4.9,.78,'Lecturas incompletas o ambiguas','Revisión física · sin ajuste automático')
+box(a,5.4,.22,4.9,.78,'Orden de paso consistente','Evidencia de cruce · confirmar rack por escaneo',True)
+a.text(.2,.035,'Esquema de principio; cobertura, separación, montaje y seguridad pendientes de ensayo.',fontsize=8.3,color=C(MUTE));save(f,'portal.png')
 f,ax=plt.subplots(1,2,figsize=(10.5,3.3),dpi=200)
 for a,l,v,title in [(ax[0],['Referencia','+ Escáner','+ UbicaJC','+ RFID'],[39.9,38.5,4.7,1.5],'Búsqueda · min/día'),(ax[1],['Azar','Regla','Regla + RFID','IA','IA + RFID'],[47.1,28.1,18.5,30.2,20.5],'Fantasmas · por día')]:
  a.barh(l,v,color=[C(RED) if x==min(v) else '#BDAAA3' for x in v],height=.55);a.invert_yaxis();a.set_xlim(0,max(v)*1.23);a.set_title(title,loc='left',weight='bold');a.spines[['top','right','left']].set_visible(False);a.grid(axis='x',alpha=.22);a.set_axisbelow(True)
@@ -229,6 +249,28 @@ for j in range(4):a.text(4.1+(j+.5)*1.5,2.37,'SEM '+str(j+1),ha='center',weight=
 for i,l in enumerate(['Línea base y metas','Instalación y capacitación','Operación en paralelo','Análisis y decisión']):
  y=1.93-i*.48;a.text(.1,y,l,va='center',fontsize=10,weight='bold');a.add_patch(FancyBboxPatch((4.1+i*1.5,y-.15),1.35,.3,boxstyle='round,pad=.01',fc=C(RED),ec='none'))
 a.text(.1,.08,'Hitos: autorización → ensayo técnico → indicadores → escalar, ajustar o detener.',fontsize=8.4,color=C(MUTE));save(f,'piloto.png')
+# Extract the sensitivity grid directly from the versioned result, avoiding
+# a second manually maintained numerical dataset.
+source=Path('proyecto-final/simulacion/resultados_planta.md').read_text(encoding='utf-8')
+block=source.split('## Sensibilidad: ubicaciones fantasma',1)[1].split('## ',1)[0]
+rows=[]
+for l in block.splitlines():
+ if re.match(r'^\|\s*\d+\s*\|',l):
+  rows.append([float(v.strip()) for v in l.strip().strip('|').split('|')])
+assert len(rows)==7,rows
+x=[r[0] for r in rows]
+f,axs=plt.subplots(1,2,figsize=(10.5,3.65),dpi=220)
+for a,cols,title,ylabel in [(axs[0],[1,2,3],'Tiempo de búsqueda','min / día'),(axs[1],[4,5,6],'Tiempo de carga con FEFO*','min / camión')]:
+ for j,(col,label,color,marker) in enumerate(zip(cols,['Referencia','UbicaJC','UbicaJC + RFID'],['#70645E','#B58E79','#A51A2D'],['o','s','D'])):
+  a.plot(x,[r[col] for r in rows],color=color,marker=marker,ms=4,lw=1.8,label=label)
+ a.set_title(title,loc='left',weight='bold',fontsize=11);a.set_ylabel(ylabel,fontsize=8.5)
+ a.set_xlabel('Discrepancias supuestas por salida (%)',fontsize=8.5);a.set_xticks(x);a.tick_params(labelsize=8)
+ a.grid(axis='y',alpha=.23);a.spines[['top','right']].set_visible(False)
+axs[1].axvspan(8,10,color='#A51A2D',alpha=.07);axs[1].axvspan(12,15,color='#B58E79',alpha=.09)
+axs[0].legend(loc='upper left',frameon=False,fontsize=8)
+f.subplots_adjust(left=.08,right=.975,bottom=.2,top=.84,wspace=.37)
+f.text(.08,.035,'* FEFO en las alternativas UbicaJC; referencia modelada por cercanía. No son datos medidos.',fontsize=8,color=C(MUTE))
+save(f,'sensibilidad.png')
 def figure(at,name,code,title):
  p=at.insert_paragraph_before();fmt(p,after=3,before=5,keep=True,line=1);p.alignment=WD_ALIGN_PARAGRAPH.CENTER;p.add_run().add_picture(str(FIG/name),width=Inches(6.72))
  q=para(at,'Fig. '+code+'. '+title+' Fuente: elaboración propia.',9,False,MUTE,7);caption(q);figure_entries.append((q,'Figura '+code+' · '+title))
@@ -244,11 +286,13 @@ figure(refs,'portal.png','5','Secuencia conceptual de lectura y conciliación RF
 para(refs,'Control crítico: un cruce no confirma un rack. Si la dirección o el identificador son ambiguos, se genera revisión física.',10,True,RED)
 head(refs,'Comparación experimental y alternativas',2);para(refs,'El modelo de planta estima tiempos; el modelo de conteos compara estrategias con igual presupuesto de verificaciones. Son experimentos sintéticos independientes.')
 figure(refs,'resultados.png','6','Comparación de escenarios de planta y estrategias de conteo (simulados).')
+figure(refs,'sensibilidad.png','7','Sensibilidad de la búsqueda y carga ante la incidencia supuesta de discrepancias; 7 puntos simulados.')
+para(refs,'Las alternativas de trazabilidad reducen búsquedas en los siete puntos. La carga con FEFO cruza la referencia entre 8 y 10% con RFID y entre 12 y 15% sin portal. Estos cruces son operativos, no financieros ni umbrales medidos.',10,False,INK)
 newtable(refs,'VII','Comparación de alternativas de implementación',[['Alternativa','Ventaja propuesta','Límite / condición'],['Código de barras + doble confirmación','Reutiliza lectores; confirma identidad y posición.','Medir disciplina de registro y ciclo.'],['Regla de supervisor + RFID','Mejor resultado de fantasmas en el experimento.','Lectura industrial y dirección por validar.'],['Isolation Forest + RFID','Segunda opinión para anomalías.','No supera a la regla en esta evaluación circular.'],['Integración a plataforma vigente','Evita duplicar registros.','Autoridad, seguridad, API y permisos por acordar.']],[1.8,2.35,2.71])
 para(refs,'FEFO: con 15% de fantasmas, la carga simulada con RFID es 18.9 min sin FEFO y 24.8 con FEFO; referencia 28.2. No se recomienda omitir la política de Calidad; reducir búsqueda no equivale a ahorro neto de montacargas.')
-figure(refs,'flujo.png','7','Flujo conceptual de localización y conteo dirigido.')
+figure(refs,'flujo.png','8','Flujo conceptual de localización y conteo dirigido.')
 head(refs,'Piloto y control de riesgos',2)
-figure(refs,'piloto.png','8','Programación propuesta del piloto posterior a autorización.')
+figure(refs,'piloto.png','9','Programación propuesta del piloto posterior a autorización.')
 newtable(refs,'VIII','Matriz de riesgos propuesta',[['Riesgo','Prioridad','Mitigación y evidencia de cierre'],['Dirección RFID incierta','Alta','Dos zonas; 200 pasadas por condición, revisión y respaldo de código de barras.'],['Sin línea base real','Alta','Auditoría y cronometraje estratificados; incertidumbre.'],['Duplicación ERP o pérdida de eventos','Alta','Autoridad única, idempotencia, reinicios y conciliación.'],['Sobrecarga o exposición al frío','Alta','Medir ciclo total y ergonomía; capacitación con Logística y RH.'],['Costo no recuperable','Alta','Cotización completa y beneficio monetizable validado.'],['Seguridad OT y difusión','Alta','Permisos, acceso mínimo, segmentación y respaldo.']],[2.05,.8,4.01])
 para(refs,'Escalar solo con aceptación técnica, seguridad y beneficio comprobado; ajustar o detener si no se cumplen los umbrales. Prioridades propuestas, no aprobadas por la empresa.')
 head(refs,'Ficha técnica y trazabilidad de entregables',2)
