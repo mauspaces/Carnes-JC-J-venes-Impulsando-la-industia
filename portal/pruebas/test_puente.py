@@ -87,11 +87,6 @@ class EstadoPuente(unittest.TestCase):
     def test_antenas_debe_ser_1_o_2(self):
         self.assertNotEqual(puente.validar(ev("paso", tag="04A1B2C3", antenas=3)), [])
 
-    def test_reinicio_de_la_placa_con_cola_pendiente_cuenta_perdidos(self):
-        self.e.recibir(ev("latido", seq=0, cola=7))          # la placa tenía 7 eventos sin enviar
-        self.e.recibir(ev("latido", seq=0, arranque=99))     # se reinició (otro arranque): esos 7 se perdieron
-        self.assertEqual(self.e.foto()["placas"][0]["perdidos"], 7)
-
     def test_metricas_para_el_ensayo_de_aceptacion(self):
         self.e.recibir([ev("paso", seq=0, tag="04A1B2C3", dir="entrada", antenas=2),     # seq empieza en 0
                         ev("paso", seq=1, tag="04D5E6F7", dir="desconocida", antenas=2),

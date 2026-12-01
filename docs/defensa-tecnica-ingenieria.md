@@ -8,7 +8,7 @@ Respuestas cortas a las preguntas difíciles de un jurado de Sistemas, Logístic
 Con un lector, no: lo deduce y se puede equivocar. Si cada antena lee 90 % de los cruces, una cuarta parte de los pasos quedaría al revés sin aviso (24.9 %, `portal/analisis/resultados.md`). Por eso proponemos **dos antenas** (afuera y adentro): la dirección sale del orden de lectura y lo dudoso va a revisión (0 % al revés en el mismo análisis). El firmware ya soporta los dos modos.
 
 **¿Y si se pierde una lectura o se cae la red?**
-La placa guarda los eventos en una cola y los reintenta. El puente no acepta un evento dos veces (`dispositivo, arranque, seq` único en SQLite), cuenta los que nunca llegaron (`perdidos`) y, si el navegador se desconecta, le reenvía lo que se perdió. Lo que la placa tenía en memoria al reiniciarse se cuenta como perdido. Falta guardar la cola en flash.
+La placa guarda los eventos en una cola y los reintenta. El puente no acepta un evento dos veces (`dispositivo, arranque, seq` único en SQLite), cuenta los que nunca llegaron (`perdidos`) y, si el navegador se desconecta, le reenvía lo que se perdió. Lo que la placa tenía en memoria si se va la luz **no se puede detectar**: hay que guardar la cola en flash (pendiente).
 
 **¿El portal cambia el inventario por su cuenta?**
 No. El paso que no cuadra (tarima en otra cámara, salida sin entrada, una sola antena) sale marcado **"Revisar"** para un conteo. El inventario oficial cambia con el escaneo de posición.

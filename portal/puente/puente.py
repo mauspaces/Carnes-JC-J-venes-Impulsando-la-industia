@@ -122,7 +122,6 @@ class Estado:
         self._lock = threading.Lock()
         self._vistos = {}           # (disp, arranque) -> set(seq)
         self._placas = {}           # disp -> info
-        self._historial = {}        # disp -> arranques vistos, arranque actual, última cola reportada, perdidos previos
         self._puertas = {}          # camara -> {estado, desde, abierta_s}
         self._temps = {}            # camara -> {c, recibido}
         self._dentro = {}           # tag -> camara donde entró (si está dentro)
@@ -256,20 +255,9 @@ class Estado:
         if placa is None or not placa["en_linea"]:
             self._placas[disp] = placa = {"dispositivo": disp, "camara": cam, "en_linea": True}
             self._difundir({"evento": "placa", "datos": dict(placa)})
-        arr = ev["arranque"]
-        vistos = self._vistos[(disp, arr)]
-        hist = self._historial.setdefault(disp, {"arranques": set(), "actual": None, "cola": 0, "previos": 0})
-        if arr not in hist["arranques"]:
-            if hist["actual"] is not None:  # la placa se reinició: lo que tenía en cola (RAM) se perdió
-                anterior = self._vistos[(disp, hist["actual"])]
-                hist["previos"] += hist["cola"] + (max(anterior) + 1 - len(anterior))
-            hist["arranques"].add(arr)
-            hist["actual"], hist["cola"] = arr, 0
-        if tipo == "latido" and arr == hist["actual"]:
-            hist["cola"] = ev.get("cola") or 0
+        vistos = self._vistos[(disp, ev["arranque"])]
         # seq es consecutivo desde 0 en cada arranque: los huecos son eventos que la placa descartó o no llegaron
-        placa.update(camara=cam, ultimo=ev["recibido"], _t=self.reloj(),
-                     perdidos=hist["previos"] + max(vistos) + 1 - len(vistos))
+        placa.update(camara=cam, ultimo=ev["recibido"], _t=self.reloj(), perdidos=max(vistos) + 1 - len(vistos))
         if tipo == "latido":
             placa.update(rssi=ev.get("rssi"), cola=ev.get("cola"))
         elif tipo == "temp":
