@@ -224,9 +224,9 @@ const portada = [
 ];
 if (nota) portada.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 60, after: 40 }, children: enLinea(nota, { size: 16, italics: true, color: GRIS }) }));
 if (resumen) portada.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { before: 140, after: 60 }, indent: { left: 360, right: 360 },
-  children: [new TextRun({ text: 'Resumen—', font: FUENTE, size: 18, bold: true, italics: true }), ...enLinea(resumen, { size: 18, bold: true })] }));
+  children: [new TextRun({ text: 'Resumen—', font: FUENTE, size: 18, bold: true, italics: true }), ...enLinea(resumen, { size: 19 })] }));
 if (claves) portada.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { before: 0, after: 100 }, indent: { left: 360, right: 360 },
-  children: [new TextRun({ text: 'Palabras clave—', font: FUENTE, size: 18, bold: true, italics: true }), ...enLinea(claves, { size: 18, bold: true })] }));
+  children: [new TextRun({ text: 'Palabras clave—', font: FUENTE, size: 18, bold: true, italics: true }), ...enLinea(claves, { size: 18 })] }));
 
 // ---------- Encabezado y pie ----------
 const logos = fs.readFileSync(path.join(ASSETS, 'encabezado-oficial.jpg'));
