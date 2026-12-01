@@ -7,11 +7,11 @@
 | Dato | Fuente de verdad | Por qué |
 |---|---|---|
 | Producto, lote, fechas de producción y caducidad, kilos y cajas | Odoo | Ya se capturan ahí en producción y embalaje |
-| Posición física de cada tarima (cámara, rack y nivel) | UbicaJC | Se confirma con doble escaneo o con el portal RFID, en el momento del movimiento |
+| Posición física de cada tarima (cámara, rack y nivel) | Plataforma autorizada por Sistemas | Se confirma con doble escaneo y conciliación física; el portal genera evidencia, no autoriza ajustes |
 | Pedidos y órdenes de salida | Odoo | UbicaJC solo indica qué tarima sacar (FEFO) y confirma la salida |
-| Entradas y salidas por la cortina, puerta y temperatura | Portal RFID → UbicaJC | Son eventos que hoy no registra ningún sistema |
+| Entradas y salidas por la cortina, puerta y temperatura | Portal RFID → UbicaJC | Son eventos adicionales propuestos; verificar cobertura de la plataforma vigente |
 
-UbicaJC no duplica el inventario: lee de Odoo lo que ya existe y le escribe solo los movimientos confirmados.
+La integración propuesta no debe duplicar el inventario: la plataforma autorizada leerá de Odoo y escribirá solo movimientos confirmados, previa conciliación. La demostración no tiene conexión a Odoo.
 
 ## Cómo se representa en Odoo
 
@@ -19,7 +19,7 @@ Se usan funciones estándar del módulo de Inventario, sin programar módulos nu
 
 | En UbicaJC | En Odoo | Nota |
 |---|---|---|
-| Posición `C3A-R07-N3` | Ubicación interna (`stock.location`) hija de la ubicación de la cámara, con el mismo código como código de barras | Unas 800 posiciones (160 racks de 5 niveles); se cargan una vez desde un archivo |
+| Posición `C3A-R07-N3` | Ubicación interna (`stock.location`) hija de la ubicación de la cámara, con el mismo código como código de barras | 720 niveles (144 racks de 5 niveles), con 2,160 plazas teóricas si se confirman tres tarimas por nivel. Validar el plano y definir código de plaza antes de cargar |
 | Tarima (etiqueta master) | Paquete (`stock.quant.package`) con el número de la master como nombre | Requiere activar "Paquetes" en Inventario |
 | Lote | Lote (`stock.lot`) con fecha de caducidad | Requiere "Lotes y números de serie" y "Fechas de caducidad" |
 | Producto `RES-1101` | Producto (`product.product`), referencia interna | Ya existe |
@@ -40,12 +40,12 @@ Se usan funciones estándar del módulo de Inventario, sin programar módulos nu
 ## Sin internet y sin duplicados
 
 - UbicaJC corre en un servidor dentro de la planta. Sin internet sigue operando y guarda los movimientos en una cola, como ya lo muestra el prototipo.
-- Cada movimiento tiene un identificador único (`MOV-000123`) que se guarda como referencia en la transferencia de Odoo. Antes de crearla se busca esa referencia: si ya existe, no se repite. Así reintentar siempre es seguro, igual que en el contrato del portal (Anexo A).
+- Se propone una clave de idempotencia global por movimiento, una restricción única en la integración y confirmación transaccional o conciliación antes de reintentar. Buscar una referencia por sí solo no impide duplicados concurrentes. El puente RFID ya deduplica eventos en SQLite, pero la aplicación web no implementa este mecanismo para Odoo.
 - Si Odoo rechaza un movimiento (por ejemplo, el paquete ya salió), queda en una bandeja de revisión para el supervisor; no se pierde ni se fuerza.
 
 ## Interfaz técnica
 
-- La API externa de Odoo. En la versión 19 se documenta la API JSON-2: `POST /json/2/<modelo>/<método>` (por ejemplo, `stock.quant.package/search_read`), autenticada con una clave de API en el encabezado `Authorization` [7] [V]. La misma documentación marca como obsoletas las interfaces XML-RPC y JSON-RPC, con retiro previsto en Odoo 22 [7] [V]. Si la planta usa una versión anterior, se usaría XML-RPC.
+- La API externa de Odoo. En la versión 19 se documenta la API JSON-2: `POST /json/2/<modelo>/<método>` (por ejemplo, `stock.quant.package/search_read`), autenticada con una clave de API en el encabezado `Authorization` [7]. La misma documentación marca como obsoletas las interfaces XML-RPC y JSON-RPC, con retiro previsto en Odoo 22 [7]. Si la planta usa una versión anterior, Sistemas evaluará XML-RPC o una interfaz propia según edición, permisos y despliegue. La API externa de Odoo Online requiere un plan compatible.
 - Un usuario de integración propio, con permisos solo de Inventario, y su propia clave de API. Nada de contraseñas de personas.
 - Conexión solo desde el servidor de la planta, por HTTPS.
 
@@ -57,9 +57,9 @@ UbicaJC no compite con ella: publica sus eventos (pasos por el portal, movimient
 
 | Fase | Qué se hace | Riesgo para la operación |
 |---|---|---|
-| 0. Solo lectura | UbicaJC lee de Odoo en una copia de prueba de la base | Ninguno |
-| 1. Escritura en prueba | Se escriben transferencias en la copia de prueba y se comparan con lo físico | Ninguno |
-| 2. Piloto | Una cámara en producción, con el registro actual en paralelo | Bajo: se puede apagar sin perder datos |
+| 0. Solo lectura | UbicaJC lee de una copia de prueba autorizada y minimizada | Bajo, sujeto a seguridad y acceso |
+| 1. Escritura en prueba | Se escriben transferencias en la copia de prueba y se comparan con casos conocidos | Bajo, ambiente aislado |
+| 2. Piloto | Una cámara en paralelo; sin escritura productiva hasta autorización expresa | Controlado, con reversión y conciliación |
 | 3. Todas las cámaras | Se retira el registro manual | Se decide con los resultados del piloto |
 
 ## Lo que necesitamos de sistemas de Carnes JC
