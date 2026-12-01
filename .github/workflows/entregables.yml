@@ -6,7 +6,10 @@ on:
     paths:
       - 'proyecto-final/**'
       - 'herramientas/**'
-      - 'prototipo/capturas/**'
+      - 'prototipo/**'
+      - 'portal/**'
+      - 'docs/**'
+      - 'entrega/inicio.html'
       - 'anteproyecto/assets/**'
       - '.github/workflows/entregables.yml'
   workflow_dispatch:
@@ -28,7 +31,7 @@ jobs:
       - name: Instalar dependencias
         run: |
           sudo apt-get update
-          sudo apt-get install -y libreoffice-writer fonts-liberation poppler-utils
+          sudo apt-get install -y libreoffice-writer libreoffice-impress fonts-liberation poppler-utils
           npm install --prefix "$RUNNER_TEMP/ubicajc-node" docx@9.5.1
           python -m pip install python-pptx
       - name: Generar reporte y presentación
@@ -41,6 +44,14 @@ jobs:
           pdfinfo entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf
           pdftotext entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf "$RUNNER_TEMP/reporte.txt"
           grep -qi 'beneficio neto mensual' "$RUNNER_TEMP/reporte.txt"
+          grep -qi 'FEFO' "$RUNNER_TEMP/reporte.txt"
+          grep -q '18.5' "$RUNNER_TEMP/reporte.txt"
+          mkdir -p revision-visual/reporte revision-visual/presentacion
+          pdftoppm -r 95 -png entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf revision-visual/reporte/pagina
+          soffice -env:UserInstallation=file://"$RUNNER_TEMP/lo-slides" --headless --convert-to pdf --outdir entrega entrega/Presentacion_UbicaJC_borrador.pptx
+          test -s entrega/Presentacion_UbicaJC_borrador.pdf
+          pdftoppm -r 95 -png entrega/Presentacion_UbicaJC_borrador.pdf revision-visual/presentacion/lamina
+          printf 'Revision: %s\n' "$GITHUB_SHA" > entrega/REVISION.txt
       - uses: actions/upload-artifact@v4
         with:
           name: UbicaJC-entregables-revision
@@ -48,4 +59,57 @@ jobs:
             entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf
             entrega/Proyecto_Final_UbicaJC_IEEE_borrador.docx
             entrega/Presentacion_UbicaJC_borrador.pptx
+            entrega/Presentacion_UbicaJC_borrador.pdf
+          if-no-files-found: error
+      - name: Comprobar accesos locales del centro de demostración
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Links(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  if tag != "a":
+                      return
+                  href = dict(attrs).get("href", "")
+                  if href and "://" not in href and not href.startswith("#"):
+                      assert (Path("entrega") / href).is_file(), href
+          Links().feed(Path("entrega/inicio.html").read_text(encoding="utf-8"))
+          print("Accesos locales comprobados")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UbicaJC-paquete-revision
+          path: |
+            entrega/inicio.html
+            entrega/REVISION.txt
+            entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf
+            entrega/Proyecto_Final_UbicaJC_IEEE_borrador.docx
+            entrega/Presentacion_UbicaJC_borrador.pptx
+            entrega/Presentacion_UbicaJC_borrador.pdf
+            prototipo/demo.html
+            prototipo/index.html
+            prototipo/decisiones.html
+            proyecto-final/animacion3d/index.html
+            proyecto-final/animacion3d/UbicaJC_gemelo3d.mp4
+            proyecto-final/ia/resultados.md
+            proyecto-final/ia/CONTRATO-PILOTO.md
+            proyecto-final/simulacion/resultados_planta.md
+            proyecto-final/simulacion/figuras/fig3_planta_escenarios.png
+            config/camaras.json
+            portal/puente/puente.py
+            portal/puente/tags.json
+            portal/puente/antenas.json
+            portal/puente/monitor.html
+            portal/simulador/simulador.py
+            portal/README.md
+            portal/CONTRATO.md
+            portal/UHF-VALIDACION.md
+            docs/plan-trabajo-editable.md
+            docs/defensa-jurado.md
+            docs/defensa-tecnica-ingenieria.md
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UbicaJC-revision-visual-documentos
+          path: revision-visual/
           if-no-files-found: error
