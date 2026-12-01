@@ -66,7 +66,7 @@ Con un solo lector no se conoce la dirección: el puente la deduce (si el últim
 | Ubicaciones erróneas (fantasma) | 15% de las salidas (se prueba 5% y 30%) | Supuesto |
 | Búsqueda media cuando hay una ubicación errónea | 10 min | Supuesto |
 | Errores que evita el doble escaneo y el RFID | 90% y 97% | Supuesto |
-| Tasa de lectura del portal | 80% (rango publicado entre 62% y 98%) | Supuesto, apoyado en [4] |
+| Tasa de lectura del portal | 80% (rango publicado entre 62% y 98%) | Supuesto, apoyado en [5] |
 | Escaneo adicional por movimiento | 15 s con doble escaneo y 3 s con RFID | Supuesto |
 
 ## Anexo C. Resultados completos y sensibilidades (simulados)
@@ -100,9 +100,9 @@ Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. *
 
 | Fuente | Qué aporta | Tipo | Confianza |
 |---|---|---|---|
-| Eskimo Cold Storage (RFID Journal, 2014) | El caso más parecido: almacén de congelados con lectores UHF y una etiqueta por tarima | Prensa especializada y el integrador | Media |
+| Eskimo Cold Storage (RFID Journal, 2014) | El caso más parecido: almacén de congelados con lectores RFID en 20 pasillos; costo y ahorro de unos 100,000 USD en cuatro meses | Prensa especializada; cifras de la empresa | Media |
 | DeHoratius y Raman (2008) | 65% de ~370,000 registros de inventario inexactos | Artículo revisado, comercio minorista | Alta |
-| Laniel y Émond (2010) | Lectura RFID a 915 MHz: 97.6% con enlatados y 61.9% con carne fresca | Artículo | Media-alta |
+| Laniel y Émond (2010) | Lectura RFID a 915 MHz en contenedor refrigerado: 97.6% con vegetales enlatados, 61.9% con carne fresca y 57.1% con pan congelado | Artículo revisado | Alta |
 | Universidad de Arkansas (2008) | 13% menos inventario subestimado con RFID | Estudio, comercio minorista | Alta |
 | Proyecto Zipper (GS1 US y Auburn) | Exactitud de inventario de 63% a 95% con RFID | Estudio, comercio minorista | Media-alta |
 | Odoo 19, documentación | Lotes con caducidad, FEFO, ubicaciones y paquetes | Documentación del fabricante | Alta |
@@ -128,12 +128,14 @@ I = r'''
 | Salidas sin registro | 3% de las tarimas surtidas | Supuesto |
 | Reubicaciones sin registro | 0.8 por día | Supuesto |
 | El surtidor reporta "no encontrado" | 35% de las veces | Supuesto |
-| Lectura del portal RFID | 85% | Supuesto, a medir en el piloto [4] |
+| Lectura del portal RFID | 85% | Supuesto, a medir en el piloto [5] |
 | Precio de referencia | $120 por kg | Supuesto del reporte |
-| Isolation Forest | 60 árboles, muestra de 256 | Valores usuales del método [5] |
+| Isolation Forest | 60 árboles, muestra de 256 | Valores usuales del método [6] |
 
 '''
-final = rep + A + C + "\n" + anx.rstrip() + "\n" + G + I + ia
+odoo = leer("odoo", "diseno-conexion-odoo.md")
+odoo = "\n## Anexo J. Diseño de la conexión con Odoo\n" + odoo[odoo.index("\n"):].replace("\n## ", "\n### ")
+final = rep + A + C + "\n" + anx.rstrip() + "\n" + G + I + ia + odoo
 final = final.replace("Seguimiento semanal con PPC y PAER (`anexos.md`)", "Seguimiento semanal con PPC y PAER")
 open(os.path.join(raiz, "reporte-pdf.md"), "w", encoding="utf-8").write(final)
 print(len(final.split()), "palabras")

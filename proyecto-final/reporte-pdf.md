@@ -53,7 +53,7 @@ Estas son las causas que identificamos: nada obliga a registrar un movimiento en
 
 La inexactitud de los registros de inventario no es exclusiva de esta empresa. DeHoratius y Raman revisaron cerca de 370,000 registros de 37 tiendas de un minorista y encontraron que el 65% no coincidía con la existencia física [1]. Para un frigorífico, donde además hay lotes con fecha de caducidad y exportación, el costo de no saber dónde está el producto es mayor.
 
-Un caso cercano al nuestro es Eskimo Cold Storage, un almacén de congelados en Estados Unidos que instaló lectores RFID y etiquetas por tarima. Reportó una línea base de 3% de las tarimas mal manejadas y una inversión de 100,000 dólares con retorno de unos cuatro meses [2] [V]. La información proviene de la empresa y del integrador, sin una auditoría independiente.
+Un caso cercano al nuestro es Eskimo Cold Storage, un almacén de congelados en Estados Unidos que instaló lectores RFID en la entrada de 20 pasillos y etiqueta las tarimas de sus dos clientes principales. Según la empresa, el sistema costó unos 100,000 dólares y unos cuatro meses después de instalarse ya había ahorrado esa cantidad, sobre todo en horas de búsqueda de tarimas perdidas [2]. Las cifras las dio la propia empresa, sin una auditoría independiente.
 
 Resolver el problema permite reducir el tiempo que el personal pasa buscando producto, evitar mermas por caducidad, fortalecer la trazabilidad y disminuir la exposición del personal al frío.
 
@@ -87,12 +87,12 @@ UbicaJC no sustituye a Odoo ni a la plataforma nueva de sistemas; es una capa de
 
 1. **Código por posición.** Cada lugar de rack tiene un código único (por ejemplo, C3A-R07-N3: cámara, rack y nivel). Con 16 racks de 5 niveles y 3 tarimas por nivel, una cámara chica tiene 240 posiciones y una de 32 racks tiene 480.
 2. **Doble confirmación.** Toda entrada, salida o cambio de lugar se confirma leyendo la etiqueta de la posición y la etiqueta master de la tarima. Sin las dos lecturas, el movimiento no se da por registrado. Esto ataca la causa de las ubicaciones fantasma.
-3. **Acomodo y salida por caducidad (FEFO).** El sistema sugiere dónde acomodar según el tipo de cámara, el espacio libre y la fecha de caducidad, y al sacar indica qué tarima debe salir primero. Odoo ya maneja lotes con caducidad y la estrategia de salida FEFO, pero sus reglas de acomodo no consideran la caducidad [3] [V].
-4. **Portal RFID en la cortina de cada cámara.** Un lector registra solo cada tarima que entra o sale, de modo que el registro no dependa de que alguien se acuerde de escanear. Es la parte que el personal de sistemas nos comentó que aún no tiene en las cámaras de frío. El portal lee la etiqueta pegada **por fuera del emplaye**, porque el agua y el hielo del producto reducen la lectura: en un estudio con carga refrigerada se leyó 97.6% de las etiquetas en producto enlatado y 61.9% en carne fresca [4] [V]. Por eso lo proponemos con un piloto que mida la tasa de lectura real, y con el código de barras como respaldo. Para el prototipo definimos un contrato de eventos entre el portal (ESP32) y un puente local, con simulador y pruebas automáticas (Anexo A).
+3. **Acomodo y salida por caducidad (FEFO).** El sistema sugiere dónde acomodar según el tipo de cámara, el espacio libre y la fecha de caducidad, y al sacar indica qué tarima debe salir primero. Odoo ya maneja lotes con caducidad y la estrategia de salida FEFO [3], pero su documentación de reglas de acomodo describe criterios por producto, categoría y tipo de paquete, no por caducidad [4].
+4. **Portal RFID en la cortina de cada cámara.** Un lector registra solo cada tarima que entra o sale, de modo que el registro no dependa de que alguien se acuerde de escanear. Es la parte que el personal de sistemas nos comentó que aún no tiene en las cámaras de frío. El portal lee la etiqueta pegada **por fuera del emplaye**, porque el agua y el hielo del producto reducen la lectura: en un estudio a 915 MHz en un contenedor marítimo refrigerado se leyó 97.6% de las etiquetas con vegetales enlatados, 61.9% con carne fresca y 57.1% con pan congelado [5]. Por eso lo proponemos con un piloto que mida la tasa de lectura real, y con el código de barras como respaldo. Para el prototipo definimos un contrato de eventos entre el portal (ESP32) y un puente local, con simulador y pruebas automáticas (Anexo A).
 5. **Conteo cíclico dirigido.** Cuando alguien reporta que una tarima "no está", la posición queda en verificación y se programa un conteo. Los conteos se priorizan por riesgo (posiciones con más movimientos y más tiempo sin revisar). El personal de logística mencionó los conteos cíclicos, así que esto coincide con su práctica.
-6. **Funcionamiento sin internet y conexión con Odoo.** El sistema corre en un servidor dentro de la planta y sincroniza con Odoo cuando hay red. La lectura de productos y lotes se haría por la API de Odoo; no tuvimos acceso, así que se presenta como diseño.
+6. **Funcionamiento sin internet y conexión con Odoo.** El sistema corre en un servidor dentro de la planta y sincroniza con Odoo cuando hay red. Odoo sigue siendo la fuente de verdad de producto, lote y caducidad, y UbicaJC la de la posición física: cada posición de rack se da de alta como ubicación de Odoo, cada tarima como paquete, y cada movimiento confirmado se escribe como transferencia interna, con un identificador que evita duplicados al reintentar. No tuvimos acceso, así que se presenta como diseño, con una implantación por fases que empieza en solo lectura sobre una copia de prueba (Anexo J).
 
-**Modelo de análisis (IA).** Construimos un modelo que cada día decide qué posiciones contar, en lugar de contarlas al azar. Usa Isolation Forest [5], un método de aprendizaje automático que detecta registros fuera de lo común sin necesitar ejemplos etiquetados; eso importa porque en la planta no se sabe de antemano qué registros están mal. Revisa siete variables que el sistema ya registra: el tiempo que la tarima lleva sin moverse comparado con su producto, si ya salieron tarimas más nuevas del mismo producto (FEFO saltado), si el último movimiento se tecleó en vez de escanearse, si se acomodó de noche, cuánto esperó para acomodarse y los reportes de "no encontrado" en su posición y en su rack. Con el portal RFID se suma una regla, que no es IA: si el portal vio salir una tarima sin orden de surtido, esa posición se cuenta primero. Un segundo modelo pronostica las salidas de cada producto y avisa qué tarimas no alcanzarán a salir antes de caducar.
+**Modelo de análisis (IA).** Construimos un modelo que cada día decide qué posiciones contar, en lugar de contarlas al azar. Usa Isolation Forest [6], un método de aprendizaje automático que detecta registros fuera de lo común sin necesitar ejemplos etiquetados; eso importa porque en la planta no se sabe de antemano qué registros están mal. Revisa siete variables que el sistema ya registra: el tiempo que la tarima lleva sin moverse comparado con su producto, si ya salieron tarimas más nuevas del mismo producto (FEFO saltado), si el último movimiento se tecleó en vez de escanearse, si se acomodó de noche, cuánto esperó para acomodarse y los reportes de "no encontrado" en su posición y en su rack. Con el portal RFID se suma una regla, que no es IA: si el portal vio salir una tarima sin orden de surtido, esa posición se cuenta primero. Un segundo modelo pronostica las salidas de cada producto y avisa qué tarimas no alcanzarán a salir antes de caducar.
 
 Como no tuvimos datos de la operación, lo probamos con 90 días **sintéticos** de las seis cámaras, con errores de registro inyectados a tasas supuestas (Anexo I). Con el mismo número de conteos (10 posiciones por día), las ubicaciones fantasma en el sistema bajan en promedio de 43 a 28, y a 21 con la regla del portal; las búsquedas fallidas bajan entre 68% y 79%, y la alerta de caducidad anticipó con al menos 7 días cerca del 70% de los kilos que se perdieron. Son resultados de un modelo con supuestos, no mediciones: el modelo se reentrenaría con los datos del piloto.
 
@@ -205,13 +205,17 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 
 [1] N. DeHoratius y A. Raman, "Inventory record inaccuracy: An empirical analysis," *Management Science*, vol. 54, no. 4, pp. 627–641, 2008.
 
-[2] RFID Journal, caso Eskimo Cold Storage, 2014. https://www.rfidjournal.com/?p=74168 [V]
+[2] C. Swedberg, "Eskimo Cold Storage Recoups RFID Investment in a Flash," *RFID Journal*, 24 de junio de 2014. https://www.rfidjournal.com/?p=74168
 
-[3] Odoo S.A., "FEFO removal strategy," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/shipping_receiving/removal_strategies/fefo.html [V]
+[3] Odoo S.A., "FEFO removal strategy," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/shipping_receiving/removal_strategies/fefo.html
 
-[4] Laniel y Émond, lectura RFID a 915 MHz en un contenedor refrigerado, 2010. https://agris.fao.org/search/en/records/65dec9ac0f3e94b9e5d15f3b [V]
+[4] Odoo S.A., "Putaway rules," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/shipping_receiving/daily_operations/putaway.html
 
-[5] F. T. Liu, K. M. Ting y Z.-H. Zhou, "Isolation Forest," en *Proc. IEEE International Conference on Data Mining (ICDM)*, 2008, pp. 413–422.
+[5] M. Laniel y J.-P. Émond, "Mapping of RFID tag readability in relation to the food content in a refrigerated sea container at 915 MHz," *Innovative Food Science & Emerging Technologies*, vol. 11, no. 4, pp. 703–706, 2010. doi:10.1016/j.ifset.2010.06.005
+
+[6] F. T. Liu, K. M. Ting y Z.-H. Zhou, "Isolation Forest," en *Proc. IEEE International Conference on Data Mining (ICDM)*, 2008, pp. 413–422.
+
+[7] Odoo S.A., "External JSON-2 API," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/developer/reference/external_api.html [V]
 
 ## Anexo A. Contrato de eventos del portal RFID
 
@@ -254,7 +258,7 @@ Con un solo lector no se conoce la dirección: el puente la deduce (si el últim
 | Ubicaciones erróneas (fantasma) | 15% de las salidas (se prueba 5% y 30%) | Supuesto |
 | Búsqueda media cuando hay una ubicación errónea | 10 min | Supuesto |
 | Errores que evita el doble escaneo y el RFID | 90% y 97% | Supuesto |
-| Tasa de lectura del portal | 80% (rango publicado entre 62% y 98%) | Supuesto, apoyado en [4] |
+| Tasa de lectura del portal | 80% (rango publicado entre 62% y 98%) | Supuesto, apoyado en [5] |
 | Escaneo adicional por movimiento | 15 s con doble escaneo y 3 s con RFID | Supuesto |
 
 ## Anexo C. Resultados completos y sensibilidades (simulados)
@@ -384,9 +388,9 @@ Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. *
 
 | Fuente | Qué aporta | Tipo | Confianza |
 |---|---|---|---|
-| Eskimo Cold Storage (RFID Journal, 2014) | El caso más parecido: almacén de congelados con lectores UHF y una etiqueta por tarima | Prensa especializada y el integrador | Media |
+| Eskimo Cold Storage (RFID Journal, 2014) | El caso más parecido: almacén de congelados con lectores RFID en 20 pasillos; costo y ahorro de unos 100,000 USD en cuatro meses | Prensa especializada; cifras de la empresa | Media |
 | DeHoratius y Raman (2008) | 65% de ~370,000 registros de inventario inexactos | Artículo revisado, comercio minorista | Alta |
-| Laniel y Émond (2010) | Lectura RFID a 915 MHz: 97.6% con enlatados y 61.9% con carne fresca | Artículo | Media-alta |
+| Laniel y Émond (2010) | Lectura RFID a 915 MHz en contenedor refrigerado: 97.6% con vegetales enlatados, 61.9% con carne fresca y 57.1% con pan congelado | Artículo revisado | Alta |
 | Universidad de Arkansas (2008) | 13% menos inventario subestimado con RFID | Estudio, comercio minorista | Alta |
 | Proyecto Zipper (GS1 US y Auburn) | Exactitud de inventario de 63% a 95% con RFID | Estudio, comercio minorista | Media-alta |
 | Odoo 19, documentación | Lotes con caducidad, FEFO, ubicaciones y paquetes | Documentación del fabricante | Alta |
@@ -409,9 +413,9 @@ No se citan cifras de ahorro de fabricantes sin estudio de respaldo ni resultado
 | Salidas sin registro | 3% de las tarimas surtidas | Supuesto |
 | Reubicaciones sin registro | 0.8 por día | Supuesto |
 | El surtidor reporta "no encontrado" | 35% de las veces | Supuesto |
-| Lectura del portal RFID | 85% | Supuesto, a medir en el piloto [4] |
+| Lectura del portal RFID | 85% | Supuesto, a medir en el piloto [5] |
 | Precio de referencia | $120 por kg | Supuesto del reporte |
-| Isolation Forest | 60 árboles, muestra de 256 | Valores usuales del método [5] |
+| Isolation Forest | 60 árboles, muestra de 256 | Valores usuales del método [6] |
 
 
 Datos sintéticos, 5 semillas, 60 días de prueba después de 30 de entrenamiento. 10 posiciones contadas por día en todos los casos. Media (mínimo a máximo entre semillas).
@@ -450,3 +454,75 @@ Alerta cuando, al ritmo pronosticado de salidas, una tarima no alcanza a salir e
 Ese día, 1 de las 10 posiciones elegidas tenía un error. En promedio el modelo encuentra un error en 14% de sus conteos (18% con el portal), contra 9% al azar. Los errores encontrados se corrigen, por eso al día siguiente quedan menos fantasmas por encontrar.
 
 Todo se debe reentrenar y medir con los datos del piloto.
+
+## Anexo J. Diseño de la conexión con Odoo
+
+
+**Es un diseño, no una integración probada.** No tuvimos acceso al Odoo de Carnes JC; la versión, la edición y los módulos activos se deben confirmar con el área de sistemas.
+
+### Quién manda en cada dato
+
+| Dato | Fuente de verdad | Por qué |
+|---|---|---|
+| Producto, lote, fechas de producción y caducidad, kilos y cajas | Odoo | Ya se capturan ahí en producción y embalaje |
+| Posición física de cada tarima (cámara, rack y nivel) | UbicaJC | Se confirma con doble escaneo o con el portal RFID, en el momento del movimiento |
+| Pedidos y órdenes de salida | Odoo | UbicaJC solo indica qué tarima sacar (FEFO) y confirma la salida |
+| Entradas y salidas por la cortina, puerta y temperatura | Portal RFID → UbicaJC | Son eventos que hoy no registra ningún sistema |
+
+UbicaJC no duplica el inventario: lee de Odoo lo que ya existe y le escribe solo los movimientos confirmados.
+
+### Cómo se representa en Odoo
+
+Se usan funciones estándar del módulo de Inventario, sin programar módulos nuevos dentro de Odoo.
+
+| En UbicaJC | En Odoo | Nota |
+|---|---|---|
+| Posición `C3A-R07-N3` | Ubicación interna (`stock.location`) hija de la ubicación de la cámara, con el mismo código como código de barras | Unas 800 posiciones (160 racks de 5 niveles); se cargan una vez desde un archivo |
+| Tarima (etiqueta master) | Paquete (`stock.quant.package`) con el número de la master como nombre | Requiere activar "Paquetes" en Inventario |
+| Lote | Lote (`stock.lot`) con fecha de caducidad | Requiere "Lotes y números de serie" y "Fechas de caducidad" |
+| Producto `RES-1101` | Producto (`product.product`), referencia interna | Ya existe |
+| Acomodo o reubicación | Transferencia interna del paquete a la nueva ubicación | Se crea y se valida en una sola operación |
+| Salida | La línea de la orden de salida que ya existe, con el paquete y la ubicación escaneados | Odoo puede sugerir el lote por FEFO [3]; UbicaJC agrega la posición física |
+| Tag RFID | Tabla del puente (`portal/puente/tags.json`) o un campo adicional en el paquete | Se decide con sistemas |
+
+### Flujos
+
+| Momento | Dirección | Qué pasa |
+|---|---|---|
+| Al arrancar y cada 5 minutos | Odoo → UbicaJC | Lee catálogo, lotes con caducidad y paquetes nuevos de embalaje. Se guarda una copia local para trabajar sin internet |
+| Al escanear una master desconocida | Odoo → UbicaJC | Consulta ese paquete en el momento; si no hay red, usa los datos de la etiqueta GS1-128 y lo confirma al reconectar |
+| Acomodo o reubicación confirmados | UbicaJC → Odoo | Transferencia interna del paquete a la posición |
+| Salida confirmada | UbicaJC → Odoo | Valida la línea de la orden de salida con el paquete escaneado |
+| Alerta del portal (salida sin orden) o conteo con diferencia | UbicaJC → Odoo | Se registra como ajuste solo cuando el supervisor lo autoriza |
+
+### Sin internet y sin duplicados
+
+- UbicaJC corre en un servidor dentro de la planta. Sin internet sigue operando y guarda los movimientos en una cola, como ya lo muestra el prototipo.
+- Cada movimiento tiene un identificador único (`MOV-000123`) que se guarda como referencia en la transferencia de Odoo. Antes de crearla se busca esa referencia: si ya existe, no se repite. Así reintentar siempre es seguro, igual que en el contrato del portal (Anexo A).
+- Si Odoo rechaza un movimiento (por ejemplo, el paquete ya salió), queda en una bandeja de revisión para el supervisor; no se pierde ni se fuerza.
+
+### Interfaz técnica
+
+- La API externa de Odoo. En la versión 19 se documenta la API JSON-2: `POST /json/2/<modelo>/<método>` (por ejemplo, `stock.quant.package/search_read`), autenticada con una clave de API en el encabezado `Authorization` [7] [V]. La misma documentación marca como obsoletas las interfaces XML-RPC y JSON-RPC, con retiro previsto en Odoo 22 [7] [V]. Si la planta usa una versión anterior, se usaría XML-RPC.
+- Un usuario de integración propio, con permisos solo de Inventario, y su propia clave de API. Nada de contraseñas de personas.
+- Conexión solo desde el servidor de la planta, por HTTPS.
+
+### Si la plataforma nueva de sistemas ya maneja ubicaciones
+
+UbicaJC no compite con ella: publica sus eventos (pasos por el portal, movimientos confirmados, alertas de la IA) en el mismo formato del contrato, y esa plataforma decide cómo los guarda en Odoo. Lo que aporta UbicaJC son el portal, la confirmación física y la analítica.
+
+### Implantación por fases
+
+| Fase | Qué se hace | Riesgo para la operación |
+|---|---|---|
+| 0. Solo lectura | UbicaJC lee de Odoo en una copia de prueba de la base | Ninguno |
+| 1. Escritura en prueba | Se escriben transferencias en la copia de prueba y se comparan con lo físico | Ninguno |
+| 2. Piloto | Una cámara en producción, con el registro actual en paralelo | Bajo: se puede apagar sin perder datos |
+| 3. Todas las cámaras | Se retira el registro manual | Se decide con los resultados del piloto |
+
+### Lo que necesitamos de sistemas de Carnes JC
+
+1. Versión y edición de Odoo (Community o Enterprise, en servidor propio u Odoo Online).
+2. Si ya usan ubicaciones internas, paquetes y lotes con caducidad en Inventario.
+3. Un usuario de integración con clave de API y una copia de prueba de la base.
+4. Si la plataforma nueva escribe ubicaciones en Odoo, para definir cuál de los dos lo hace.

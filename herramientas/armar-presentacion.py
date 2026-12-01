@@ -111,7 +111,7 @@ for i, (t, c) in enumerate(piezas):
 # 6 RFID
 s = lamina("RFID en el frío: el reto y cómo lo atacamos", "Ser transparentes: el hielo y el agua reducen la lectura. Por eso etiqueta por fuera del emplaye, portal, respaldo con código de barras y un piloto que mida.")
 txt(s, 0.6, 1.5, 5.8, 1.0, "97.6%  vs  61.9%", 44, True, ROJO)
-txt(s, 0.6, 2.6, 5.8, 1.4, "Lectura de etiquetas RFID en producto enlatado frente a carne fresca, en un estudio con carga refrigerada (Laniel y Émond, 2010) [por verificar].", 15, False, GRIS)
+txt(s, 0.6, 2.6, 5.8, 1.4, "Lectura de etiquetas RFID a 915 MHz con vegetales enlatados frente a carne fresca, en un contenedor refrigerado (Laniel y Émond, 2010).", 15, False, GRIS)
 for i, t in enumerate(("Etiqueta pegada por fuera del emplaye", "Portal en la cortina de cada cámara", "Código de barras como respaldo", "El piloto mide la tasa de lectura real", "Módulo UHF a cotizar; el de prueba es de 13.56 MHz")):
     txt(s, 6.9, 1.6 + i * 0.85, 5.9, 0.8, "✔  " + t, 18)
 caja(s, 0.6, 4.6, 5.8, 1.9, CLARO)
