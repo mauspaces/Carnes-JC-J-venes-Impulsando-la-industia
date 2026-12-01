@@ -7,7 +7,7 @@
 **Asesor:** Jesús Renato Montoya Morales
 **Lema:** «Tradición trazable: cada tarima en su lugar»
 
-> BORRADOR. Lo marcado con [V] debe verificarse antes de entregar. Lo marcado con [DATO] falta confirmar con el equipo.
+> Proyecto de diseño y validación experimental. Las cifras de simulación no son mediciones industriales; las metas y costos son propuestas sujetas a validación de Carnes JC.
 
 **Resumen.** Este trabajo presenta UbicaJC, una propuesta de ubicación y trazabilidad de tarimas para las seis cámaras de Carnes JC, en respuesta al reto de gestión y administración de inventarios del programa Jóvenes Impulsando la Industria 2026. Con base en visitas a la planta se identificó que las tarimas llegan identificadas, pero su ubicación depende de un registro manual, con riesgos de ubicaciones erróneas, búsquedas, recaptura y dependencia de internet reportados u observados cualitativamente; su incidencia aún debe medirse. Se propone asignar un código a cada posición de rack, confirmar cada movimiento con doble lectura, sugerir el acomodo según la fecha de caducidad y registrar entradas y salidas con un portal RFID en la cortina de cada cámara. Se desarrollaron un prototipo web, un puente de eventos RFID con persistencia SQLite y simulador, un laboratorio de decisiones y un modelo de simulación de eventos discretos de la planta con 120 canales por día. Los resultados son simulados y dependen de supuestos declarados: la búsqueda de tarimas pasaría de unos 40 a menos de 5 minutos por día, y el beneficio crece con la frecuencia de las ubicaciones erróneas. Se propone un piloto de cuatro semanas para medir esas variables.
 
@@ -15,9 +15,9 @@
 
 ## Introducción
 
-Carnes JC es una empresa sonorense con unos 40 años de trayectoria y alrededor de 450 colaboradores. Procesa carne en Hermosillo, la distribuye en varios estados y exporta a Japón, Estados Unidos, Canadá, Rusia y Vietnam. Para una empresa así, saber qué producto tiene, en qué lote está y dónde se encuentra no es un detalle de almacén: de eso depende cumplir con sus clientes y con la inocuidad.
+Carnes JC realiza operaciones de procesamiento, almacenamiento frigorífico y distribución de productos cárnicos en Hermosillo, Sonora. En esta operación, identificar el producto, su lote y su ubicación física facilita la preparación de pedidos, la rotación por caducidad y la trazabilidad. La solución propuesta se concentra en la continuidad de esa información entre embalaje y almacenamiento.
 
-En el reto que plantearon, la empresa nos preguntó cómo mejorar la identificación, ubicación y gestión del inventario para hacer más eficiente la operación de los almacenes. Este proyecto responde a esa pregunta en las seis cámaras de conservación, que es donde se pierde el vínculo entre lo que dice el sistema y lo que hay en los racks.
+En el reto que plantearon, la empresa nos preguntó cómo mejorar la identificación, ubicación y gestión del inventario para hacer más eficiente la operación de los almacenes. Este proyecto responde a esa pregunta en las seis cámaras de conservación, donde el personal reportó discrepancias entre la ubicación registrada y la ubicación física.
 
 Presentamos UbicaJC, un sistema que asigna una dirección a cada posición de rack, obliga a confirmar cada movimiento de tarima, sugiere dónde acomodar según la fecha de caducidad y puede registrar entradas y salidas de forma automática con RFID en la cortina de cada cámara. Lo acompañamos con una simulación de la operación y con un modelo de análisis de datos, que sirven para estimar el efecto de la propuesta y para decidir cómo validarla en un piloto.
 
@@ -29,10 +29,10 @@ Queremos ser claros desde el principio: no tuvimos acceso a datos de operación 
 
 El equipo asistió a tres visitas descritas: Mauro participó como representante en la primera, los tres integrantes asistieron a la segunda y Mauro sostuvo el diálogo técnico de la tercera con personal de Logística y Sistemas. Una cuarta visita se recuerda como posible, sin asistencia confirmada. Seguimos el recorrido desde recepción hasta las cámaras.
 
-- **Recepción.** Llegan unos 120 canales al día. Se observó captura en Odoo y en una hoja física; también había una ventana de Excel abierta, pero no se confirmó su uso. No hay escáner, y la etiqueta del canal parece no traer código de barras [DATO].
+- **Recepción.** El personal informó alrededor de 120 canales al día. Se observó captura en Odoo y en una hoja física; también había una ventana de Excel abierta, pero no se confirmó su uso. No se observó escáner en esa visita; se desconoce si las etiquetas de recepción incorporan un código aprovechable.
 - **Corte, vacío y embalaje.** Las cajas se etiquetan, se arma la tarima y se emplaya. La tarima lleva una etiqueta master con código de barras. El montacarguista ya usa una pistola para leerla.
 - **Cámaras.** Según el plano de la planta, son seis: C1 (congelado nacional), C3A, C3B y C4 (conservación de congelado), C2 (fresco nacional) y C5 (conservación de fresco). Las de congelado trabajan alrededor de -18 °C. Tienen 16 o 32 racks de cinco niveles y, según nos explicaron, caben tres tarimas por nivel; capacidad efectiva y dimensiones pendientes de confirmar. Hay dos montacargas por turno.
-- **El sistema de ubicaciones.** Durante la primera visita el personal usaba un software al que llaman Zorro: antiguo, sin conexión con Odoo y dependiente de internet. Nos contaron que cuando se cae la conexión, se quedan sin sistema.
+- **El sistema de ubicaciones.** Durante la primera visita el personal usaba un software al que llaman Zorro: del cual el personal reportó dependencia de internet. No se verificó técnicamente su integración con Odoo ni su comportamiento ante una interrupción.
 
 ![Fig. 1. La planta en el gemelo digital 3D, trazada a partir del plano: canaleras (02), corte y vacío, embalaje, valor agregado, andén (07) y las seis cámaras. La distribución de racks se interpreta del plano compartido por el equipo (144 racks, 720 niveles); pendiente confirmación de Carnes JC. El prototipo representa niveles, no las tres posiciones individuales por nivel.](figuras3d/layout-3d.png)
 
@@ -43,11 +43,11 @@ Entre nuestra primera y segunda visita, el área de sistemas de Carnes JC implem
 En las cámaras, la tarima llega identificada pero su ubicación depende de que alguien la registre en el momento. Cuando una tarima se mueve o sale sin registrarse, el sistema sigue indicando un lugar donde ya no está. Esta situación, que el personal nos confirmó que ocurre, produce:
 
 1. Búsquedas largas en pasillos a bajas temperaturas.
-2. Riesgo de que un lote caduque o de embarcar uno distinto al que correspondía, porque la rotación (primero en caducar, primero en salir) depende de la memoria del personal.
-3. Doble captura y dependencia de internet.
-4. Poca trazabilidad por lote, que las normas y los clientes de exportación exigen.
+2. Riesgo de que un lote caduque o de embarcar uno distinto al que correspondía, si una discrepancia impide localizar el lote correspondiente. No se verificó la política real de surtido por caducidad (FEFO).
+3. Posible retrabajo por captura repetida y dificultades de continuidad ante interrupciones de red.
+4. Riesgo de perder la trazabilidad de la ubicación física, aun cuando el lote esté correctamente identificado.
 
-Estas son las causas que identificamos: nada obliga a registrar un movimiento en el momento en que ocurre, las posiciones de los racks no están codificadas de forma uniforme, la información se captura en más de un lugar y el sistema depende de la conexión.
+Las hipótesis de causa son omisión de registros de movimiento, errores de captura, falta de confirmación cruzada entre tarima y ubicación y dependencia de la conectividad. Se observaron códigos de rack y lectores existentes; su cobertura, uniformidad y obligatoriedad de uso no se auditaron. La incidencia de cada causa deberá verificarse mediante observación y conteos físicos.
 
 ### Justificación
 
@@ -55,7 +55,7 @@ La inexactitud de los registros de inventario no es exclusiva de esta empresa. D
 
 Un caso cercano al nuestro es Eskimo Cold Storage, un almacén de congelados en Estados Unidos que instaló lectores RFID en la entrada de 20 pasillos y etiqueta las tarimas de sus dos clientes principales. Según la empresa, el sistema costó unos 100,000 dólares y unos cuatro meses después de instalarse ya había ahorrado esa cantidad, sobre todo en horas de búsqueda de tarimas perdidas [2]. Las cifras las dio la propia empresa, sin una auditoría independiente.
 
-Resolver el problema permite reducir el tiempo que el personal pasa buscando producto, evitar mermas por caducidad, fortalecer la trazabilidad y disminuir la exposición del personal al frío.
+Resolver estas discrepancias podría reducir búsquedas y retrabajos, mejorar la trazabilidad y favorecer una rotación oportuna. Su efecto sobre merma y exposición al frío debe verificarse.
 
 ## Objetivo
 
@@ -81,6 +81,21 @@ Diseñar y validar mediante simulación un sistema de ubicación y trazabilidad 
 ### Cómo trabajamos
 Seguimos las etapas del taller del programa (planeación, programación, ejecución, control, cierre y sostenimiento). En la práctica: visitamos la planta para entender el proceso, levantamos el diagnóstico, diseñamos UbicaJC, construimos un prototipo web y un puente local para un portal RFID, modelamos la operación en una simulación y definimos cómo se validaría en un piloto. Los cambios que tuvo el plan (menos visitas de las previstas y la nueva plataforma de la empresa) están en el Anexo E.
 
+### Recursos, control de cambios y entregables
+
+El anteproyecto estimó 315 horas disponibles para tres integrantes durante siete semanas, 268 horas programadas y 47 de reserva. Son horas planeadas, no registradas. La falta de acceso a un ambiente de operación y la nueva plataforma motivaron una adaptación: se mantuvieron el objetivo de trazabilidad y las metas originales como criterios de piloto, sustituyendo la implantación por una validación experimental. La bitácora, control de cambios y programación de referencia están en los anexos D–F; no se asigna un PPC histórico sin evidencia.
+
+**Tabla V.** Correspondencia de objetivos con entregables y estado de verificación.
+
+| Objetivo | Evidencia de la revisión | Estado |
+|---|---|---|
+| 1. Diagnóstico | Visitas, mapa de proceso, registro de supuestos | Cualitativo; sin línea base medida |
+| 2. Ubicación | Prototipo web y pruebas de movimientos | Demostración con inventario sintético |
+| 3. RFID | Puente, contrato, firmware compilado y simulador | Verificación de software; ensayo físico pendiente |
+| 4. Simulación | SimPy, sensibilidad, gemelo digital y video | Resultados reproducibles; calibración pendiente |
+| 5. Analítica | Comparación de cinco estrategias y contrato de datos del piloto | Evaluación sintética; validación real pendiente |
+| 6. Viabilidad | Laboratorio de decisiones, protocolo y análisis financiero | Diseño; costos y resultados por confirmar |
+
 ### Propuesta de mejora: UbicaJC
 
 UbicaJC no sustituye a Odoo ni a la plataforma nueva de sistemas; es una capa de ubicación y trazabilidad por tarima, pensada para cubrir lo que, hasta donde pudimos ver, aún no existe en las cámaras de frío. Tiene seis partes.
@@ -90,7 +105,7 @@ UbicaJC no sustituye a Odoo ni a la plataforma nueva de sistemas; es una capa de
 3. **Acomodo y salida por caducidad (FEFO).** El sistema sugiere dónde acomodar según el tipo de cámara, el espacio libre y la fecha de caducidad, y al sacar indica qué tarima debe salir primero. Odoo ya maneja lotes con caducidad y la estrategia de salida FEFO [3], pero su documentación de reglas de acomodo describe criterios por producto, categoría y tipo de paquete, no por caducidad [4].
 4. **Portal RFID en la cortina de cada cámara.** Un portal industrial, sujeto a validación de cobertura y dirección de paso, registraría los cruces de tarimas, de modo que el registro no dependa de que alguien se acuerde de escanear. Es la parte que el personal de sistemas nos comentó que aún no tiene en las cámaras de frío. Se propone que el portal lea la etiqueta pegada **por fuera del emplaye**, porque el agua y el hielo del producto reducen la lectura: en un estudio a 915 MHz en un contenedor marítimo refrigerado se leyó 97.6% de las etiquetas con vegetales enlatados, 61.9% con carne fresca y 57.1% con pan congelado [5]. Por eso lo proponemos con un piloto que mida la tasa de lectura real, y con el código de barras como respaldo. Para el prototipo definimos un contrato de eventos entre el portal (ESP32) y un puente local con SQLite, simulador y pruebas automáticas (Anexo A). El RC522 de corto alcance es demostrativo, no una solución UHF industrial. En un Monte Carlo de dirección con probabilidad de lectura de 90% por antena, la alternancia de una antena generó 24.9% de cruces invertidos sin aviso; dos antenas dieron 0% invertidos y 18% a revisión bajo los supuestos del modelo. Recomendamos dos zonas de lectura y verificación física de toda dirección ambigua; no se ha validado en planta.
 5. **Conteo cíclico dirigido.** Cuando alguien reporta que una tarima "no está", la posición queda en verificación y se programa un conteo. Los conteos se priorizan por riesgo (posiciones con más movimientos y más tiempo sin revisar). El personal de logística mencionó los conteos cíclicos, así que esto coincide con su práctica.
-6. **Funcionamiento sin internet y conexión con Odoo.** Se propone que el sistema corra en un servidor dentro de la planta y sincronice con Odoo cuando hay red. El puente actual registra eventos localmente; el inventario del navegador y la sincronización ERP son simulados. Odoo sigue siendo la fuente de verdad de producto, lote y caducidad, y UbicaJC la de la posición física: cada posición de rack se da de alta como ubicación de Odoo, cada tarima como paquete, y cada movimiento confirmado se escribe como transferencia interna, con un identificador que evita duplicados al reintentar. No tuvimos acceso, así que se presenta como diseño, con una implantación por fases que empieza en solo lectura sobre una copia de prueba (Anexo J).
+6. **Funcionamiento sin internet y conexión con Odoo.** Se propone que el sistema corra en un servidor dentro de la planta y sincronice con Odoo cuando hay red. El puente actual registra eventos localmente; el inventario del navegador y la sincronización ERP son simulados. Se propone conservar Odoo como fuente de producto, lote y caducidad. Sistemas deberá designar una única autoridad para la ubicación y la escritura de movimientos: la plataforma actual o UbicaJC, no ambas. La integración propuesta representa posiciones como ubicaciones, tarimas como paquetes y movimientos confirmados como transferencias internas, con una clave de idempotencia verificable. No tuvimos acceso, así que se presenta como diseño, con una implantación por fases que empieza en solo lectura sobre una copia de prueba (Anexo J).
 
 **Modelo de análisis (IA).** Comparamos estrategias para priorizar qué posiciones contar cada día, incluyendo una regla de supervisor y un modelo experimental. Usa Isolation Forest [6], un método de aprendizaje automático que detecta registros fuera de lo común sin necesitar ejemplos etiquetados; eso importa porque en la planta no se sabe de antemano qué registros están mal. Revisa siete variables que el sistema ya registra: el tiempo que la tarima lleva sin moverse comparado con su producto, si ya salieron tarimas más nuevas del mismo producto (FEFO saltado), si el último movimiento se tecleó en vez de escanearse, si se acomodó de noche, cuánto esperó para acomodarse y los reportes de "no encontrado" en su posición y en su rack. Con el portal RFID se suma una regla, que no es IA: si el portal vio salir una tarima sin orden de surtido, esa posición se cuenta primero. Un segundo modelo pronostica las salidas de cada producto y avisa qué tarimas no alcanzarán a salir antes de caducar.
 
@@ -121,7 +136,7 @@ Con los eventos del modelo construimos un **gemelo digital en 3D** de la planta:
 ![Fig. 3. Gemelo digital 3D, mismo día simulado a las 18:20: a la izquierda, "hoy" ya acumula 35 min buscando tarimas y 360 capturas a mano; a la derecha, UbicaJC con portal RFID, sin búsquedas y con una captura por canal. Las tarimas rojas son las que entraron ese día (simulado).](figuras3d/comparacion-3d.png)
 
 ### Plan de piloto y validación
-Proponemos un piloto de cuatro semanas en una cámara de congelado de 16 racks, elegida con Carnes JC.
+Proponemos un piloto de cuatro semanas en una cámara de congelado, elegida con Carnes JC. La cámara y el alcance de etiquetas se acuerdan según el flujo, la seguridad y la capacidad de obtener datos comparables.
 
 - **Semana 1: línea base.** Se miden 20 búsquedas de tarimas (desde la solicitud hasta tenerla en la cortina), se auditan 30 ubicaciones elegidas al azar y se cuentan las "no encontradas" por turno.
 - **Semanas 2 y 3: operación en paralelo con el sistema actual**, con etiquetas de posición, doble escaneo y portal RFID de prueba. El sistema actual sigue siendo el registro oficial.
@@ -133,16 +148,36 @@ Proponemos un piloto de cuatro semanas en una cámara de congelado de 16 racks, 
 |---|---|---|
 | Tiempo de localización | Promedio de 20 búsquedas, antes y durante | Reducir al menos 50% (a confirmar con la línea base) |
 | Exactitud de ubicación | Ubicaciones correctas ÷ auditadas | 97% o más |
-| Tasa de lectura del portal | Tarimas leídas solas ÷ tarimas que pasan | Medir; 90% o más para continuar |
-| Movimientos con doble confirmación | Confirmados ÷ observados | 100% |
-| Operación sin internet | Pruebas superadas ÷ realizadas | 100% |
+| No encontrado (M3) | Búsquedas fallidas ÷ búsquedas | ≤2%; conteo en el turno |
+| Movimientos con doble confirmación (M4) | Confirmados ÷ observados | 100% |
+| Continuidad local (M5) | Cortes superados ÷ realizados | 5 pruebas; 100% sin pérdida |
+| Captura duplicada (M6) | Datos recapturados por movimiento | 0 |
+| Surtido FEFO (M7) | Salidas FEFO o con excepción justificada ÷ salidas | 100% |
+| Rastreo por lote (M8) | Tiempo para listar y confirmar tarimas | ≤30 min |
+| Seguimiento (M9) | Tareas completadas ÷ programadas | ≥90% PPC semanal, futuro |
 
-La decisión de escalar, ajustar o detener se toma con los resultados de la semana 4.
+Las metas M1–M9 provienen del anteproyecto y se conservan como objetivos propuestos, no resultados obtenidos. Para M2, 30 ubicaciones constituyen una muestra exploratoria: incluso 30 aciertos no demuestran estadísticamente una exactitud poblacional de 97%. Se ampliará la muestra y se reportará incertidumbre antes de escalar.
+
+**Ensayo RFID propuesto.** Se realizará un registro independiente de pasadas reales, con 200 por condición de producto y posición de etiqueta, comparando los eventos recibidos con la referencia. Criterios de aceptación propuestos: ≥99% de pasadas leídas, ≥95% de dirección correcta entre las leídas, cero direcciones invertidas sin revisión, ≤5% a revisión, ≤1% de lecturas falsas y latencia menor a 3 s. Se mide pérdida de eventos con números de secuencia y se prueba reinicio; una cola RAM no garantiza recuperación tras corte eléctrico. Si no se cumplen los requisitos, se conserva el código de barras y no se escala el portal. La decisión de escalar, ajustar o detener se toma con los resultados de la semana 4.
 
 **Criterios de decisión del comité.** Además de las metas anteriores, Logística registrará mediana y percentil 90 de búsqueda, tiempo total por movimiento (incluido escaneo) y errores de salida, con muestras comparables por turno y producto. Recursos Humanos validará un procedimiento breve de capacitación, uso con guantes y retroalimentación anónima; no se usarán registros para sanciones automáticas. Sistemas comprobará reinicios, pérdida de red, duplicados, permisos y conciliación con el registro oficial; una dirección RFID inferida no constituye confirmación física. Calidad establecerá los umbrales térmicos y la forma de verificar FEFO. Finanzas validará el costo total y los beneficios monetizables. Se escalará solo si se cumplen los umbrales acordados, no se degrada la seguridad ni la operación y existe un caso económico defendible; de lo contrario, ajustar o detener sin reemplazar el sistema vigente.
 
 ### Costos
-El equipo para un piloto con las pistolas actuales se estimó entre $6,600 y $15,700 MXN (etiquetas para congelación, mini PC, no break e imprevistos). El portal RFID de prueba con módulos económicos se cotizará [DATO]; un portal industrial de lista cuesta unos 4,050 USD [V]. Los precios son de tiendas en línea, a cotizar con proveedores.
+El presupuesto preliminar del anteproyecto, con precios de referencia de octubre de 2026, se conserva para la alternativa básica de escaneo. No es una cotización vigente ni incluye el portal UHF, mano de obra, licencias, integración o el costo de ampliar el etiquetado a las posiciones individuales de tarima.
+
+**Tabla VI.** Presupuesto básico histórico (MXN; referencia del anteproyecto).
+
+| Concepto | Estimación inferior | Estimación superior |
+|---|---:|---:|
+| Etiquetas y material | 1,000 | 4,000 |
+| Lectores existentes | 0 | 0 |
+| Mini PC | 3,600 | 7,400 |
+| UPS | 1,439 | 2,878 |
+| Subtotal | 6,039 | 14,278 |
+| Reserva 10% | 604 | 1,428 |
+| Total aproximado | 6,643 | 15,706 |
+
+El uso de lectores existentes requiere comprobar compatibilidad y condiciones de frío; si se requiere un lector nuevo, el anteproyecto contempló $14,739 adicionales antes de imprevistos. Las referencias comerciales originales fueron Cyberpuerta, Amazon México y estimación de etiquetas. Los precios, adhesivo, instalación, licencias y alcance de etiquetas deben actualizarse mediante cotizaciones. No se asigna un costo a UHF hasta conocer la solución de dos zonas de lectura y su montaje.
 
 **Evaluación financiera y punto de equilibrio.** La estimación de $6,600–$15,700 MXN corresponde al equipo básico del piloto, no a una implantación industrial completa. Deben cotizarse etiquetas de reposición, instalación, capacitación, integración, mantenimiento y soporte; el portal UHF de dos zonas de lectura, antenas, montaje, protecciones y puesta en marcha se evalúa por separado. El valor de venta de una tarima no es ahorro: solo se reconoce la pérdida económica efectivamente evitada, neta de recuperación y disposición, validada por Finanzas. Las horas liberadas representan capacidad operativa; se convierten en ahorro monetario únicamente cuando reducen un desembolso real.
 
@@ -158,12 +193,12 @@ Además de lo que diseñamos y modelamos, proponemos una línea de crecimiento e
 |---|---|---|
 | Portal RFID con sensores de puerta y temperatura en cada cortina | Registro automático de entradas y salidas; cuánto tiempo estuvo abierta la puerta y a qué temperatura cruzó cada tarima | Contrato de eventos y simulador hechos; falta el lector UHF |
 | Eventos compatibles con el estándar EPCIS de GS1 | Compartir la trazabilidad (qué, dónde, cuándo y por qué) con Odoo, con la plataforma de sistemas y con clientes de exportación sin rehacer el formato | Diseño: el contrato actual se puede mapear |
-| Conteo cíclico dirigido por riesgo | Revisar primero las posiciones donde es más probable un error, en lugar de contar todo | Diseño; se entrenaría con los datos del piloto |
-| Alertas de caducidad y de "lote en riesgo" con datos de Odoo | Evitar que un lote venza sin salir a tiempo | Diseño |
+| Conteo cíclico dirigido por riesgo | Revisar primero las posiciones donde es más probable un error, en lugar de contar todo | Regla y modelo experimental probados con datos sintéticos; falta validación real |
+| Alertas de caducidad y de "lote en riesgo" con datos de Odoo | Priorizar revisión de lotes en riesgo | Modelo experimental; integración ERP pendiente |
 | Acomodo dinámico por rotación (ABC) y por pedidos de exportación | Dejar cerca de la puerta lo que más sale y lo que se embarca pronto | Se modeló en la simulación solo por caducidad |
 | Simulación "qué pasaría si" para decidir cambios | Probar cuántos montacargas, qué acomodo o qué horario conviene antes de cambiarlo en la planta | Hecha como base; falta calibrarla con datos reales |
 | Lectura del número del canal con la cámara de una tablet (OCR) | Eliminar la captura manual en recepción sin esperar a que el proveedor imprima código de barras | Por prototipar |
-| Capacitación con realidad virtual (recepción, corte y seguridad en cámaras) | El operador de corte tarda unos 3 meses en capacitarse | Visión; ya se cuenta con visores para una primera prueba |
+| Capacitación con realidad virtual (recepción, corte y seguridad en cámaras) | Apoyar la capacitación en tareas y seguridad | Visión; no es parte del alcance validado |
 | Medición de la exposición al frío por turno | Cuidar al personal: cuánto tiempo pasa dentro de cámaras a -18 °C | Visión; se apoyaría en el portal y exigiría cuidar la privacidad |
 | Extensión a las demás plantas (Nogales y Cd. Obregón) | Llevar el mismo modelo de ubicación y trazabilidad a toda la empresa | Visión |
 
@@ -178,9 +213,9 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 | Tipo | Impacto esperado |
 |---|---|
 | Económico | La simulación de planta completa estima 39.9 → 4.7 → 1.5 min/día de búsqueda (referencia, UbicaJC, RFID). En la sensibilidad al 15% de fantasmas, los dos montacargas ocupan 227 min/día en la referencia, 181 con RFID sin FEFO y 234 con RFID y FEFO. FEFO agrega aproximadamente 50 min/día respecto a la variante sin FEFO; no se puede prometer un ahorro de horas de montacargas. La merma y el beneficio económico neto se medirán en el piloto. |
-| Organizacional | Contribuirá a eliminar la triple captura de los canales y la dependencia de internet, y a que logística, sistemas y calidad trabajen con el mismo dato de ubicación. |
+| Organizacional | Podrá disminuir la recaptura y mejorar la continuidad local; la cantidad real de capturas y el intercambio con la plataforma vigente deben comprobarse. |
 | Calidad e inocuidad | Permitirá saber qué lote está en qué posición y sacar primero lo que caduca antes, apoyando la trazabilidad que piden las normas y los clientes de exportación. |
-| Social y seguridad | Reducirá el tiempo que el personal pasa buscando dentro de las cámaras a bajas temperaturas. No pretende vigilar a las personas: los datos son de tarimas, no de trabajadores. |
+| Social y seguridad | Podrá reducir búsquedas dentro de cámaras frías. Se medirá exposición por proceso o turno sin rankings individuales ni sanciones automáticas. |
 | Ambiental | Contribuirá a mantener cerradas las puertas de las cámaras durante menos tiempo, con un posible ahorro de energía de refrigeración que se medirá en el piloto. |
 
 **Beneficio por área.** Logística (ubicación y menos búsquedas), Sistemas (eventos y conexión con Odoo), Calidad (trazabilidad y FEFO), Recursos Humanos (capacitación más sencilla y menos exposición al frío), Mantenimiento (estado del portal y de las puertas) y Dirección (indicadores comparables).
@@ -194,8 +229,8 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 4. El RFID en carne congelada tiene un riesgo técnico real (la lectura baja con agua y hielo). Por eso se plantea con etiqueta exterior, respaldo de código de barras y un piloto que mida la tasa de lectura.
 
 **Recomendaciones.**
-1. Medir primero, en dos semanas y sin inversión: 20 tiempos de búsqueda, 30 ubicaciones auditadas y las tarimas "no encontradas". Con eso se sabe si el problema justifica el sistema.
-2. Hacer el piloto en una cámara de 16 racks, en paralelo con el sistema actual.
+1. Medir primero en la semana 1: al menos 20 búsquedas, 30 ubicaciones auditadas y las tarimas "no encontradas". Es una línea base exploratoria; ampliar la muestra según la variabilidad y el efecto requerido.
+2. Hacer el piloto en una cámara acordada, en paralelo con el sistema actual.
 3. Integrarse con la plataforma de sistemas en lugar de duplicarla: el contrato de eventos del portal es abierto y puede alimentar cualquier sistema.
 4. Cronometrar la captura en recepción antes de comprar escáneres, y revisar si el proveedor puede imprimir código de barras en la etiqueta del canal.
 5. Acordar con el TecNM y con Carnes JC la titularidad de lo desarrollado.
@@ -209,7 +244,7 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 
 [1] N. DeHoratius y A. Raman, "Inventory record inaccuracy: An empirical analysis," *Management Science*, vol. 54, no. 4, pp. 627–641, 2008.
 
-[2] C. Swedberg, "Eskimo Cold Storage Recoups RFID Investment in a Flash," *RFID Journal*, 24 de junio de 2014. https://www.rfidjournal.com/?p=74168
+[2] C. Swedberg, "Eskimo Cold Storage Recoups RFID Investment in a Flash," *RFID Journal*, 24 de junio de 2014. https://www.rfidjournal.com/news/eskimo-cold-storage-recoups-rfid-investment-in-a-flash/74168/
 
 [3] Odoo S.A., "FEFO removal strategy," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/shipping_receiving/removal_strategies/fefo.html
 
@@ -217,9 +252,9 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 
 [5] M. Laniel y J.-P. Émond, "Mapping of RFID tag readability in relation to the food content in a refrigerated sea container at 915 MHz," *Innovative Food Science & Emerging Technologies*, vol. 11, no. 4, pp. 703–706, 2010. doi:10.1016/j.ifset.2010.06.005
 
-[6] F. T. Liu, K. M. Ting y Z.-H. Zhou, "Isolation Forest," en *Proc. IEEE International Conference on Data Mining (ICDM)*, 2008, pp. 413–422.
+[6] F. T. Liu, K. M. Ting y Z.-H. Zhou, "Isolation Forest," en *Proc. IEEE International Conference on Data Mining (ICDM)*, 2008, pp. 413–422, doi:10.1109/ICDM.2008.17.
 
-[7] Odoo S.A., "External JSON-2 API," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/developer/reference/external_api.html [V]
+[7] Odoo S.A., "External JSON-2 API," Odoo 19.0 Documentation. https://www.odoo.com/documentation/19.0/developer/misc/api/odoo.html
 
 ## Anexos
 
