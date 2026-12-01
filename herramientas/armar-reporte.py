@@ -14,6 +14,9 @@ rep = rep.replace("(Anexo A)", "(Anexo A)").replace("simulacion/figuras/", "simu
 plan = leer("simulacion", "resultados_planta.md")
 sens = plan[plan.index("## Escenarios acumulativos"):]
 sens = sens.replace("](figuras/", "](simulacion/figuras/").replace("## ", "### ")
+sens = sens.replace("hoy 230, con UbicaJC 247", "hoy 227, con UbicaJC 247")
+sens = sens.replace("de 3 capturas manuales por canal a 1.", "el escenario supone 3 capturas manuales por canal frente a 1; no se verificó una tercera captura en planta.")
+sens = sens.replace("Punto de equilibrio:**", "Cruce operativo simulado (no financiero):**")
 una = leer("simulacion", "resultados.md")
 una = una[una.index("## Sensibilidad: ubicaciones fantasma"):una.index("## Limitaciones")]
 una = una.replace("](figuras/", "](simulacion/figuras/").replace("## ", "### ")
@@ -40,7 +43,7 @@ El portal (ESP32 con lector, sensor de puerta y sensor de temperatura) envía ev
 
 Con un solo lector la dirección alternada es una hipótesis. Con dos zonas de lectura se usa el orden de detección; una lectura parcial o discrepancia queda a revisión. El puente admite mensajes simulados del gateway UHF y entrega eventos numerados para una lectura incremental. El ensayo industrial aún no se ejecutó. El puente también relaciona la etiqueta con la etiqueta master de la tarima y avisa si la etiqueta no está dada de alta. Se desarrolló con un simulador del portal y pruebas automáticas, sin necesidad de contar con el hardware.
 
-**Nota técnica.** El módulo de prueba que usaremos para demostrar el contrato es de 13.56 MHz (HF) y solo lee a pocos centímetros. Para leer tarimas en la cortina se necesita un lector UHF (860 a 960 MHz), que se cotizará.
+**Nota técnica.** El módulo de referencia para demostrar el contrato es de 13.56 MHz (HF) y solo lee a pocos centímetros. Para leer tarimas en la cortina se necesita un lector UHF (860 a 960 MHz), que se cotizará.
 
 ## Anexo B. Supuestos de la simulación
 
@@ -60,13 +63,13 @@ Con un solo lector la dirección alternada es una hipótesis. Con dos zonas de l
 | Peso de un canal y rendimiento | 250 kg y 70% | Supuesto |
 | Peso de una tarima | 800 kg (unas 26 tarimas por día) | Supuesto |
 | Proporción de congelado | 60% | Supuesto |
-| Tiempos de descarga, captura, corte, vacío y embalaje | 75 s, 60 s, 11 min, 7 min por canal y 8 min por tarima | Supuesto |
+| Tiempos de descarga, captura, corte, vacío y embalaje | 75 s, 60 s, 11 min, 6 min por canal y 8 min por tarima | Supuesto |
 | Bolsas por canal | 24 | Supuesto |
 | Velocidad del montacargas, maniobra y elevación | 1.2 m/s, 30 s y 12 s por nivel | Supuesto |
 | Ubicaciones erróneas (fantasma) | 15% de las salidas (sensibilidad: 5, 8, 10, 12, 15, 20 y 30%) | Supuesto |
 | Búsqueda media cuando hay una ubicación errónea | 10 min | Supuesto |
 | Cumplimiento del doble escaneo y RFID | 90% y 97% (RFID ponderado por tasa de lectura) | Supuesto |
-| Tasa de lectura del portal | 80% (rango publicado entre 62% y 98%) | Supuesto, apoyado en [5] |
+| Tasa de lectura del portal | 80% (parámetro de simulación, no tasa validada) | Supuesto; [5] muestra variación por contenido en contenedor, no estima el portal de planta |
 | Escaneo adicional por movimiento | 15 s con doble escaneo y 3 s con RFID leído | Supuesto |
 | Horizonte de simulación | 8 días de 16 h, 2 de calentamiento; 60 réplicas | Diseño experimental |
 | Política de surtido de referencia | Cercanía, no verificada en planta | Supuesto; comparar con FEFO |
