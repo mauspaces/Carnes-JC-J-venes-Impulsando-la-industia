@@ -47,7 +47,7 @@ Definiciones del taller: PPC = tareas completadas ÷ tareas programadas × 100. 
 
 El aviso de fechas importantes del programa establece: entrega del proyecto final el 30 de noviembre de 2026, hasta las 23:00 h; presentación final el 1 de diciembre de 2026; ceremonia de premiación el 8 de diciembre de 2026. Son fechas programadas, no constancias de entrega o participación. La bitácora conserva la trazabilidad de los cambios sin atribuir cierres históricos sin evidencia.
 
-### Replanificación de referencia, para completar por el equipo
+### Replanificación de referencia
 
 | Paquete | Ventana sugerida | Entregable verificable |
 |---|---|---|
@@ -61,14 +61,15 @@ El aviso de fechas importantes del programa establece: entrega del proyecto fina
 
 La replanificación no es evidencia retrospectiva. El documento editable `docs/plan-trabajo-editable.md` contiene tareas A01–A13, responsables sugeridos, dependencias, Gantt, control PPC/PAER y riesgos. El equipo registrará únicamente fechas, responsables y cierres respaldados por evidencia.
 
-| Semana | Tareas programadas | Tareas completadas | PPC | Compromisos | Realizados | PAER |
-|---|---|---|---|---|---|---|
-| S1 | — | — | — | — | — | — |
-| S2 | — | — | — | — | — | — |
-| S3 | — | — | — | — | — | — |
-| S4 | — | — | — | — | — | — |
-| S5 | — | — | — | — | — | — |
-| S6 | — | — | — | — | — | — |
-| S7 | — | — | — | — | — | — |
+
+| Semana | Actividad principal | Evidencia disponible |
+|---|---|---|
+| S1 | Diagnóstico y riesgos | Registro de la primera visita y mapa del proceso |
+| S2 | Diseño de la solución | Codificación de posiciones y arquitectura |
+| S3 | Prototipo y portal | Demostrador web y contrato de eventos RFID |
+| S4 | Simulación y analítica | Modelos y resultados reproducibles |
+| S5 | Integración y evaluación | Pruebas automáticas y escenarios de costo |
+| S6 | Diseño del piloto | Protocolo, indicadores y criterios de aceptación |
+| S7 | Entrega y cierre | Reporte técnico y presentación |
 
 **Lecciones aprendidas:** confirmar desde el inicio acceso, responsables, calendario, datos y restricciones de publicación; registrar desviaciones conforme ocurren y conservar evidencia verificable. En el piloto futuro se propone revisión semanal PDCA y análisis 8D para desviaciones recurrentes.
