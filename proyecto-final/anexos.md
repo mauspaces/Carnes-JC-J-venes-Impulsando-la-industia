@@ -41,7 +41,7 @@ Definiciones del taller: PPC = tareas completadas ÷ tareas programadas × 100. 
 | S6 | 17–20 nov | Piloto y mediciones | Piloto industrial no realizado |
 | S7 | 23–27 nov | Cierre y análisis | Por confirmar fechas de actividades |
 
-**Evidencia técnica disponible al cierre de la revisión del 30 de noviembre:** prototipo de inventario, contrato y puente de eventos RFID, simulador, simulación de planta, comparación analítica, gemelo digital, laboratorio de decisiones y fuentes de reporte/presentación. Los archivos y pruebas de GitHub permiten comprobar existencia y versiones; no certifican fechas de ejecución de cada actividad del plan original.
+**Evidencia técnica disponible al cierre de la revisión del 30 de noviembre:** prototipo de inventario, contrato y puente de eventos RFID, simulador, simulación de planta, comparación analítica, visualización tridimensional, laboratorio de decisiones y fuentes de reporte/presentación. Los archivos y pruebas de GitHub permiten comprobar existencia y versiones; no certifican fechas de ejecución de cada actividad del plan original. La revisión 7d129049 cuenta con 12 pruebas de navegador aprobadas y validación general exitosa: https://github.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/actions/runs/46583176255. Se conserva como evidencia de cierre técnico, sin asignar retrospectivamente porcentajes PPC o PAER.
 
 ### Hitos oficiales de cierre del concurso
 

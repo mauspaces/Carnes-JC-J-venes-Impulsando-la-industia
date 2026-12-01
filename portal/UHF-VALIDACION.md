@@ -19,7 +19,7 @@ El RC522 trabaja en HF (13.56 MHz, ISO 14443) y lee a unos centímetros: sirve p
 ## Requisitos del portal UHF (para cotizar)
 
 - **Dos antenas por cortina** (exterior e interior) o dos zonas de lectura: la dirección sale del orden de lectura. Con una sola antena, si se lee el 90 % de los cruces, una cuarta parte de los pasos quedaría con la dirección al revés sin aviso (análisis Monte Carlo); con dos, ninguno, y lo dudoso va a revisión.
-- **Etiquetas para frío** (operación a −25 °C o menos y ciclos de condensación) pegadas por fuera del emplaye de la tarima, lejos de la carne: el agua absorbe la señal UHF. En carga refrigerada se ha reportado 97.6 % de lectura en enlatado contra 61.9 % en carne fresca [Laniel y Émond, 2010].
+- **Etiquetas para frío** (operación a −25 °C o menos y ciclos de condensación) pegadas por fuera del emplaye de la tarima, lejos de la carne: el agua absorbe la señal UHF. En un contenedor marítimo refrigerado, Laniel y Émond (2010; https://doi.org/10.1016/j.ifset.2010.06.005) reportaron 97.6 % de lectura de etiquetas RFID de temperatura en carga de enlatado y 61.9 % en carne fresca. El montaje y tipo de etiqueta no equivalen al portal UHF pasivo propuesto; estos valores no se utilizan como pronóstico de desempeño.
 - **Etiquetas para metal** si quedan sobre partes metálicas de la tarima o del rack.
 - **Antenas y lector para ambiente frío y húmedo** (IP65 o mejor; verificar rango de temperatura del fabricante) y alimentación por PoE para no llevar contactos a la cortina.
 - **Gateway** que hable el SDK del lector y publique `rfid.read` al puente (`POST /api/lecturas`, ver `CONTRATO.md`), con el mapa de antenas en `portal/puente/antenas.json`.
