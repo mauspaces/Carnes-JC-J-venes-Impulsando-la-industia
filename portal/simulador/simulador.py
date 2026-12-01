@@ -134,9 +134,8 @@ CASOS = {
 }
 
 
-def caso(p, nombre):
+def caso(p, nombre, tag=TAGS_PRUEBA[0]):
     print(CASOS[nombre])
-    tag = TAGS_PRUEBA[0]
     if nombre == "salida-irregular":
         p.cruce([tag], 6, dir="salida", antenas=2)
     elif nombre == "lectura-perdida":

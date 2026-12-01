@@ -285,7 +285,7 @@ class Http(unittest.TestCase):
 
     def test_casos_del_simulador_se_repiten_y_piden_revision(self):
         for c in simulador.CASOS:
-            simulador.caso(simulador.Portal(self.base, "C3A", rapido=1000), c)
+            simulador.caso(simulador.Portal(self.base, "C3A", rapido=1000), c, tag="0A0B0C0D")  # tag propio: no ensucia otras pruebas
         pasos = [x for x in json.loads(self.get("/api/estado")[2])["recientes"] if x["tipo"] == "paso"]
         revisiones = [x["revision"] for x in pasos if "revision" in x]
         self.assertTrue(any("sin entrada registrada" in r for r in revisiones))
