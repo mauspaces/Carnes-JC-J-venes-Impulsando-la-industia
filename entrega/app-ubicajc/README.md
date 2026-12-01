@@ -8,6 +8,10 @@ del programa Jóvenes Impulsando la Industria 2026.
 
 ## Qué incluye
 
+- Inicio por tarea con buscador para lector de código de barras que funciona como teclado (Enter).
+- Controles de práctica separados en Herramientas y confirmación explícita para bajas.
+- La selección de usuario es simulada; no constituye autorización ni autenticación.
+
 - Mapa de las 6 cámaras (plano 2D y vista 3D) con semáforo de caducidad.
 - Acomodo con asignación sugerida (tipo de cámara, espacio libre y FEFO).
 - Búsqueda por producto, lote o etiqueta master.
@@ -17,7 +21,7 @@ del programa Jóvenes Impulsando la Industria 2026.
 
 ## Cómo usarlo
 
-Es un solo archivo, `index.html`, sin dependencias ni instalación. Ábrelo en cualquier navegador.
+Abre `index.html` en un navegador actualizado. La operación simulada funciona sin dependencias ni instalación. Para el centro ejecutivo y el laboratorio conserva el paquete completo con sus carpetas. En una sesión nueva se abre Inicio; cada usuario puede seleccionar su tarea. Para practicar con escaneos sintéticos: Herramientas → Activar práctica guiada. No usar para operaciones reales sin validar etiquetas, usuarios, seguridad y ERP.
 
 Para publicarlo con GitHub Pages: en el repositorio ve a **Settings → Pages**, elige **Deploy from a branch**,
 la rama `main` y la carpeta `/ (root)`, y guarda. En un par de minutos queda disponible en

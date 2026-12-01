@@ -161,3 +161,34 @@ test('operador: una baja exige confirmación y conserva inventario al cancelar',
     assert.deepEqual(errors,[]);
   }finally{await context.close()}
 });
+
+test('operador: escaneo real por teclado, bloqueo de ubicación ocupada y acomodo confirmado', async()=>{
+  const {context,page,errors}=await open('demo.html');
+  try{
+    await page.waitForFunction(()=>!!localStorage.getItem('ubicajc-demo'));
+    const initial=await state(page), master=initial.pending[0];
+    assert.ok(master,'se requiere tarima pendiente de la semilla');
+    await page.locator('#tb-put').click();
+    await page.fill('#put-master',master);
+    await page.locator('#put-master').press('Enter');
+    await page.waitForFunction(()=>!!document.getElementById('put-loc'));
+    const suggested=await page.locator('#put-loc').getAttribute('placeholder');
+    const occupied=Object.keys(initial.pos).find(k=>k.split('-')[0]===suggested.split('-')[0]&&initial.pos[k].m&&!initial.pos[k].chk);
+    assert.ok(occupied);
+    await page.fill('#put-loc',occupied);
+    await page.locator('#put-loc').press('Enter');
+    assert.match(await page.locator('#put-msg-loc').innerText(),/Posición ocupada/);
+    await page.waitForFunction(k=>JSON.parse(localStorage.getItem('ubicajc-demo')).pos[k].m!==null,occupied);
+    const blocked=await state(page);
+    assert.equal(blocked.pos[occupied].m,initial.pos[occupied].m);
+    assert.ok(blocked.pending.includes(master));
+    await page.fill('#put-loc',suggested);
+    await page.locator('#put-loc').press('Enter');
+    await page.waitForFunction(({m,k})=>JSON.parse(localStorage.getItem('ubicajc-demo')).pos[k].m===m,{m:master,k:suggested});
+    const done=await state(page);
+    assert.equal(done.pallets[master].loc,suggested);
+    assert.ok(!done.pending.includes(master));
+    assert.ok(done.moves.some(m=>m.m===master&&m.type==='ACOMODO'));
+    assert.deepEqual(errors,[]);
+  }finally{await context.close()}
+});
