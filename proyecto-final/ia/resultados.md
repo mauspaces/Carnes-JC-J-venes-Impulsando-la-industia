@@ -1,12 +1,14 @@
 # Resultados del modelo de IA (SIMULADO)
 
-Datos sintéticos, 5 semillas, 60 días de prueba después de 30 de entrenamiento. 10 posiciones contadas por día en todos los casos. Media (mínimo a máximo entre semillas).
+Datos sintéticos, 30 semillas, 60 días de prueba después de 30 de entrenamiento. 10 posiciones contadas por día en todos los casos. Media (mínimo a máximo entre semillas).
 
 | Estrategia | Fantasmas en el sistema (promedio diario) | % de conteos que encuentran un error | % de fantasmas del día encontrados | Búsquedas fallidas en 60 d | Merma (kg en 60 d) |
 |---|---|---|---|---|---|
-| Conteo al azar (hoy) | 43.3 (32.5 a 55.0) | 8.8 (6.2 a 10.3) | 2.1 (1.2 a 2.8) | 2070 (1407 a 3054) | 30400 (16000 a 45600) |
-| Modelo IA | 28.5 (21.6 a 32.8) | 14.4 (13.2 a 17.0) | 5.1 (4.4 a 6.0) | 670 (349 a 958) | 15840 (3200 a 23200) |
-| Modelo IA + regla del portal RFID | 21.2 (15.4 a 28.5) | 18.4 (15.7 a 21.5) | 8.7 (7.0 a 10.7) | 441 (248 a 642) | 19840 (1600 a 27200) |
+| Conteo al azar (hoy) | 47.1 (37.7 a 55.0) | 8.6 (6.2 a 11.8) | 1.8 (1.4 a 2.4) | 2320 (1756 a 3133) | 11493 (3200 a 30400) |
+| Regla de supervisor (sin IA) | 28.1 (20.8 a 39.5) | 16.8 (13.7 a 19.0) | 5.9 (4.0 a 7.4) | 579 (270 a 986) | 4240 (0 a 18400) |
+| Regla de supervisor + regla del portal RFID | 18.5 (14.3 a 23.1) | 18.8 (14.8 a 21.7) | 9.7 (7.7 a 11.8) | 271 (150 a 468) | 3547 (0 a 20000) |
+| Modelo IA | 30.2 (22.9 a 40.2) | 16.2 (13.2 a 20.2) | 5.4 (3.9 a 7.4) | 743 (425 a 1115) | 4933 (0 a 18400) |
+| Modelo IA + regla del portal RFID | 20.5 (15.6 a 24.6) | 18.3 (14.5 a 22.5) | 8.6 (6.3 a 10.8) | 415 (262 a 624) | 4427 (0 a 17600) |
 
 ## Lotes en riesgo de caducar (Modelo B)
 
@@ -14,25 +16,34 @@ Alerta cuando, al ritmo pronosticado de salidas, una tarima no alcanza a salir e
 
 | Estrategia de conteo | Merma total | Merma anticipada por la alerta | En pesos (a $120 /kg, supuesto) |
 |---|---|---|---|
-| Conteo al azar (hoy) | 30400 (16000 a 45600) kg | 21280 (7200 a 35200) kg | $2,553,600 de $3,648,000 |
-| Modelo IA | 15840 (3200 a 23200) kg | 11200 (1600 a 20800) kg | $1,344,000 de $1,900,800 |
-| Modelo IA + regla del portal RFID | 19840 (1600 a 27200) kg | 14080 (800 a 23200) kg | $1,689,600 de $2,380,800 |
+| Conteo al azar (hoy) | 11493 (3200 a 30400) kg | 4827 (0 a 25600) kg | $579,200 de $1,379,200 |
+| Regla de supervisor (sin IA) | 4240 (0 a 18400) kg | 3093 (0 a 18400) kg | $371,200 de $508,800 |
+| Regla de supervisor + regla del portal RFID | 3547 (0 a 20000) kg | 2427 (0 a 14400) kg | $291,200 de $425,600 |
+| Modelo IA | 4933 (0 a 18400) kg | 3680 (0 a 17600) kg | $441,600 de $592,000 |
+| Modelo IA + regla del portal RFID | 4427 (0 a 17600) kg | 3120 (0 a 13600) kg | $374,400 de $531,200 |
 
 ## Ejemplo: las 10 posiciones que el modelo manda contar un día
 
 | Posición | Puntaje | ¿Era fantasma? | Por qué |
 |---|---|---|---|
-| C4-R21-N3 | 0.704 | no | su último movimiento se tecleó, no se escaneó; se acomodó de noche; esperó mucho para acomodarse |
-| C3A-R15-N1 | 0.701 | no | su último movimiento se tecleó, no se escaneó; se acomodó de noche |
-| C5-R27-N2 | 0.684 | no | mucho tiempo sin moverse para su producto; se acomodó de noche; esperó mucho para acomodarse; reportes de 'no encontrado' en su rack esta semana |
-| C2-R24-N2 | 0.678 | no | su último movimiento se tecleó, no se escaneó; se acomodó de noche; esperó mucho para acomodarse |
-| C1-R24-N2 | 0.663 | no | se acomodó de noche; esperó mucho para acomodarse |
-| C3A-R16-N1 | 0.654 | no | se acomodó de noche; esperó mucho para acomodarse |
-| C1-R18-N5 | 0.651 | no | se acomodó de noche; esperó mucho para acomodarse; reportada como 'no encontrada' |
-| C4-R29-N1 | 0.649 | no | mucho tiempo sin moverse para su producto; ya salieron tarimas más nuevas de su producto (FEFO saltado); su último movimiento se tecleó, no se escaneó; reportada como 'no encontrada' |
-| C4-R20-N4 | 0.646 | sí | su último movimiento se tecleó, no se escaneó; esperó mucho para acomodarse; reportada como 'no encontrada' |
-| C1-R27-N3 | 0.646 | no | se acomodó de noche; esperó mucho para acomodarse |
+| C4-R25-N3 | 0.688 | no | su último movimiento se tecleó, no se escaneó; se acomodó de noche; esperó mucho para acomodarse |
+| C2-R16-N4 | 0.681 | no | mucho tiempo sin moverse para su producto; ya salieron tarimas más nuevas de su producto (FEFO saltado); esperó mucho para acomodarse; reportes de 'no encontrado' en su rack esta semana; reportada como 'no encontrada' |
+| C3A-R26-N1 | 0.677 | no | su último movimiento se tecleó, no se escaneó; se acomodó de noche; esperó mucho para acomodarse |
+| C3B-R05-N5 | 0.651 | no | mucho tiempo sin moverse para su producto; ya salieron tarimas más nuevas de su producto (FEFO saltado); reportes de 'no encontrado' en su rack esta semana; reportada como 'no encontrada' |
+| C1-R14-N3 | 0.648 | no | su último movimiento se tecleó, no se escaneó; esperó mucho para acomodarse; reportes de 'no encontrado' en su rack esta semana |
+| C4-R15-N5 | 0.629 | no | su último movimiento se tecleó, no se escaneó; esperó mucho para acomodarse; reportes de 'no encontrado' en su rack esta semana |
+| C5-R06-N4 | 0.628 | no | mucho tiempo sin moverse para su producto; ya salieron tarimas más nuevas de su producto (FEFO saltado); se acomodó de noche; esperó mucho para acomodarse |
+| C3A-R30-N5 | 0.627 | no | su último movimiento se tecleó, no se escaneó; reportes de 'no encontrado' en su rack esta semana; reportada como 'no encontrada' |
+| C3B-R08-N2 | 0.624 | no | se acomodó de noche; esperó mucho para acomodarse; reportada como 'no encontrada' |
+| C3B-R24-N4 | 0.617 | no | su último movimiento se tecleó, no se escaneó; esperó mucho para acomodarse |
 
-Ese día, 1 de las 10 posiciones elegidas tenía un error. En promedio el modelo encuentra un error en 14% de sus conteos (18% con el portal), contra 9% al azar. Los errores encontrados se corrigen, por eso al día siguiente quedan menos fantasmas por encontrar.
+Ese día, 0 de las 10 posiciones elegidas tenía un error. En promedio el modelo encuentra un error en 16% de sus conteos (18% con el portal), contra 9% al azar. Los errores encontrados se corrigen, por eso al día siguiente quedan menos fantasmas por encontrar.
+
+## Cómo leer esta comparación
+
+- **Es circular a propósito y hay que decirlo.** El mundo sintético genera los errores con las mismas señales que usa el modelo (movimiento tecleado, acomodo nocturno, espera larga). El experimento muestra que, *si* esas señales anticipan los errores, elegir qué contar con ellas encuentra más errores que contar al azar. Si anticipan o no los errores reales, solo lo dice el piloto.
+- **La regla de supervisor (sin IA) es la línea base honesta.** Usa las mismas señales en un orden fijo decidido antes de comparar. En esta corrida, la de mayor % de conteos con error es: **Regla de supervisor (sin IA)** (y con portal: **Regla de supervisor + regla del portal RFID**). Si en el piloto la regla iguala al modelo, conviene empezar con la regla (más barata y explicable) y dejar el modelo como mejora.
+- **La regla del portal es la que más aporta**: una salida leída sin orden de surtido es evidencia directa, no una sospecha.
+- Rangos amplios entre semillas: las diferencias de merma entre estrategias son ruido en 30 semillas; no se presentan como hallazgo.
 
 Supuestos: ver `supuestos` en `resultados.json`. Todo se debe reentrenar y medir con los datos del piloto.

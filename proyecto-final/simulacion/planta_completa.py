@@ -18,6 +18,8 @@ import sys
 
 import simpy
 
+_CFG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config", "camaras.json"), encoding="utf-8"))
+
 # Fuente: obs = observado en visita o plano; sup = supuesto propio sin medir.
 SUP = dict(
     canales_dia=120, camiones_recepcion=2,               # obs (confirmado por el equipo)
@@ -28,9 +30,8 @@ SUP = dict(
     kg_canal=250, rendimiento=0.70, kg_tarima=800,       # sup: canal bovino, cortes empacados, tarima de ~800 kg
     embalaje_min=8,                                      # sup
     prop_congelado=0.60,                                 # sup
-    camaras={"C1": (16, "cong"), "C2": (16, "fresco"), "C3A": (32, "cong"),
-             "C3B": (32, "cong"), "C4": (32, "cong"), "C5": (16, "fresco")},   # obs plano: 8 o 16 racks por lado
-    niveles=5, tarimas_nivel=3,                          # obs
+    camaras={k: (c["racks"], c["tipo"]) for k, c in _CFG["camaras"].items()},   # obs plano: config/camaras.json
+    niveles=_CFG["niveles"], tarimas_nivel=_CFG["tarimas_por_nivel"],            # obs (relatado por el personal)
     transito_s={"C1": 60, "C2": 75, "C3A": 90, "C3B": 105, "C4": 120, "C5": 150},  # sup
     estancia_dias={"cong": 45, "fresco": 10}, vida_dias={"cong": 365, "fresco": 28},  # sup
     camiones_salida=3, montacargas=2, skus=8,            # montacargas obs; camiones salida sup
