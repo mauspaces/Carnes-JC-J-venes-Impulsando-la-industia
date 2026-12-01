@@ -43,6 +43,24 @@ function crearMundo(esc, rfid) {
 }
 const mundos = [crearMundo('S0', false), crearMundo('S3', true)];
 
+// Lista de conteo de hoy (proyecto-final/ia/salida_ui.json, datos sintéticos): se ilumina en la vista UbicaJC
+// al final del día. Es del mundo sintético del modelo, no de la simulación de planta: se rotula como tal.
+const IA = leer('datos-ia');
+const T_CONTEO = 780;   // min del día (19:00) desde que se muestra la lista
+const resalte = new THREE.InstancedMesh(new THREE.BoxGeometry(3.9, 1.55, 1.85),
+  new THREE.MeshBasicMaterial({ color: 0x1e6fb8, transparent: true, opacity: 0.55, depthWrite: false }), IA.conteo_de_hoy.length);
+const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(0.7, 1.6, 20).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0x1e6fb8 }), IA.conteo_de_hoy.length);
+const enRack = IA.conteo_de_hoy.map((x) => {
+  const p = mundos[1].planta.posicionRack(x.camara, x.rack - 1, x.nivel - 1, 1);
+  return [p.x, p.y + 0.72, p.z];
+});
+enRack.forEach(([x, y, z], i) => {
+  resalte.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, z));
+  pines.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 10.2, z));
+});
+resalte.visible = pines.visible = false;
+mundos[1].escena.add(resalte, pines);
+
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 900);
 const controles = new OrbitControls(cam, renderer.domElement);
 controles.enabled = false; controles.enableDamping = true; controles.maxPolarAngle = 1.45;
@@ -119,6 +137,8 @@ function render() {
   const e = foto ? { modo: foto.modo || 'una', tMin: foto.tMin, zonas: foto.zonas } : libre ? { modo: 'dividida', tMin: tLibre } : escenaEn(s, K, datos.supuestos);
   const tMin = e.tMin;
   for (const m of mundos) m.alertas = m.actores.actualizar(tMin);
+  resalte.visible = pines.visible = (e.modo === 'dividida' || libre) && tMin >= T_CONTEO;
+  if (resalte.visible) mundos[1].alertas.push({ texto: `Contar hoy: ${enRack.length} posiciones (lista del modelo, simulada)`, pos: [enRack[0][0], enRack[0][1] + 3, enRack[0][2]], clase: 'rfid' });
   if (foto) { cam.position.fromArray(foto.pos); cam.lookAt(...foto.mira); }
   else if (!libre) { const c = camaraEn(s); cam.position.fromArray(c.pos); cam.lookAt(...c.mira); controles.target.fromArray(c.mira); }
   else controles.update();
@@ -191,6 +211,7 @@ window.__ubica = {
   datos, escenas: ESCENAS, duracion: DURACION,
   setTime(x) { s = x; }, renderOnce: render, play() { reproduciendo = true; }, pause() { reproduciendo = false; },
   drawCalls: () => renderer.info.render.calls,
+  conteo: () => ({ posiciones: resalte.count, visible: resalte.visible, origen: IA.origen_datos }),
   hud: () => ({ izq: $('kpisIzq').querySelector('[data-k="buscando"]').textContent, der: $('kpisDer').querySelector('[data-k="buscando"]').textContent }),
 };
 if (auto) requestAnimationFrame(cuadro); else { reproduciendo = false; render(); }
