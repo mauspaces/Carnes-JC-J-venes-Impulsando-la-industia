@@ -75,8 +75,8 @@ md += ["", "## Cuándo NO conviene (condiciones desfavorables)", "",
        f"- **Con pocas ubicaciones que no coinciden, UbicaJC hace más lenta la carga de camiones.** Con 5 % de fantasmas, cargar un camión toma "
        f"{SF[0]['S0']['carga_camion_min'][0]:.1f} min hoy contra {SF[0]['S2']['carga_camion_min'][0]:.1f} con UbicaJC y {SF[0]['S3']['carga_camion_min'][0]:.1f} con portal RFID: "
        "el doble escaneo agrega segundos a cada movimiento y no hay búsquedas que ahorrar.",
-       f"- **Punto de equilibrio (interpolado):** UbicaJC empieza a acortar la carga cuando más de ~{fmt(eq2)} de las salidas tienen ubicación que no coincide; "
-       f"con portal RFID, desde ~{fmt(eq3)} (interpolación entre 3 puntos de sensibilidad: 5, 15 y 30 %). Por eso lo primero que mide el piloto es ese porcentaje: "
+       f"- **Punto de equilibrio:** UbicaJC empieza a acortar la carga cuando más de ~{fmt(eq2)} de las salidas tienen ubicación que no coincide; "
+       f"con portal RFID, desde ~{fmt(eq3)} (cruce entre puntos simulados de {', '.join(f'{x:.0f}' for x in pf)} %). Por eso lo primero que mide el piloto es ese porcentaje: "
        "si sale por debajo, el doble escaneo no se paga en tiempo de carga y conviene quedarse con la captura única en recepción y los conteos dirigidos.",
        f"- **Montacargas:** con 5 % de fantasmas, su ocupación sube de {SF[0]['S0']['uso_montacargas_pct'][0]:.0f} % a {SF[0]['S2']['uso_montacargas_pct'][0]:.0f} % con UbicaJC. Sigue lejos de saturar.",
        "- La búsqueda diaria siempre baja, pero con pocos fantasmas el ahorro absoluto es chico (minutos al día) y puede no pagar el tiempo de escaneo."]

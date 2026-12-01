@@ -267,7 +267,7 @@ if __name__ == "__main__":
     aqui = os.path.dirname(os.path.abspath(__file__))
     out = dict(supuestos={k: v for k, v in SUP.items()}, nombres=NOMBRES,
                base={e: replicas(e, 60) for e in ESCENARIOS}, sens_fantasma=[], sens_kg=[], sens_bolsas=[])
-    for pg in (0.05, 0.15, 0.30):
+    for pg in (0.05, 0.08, 0.10, 0.12, 0.15, 0.20, 0.30):  # puntos densos alrededor del equilibrio de la carga de camión
         out["sens_fantasma"].append(dict(p=pg, **{e: replicas(e, 30, p_fantasma=pg) for e in ESCENARIOS}))
     for kg in (500, 800, 1000):
         out["sens_kg"].append(dict(kg=kg, **{e: replicas(e, 30, kg_tarima=kg) for e in ("S0", "S3")}))

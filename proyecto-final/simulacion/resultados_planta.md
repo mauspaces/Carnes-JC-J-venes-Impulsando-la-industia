@@ -35,13 +35,17 @@
 | % fantasma | Búsqueda por día: Hoy | +UbicaJC | +RFID | Carga de camión (min): Hoy | +UbicaJC | +RFID |
 |---|---|---|---|---|---|---|
 | 5 | 12.5 | 1.9 | 0.3 | 21.5 | 25.7 | 24.6 |
+| 8 | 20.6 | 2.2 | 0.3 | 23.5 | 25.8 | 24.6 |
+| 10 | 25.5 | 3.0 | 1.0 | 24.9 | 25.9 | 24.7 |
+| 12 | 29.4 | 3.9 | 1.1 | 25.9 | 26.2 | 24.8 |
 | 15 | 38.0 | 4.7 | 1.3 | 28.2 | 26.5 | 24.8 |
+| 20 | 51.5 | 5.6 | 2.1 | 31.9 | 26.7 | 25.0 |
 | 30 | 77.6 | 7.7 | 3.7 | 38.9 | 27.1 | 25.4 |
 
 ## Cuándo NO conviene (condiciones desfavorables)
 
 - **Con pocas ubicaciones que no coinciden, UbicaJC hace más lenta la carga de camiones.** Con 5 % de fantasmas, cargar un camión toma 21.5 min hoy contra 25.7 con UbicaJC y 24.6 con portal RFID: el doble escaneo agrega segundos a cada movimiento y no hay búsquedas que ahorrar.
-- **Punto de equilibrio (interpolado):** UbicaJC empieza a acortar la carga cuando más de ~12 % de las salidas tienen ubicación que no coincide; con portal RFID, desde ~10 % (interpolación entre 3 puntos de sensibilidad: 5, 15 y 30 %). Por eso lo primero que mide el piloto es ese porcentaje: si sale por debajo, el doble escaneo no se paga en tiempo de carga y conviene quedarse con la captura única en recepción y los conteos dirigidos.
+- **Punto de equilibrio:** UbicaJC empieza a acortar la carga cuando más de ~12 % de las salidas tienen ubicación que no coincide; con portal RFID, desde ~10 % (cruce entre puntos simulados de 5, 8, 10, 12, 15, 20, 30 %). Por eso lo primero que mide el piloto es ese porcentaje: si sale por debajo, el doble escaneo no se paga en tiempo de carga y conviene quedarse con la captura única en recepción y los conteos dirigidos.
 - **Montacargas:** con 5 % de fantasmas, su ocupación sube de 10 % a 13 % con UbicaJC. Sigue lejos de saturar.
 - La búsqueda diaria siempre baja, pero con pocos fantasmas el ahorro absoluto es chico (minutos al día) y puede no pagar el tiempo de escaneo.
 
