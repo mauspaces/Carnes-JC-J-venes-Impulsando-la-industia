@@ -1,0 +1,77 @@
+// Pruebas de interfaz contra el puente local, con datos sintéticos.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdir, readFile } from 'node:fs/promises';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.env.UBICA_URL || 'http://127.0.0.1:8080';
+let browser;
+before(async () => { browser = await chromium.launch(); await mkdir('capturas-qa', { recursive: true }); });
+after(async () => { await browser?.close(); });
+async function open(path, width=1440, height=900) {
+  const context = await browser.newContext({ viewport: {width,height}, acceptDownloads:true });
+  await context.route('**/*', r => r.request().url().startsWith(base+'/') ? r.continue() : r.abort());
+  const page = await context.newPage(), errors=[];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(base+'/prototipo/'+path);
+  return {context,page,errors};
+}
+const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('ubicajc-demo')));
+test('inventario: mapa, 720 niveles, navegación y ausencia de errores', async () => {
+  const {context,page,errors}=await open('demo.html');
+  try {
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('ubicajc-demo')||'null')?.v===7);
+    const s=await state(page);
+    assert.equal(Object.keys(s.pos).length,720);
+    for(let i=1;i<=4;i++) assert.match(s.pallets['MST-26-90000'+i].loc,/^C3A-/);
+    for(const id of ['put','find','out','move','count','log','kpi','map']){
+      await page.locator('#tb-'+id).click();
+      assert.equal(await page.locator('#tab-'+id).isVisible(),true);
+    }
+    assert.equal(await page.locator('body').innerText().then(x=>x.includes('function drawSearchChart')),false);
+    await page.screenshot({path:'capturas-qa/mapa-escritorio.png',fullPage:true});
+    assert.deepEqual(errors,[]);
+  } finally { await context.close(); }
+});
+test('RFID: dirección ambigua no altera inventario; salida confirmada crea verificación', async () => {
+  const {context,page,errors}=await open('demo.html');
+  try {
+    await page.waitForFunction(() => !document.getElementById('portal').hidden);
+    await page.waitForFunction(() => !!localStorage.getItem('ubicajc-demo'));
+    const a=await state(page), m='MST-26-900001', loc=a.pallets[m].loc;
+    const common={v:1,tipo:'paso',dispositivo:'qa-rfid',camara:'C3A',arranque:20261130,tag:'04A1B2C3'};
+    const send=async e=>{ const r=await page.request.post(base+'/api/eventos',{data:{...common,...e}}); assert.ok(r.ok(),await r.text()); };
+    await send({seq:1,dir:'desconocida',antenas:2});
+    await page.waitForFunction(() => document.getElementById('portal').innerText.includes('Dirección sin confirmar'));
+    await page.waitForFunction(n => JSON.parse(localStorage.getItem('ubicajc-demo')).moves.length>n,a.moves.length);
+    const b=await state(page); assert.deepEqual(b.pallets[m],a.pallets[m]); assert.equal(b.tasks.length,a.tasks.length);
+    await send({seq:2,dir:'salida',antenas:2});
+    await page.waitForFunction(() => document.getElementById('portal').innerText.includes('salida SIN SURTIDO'));
+    await page.waitForFunction(k => !!JSON.parse(localStorage.getItem('ubicajc-demo')).pos[k].chk,loc);
+    const c=await state(page); assert.equal(c.pallets[m].loc,loc); assert.ok(c.tasks.some(t=>t.m===m&&t.st==='open'));
+    await page.locator('#tb-count').click();
+    await page.screenshot({path:'capturas-qa/verificacion-rfid.png',fullPage:true});
+    assert.deepEqual(errors,[]);
+  } finally { await context.close(); }
+});
+test('decisiones: 7 escenarios, retorno económico, exportación y vista móvil', async () => {
+  const {context,page,errors}=await open('decisiones.html',390,844);
+  try {
+    assert.equal(await page.locator('#ghost option').count(),7);
+    await page.selectOption('#ghost','5');
+    assert.match(await page.locator('#opstatus').innerText(),/aumenta el tiempo de carga/);
+    await page.selectOption('#ghost','15');
+    await page.fill('#loss','5000');
+    assert.match(await page.locator('#finmetrics').innerText(),/3\.9 meses/);
+    const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+    const csv=await readFile(await download.path(),'utf8');
+    assert.match(csv,/SIMULADO/); assert.match(csv,/"beneficio_neto_mes_mxn","4000"/);
+    await page.locator('#reset').click();
+    assert.match(await page.locator('#finstatus').innerText(),/No hay recuperación/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'desbordamiento horizontal');
+    await page.screenshot({path:'capturas-qa/decisiones-movil.png',fullPage:true});
+    await page.setViewportSize({width:1440,height:900});
+    await page.screenshot({path:'capturas-qa/decisiones-escritorio.png',fullPage:true});
+    assert.deepEqual(errors,[]);
+  } finally { await context.close(); }
+});
