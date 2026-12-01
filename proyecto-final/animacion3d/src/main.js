@@ -100,7 +100,7 @@ function pintarFinal() {
     ${fila('Recepción por canal (min)', 'recepcion_min')}
     ${fila('Capturas a mano por canal', 'capturas_por_canal', 0)}
     ${fila('Carga de un camión de salida (min)', 'carga_camion_min')}</div>
-    ${eq ? `<p class="cuando"><b>Cuándo conviene:</b> cuando más de ${eq[0]} a ${eq[1]} % de las ubicaciones no coincide. Por debajo, el escaneo extra hace más lenta la carga de camiones; eso es lo primero que mide el piloto.</p>` : ''}
+    ${eq ? `<p class="cuando"><b>Cuándo conviene:</b> cuando más de ${eq[0]} a ${eq[1]} % de las ubicaciones no coincide. Por debajo, surtir por caducidad (FEFO) cuesta más tiempo de carga del que se ahorra en búsquedas; ubicar y escanear, no. Es lo primero que mide el piloto.</p>` : ''}
     <p class="nota">Resultados de una simulación de eventos discretos con supuestos declarados (Anexo B). Es un diseño para validar con un piloto en una cámara; no son mediciones de Carnes JC.</p></div>`;
 }
 pintarFinal();
