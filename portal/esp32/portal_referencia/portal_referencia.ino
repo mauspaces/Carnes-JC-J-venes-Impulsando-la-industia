@@ -23,6 +23,7 @@
 const char* WIFI_SSID = "UbicaJC-demo";
 const char* WIFI_PASS = "cambiar-esto";
 const char* PUENTE    = "http://192.168.137.1:8080/api/eventos";  // la IP que imprime el puente al arrancar
+const char* CLAVE     = "cambiar-esto";  // la misma que se le da al puente con --clave
 const char* DISPOSITIVO = "portal-c3a";
 const char* CAMARA      = "C3A";  // C1, C2, C3A, C3B, C4 o C5
 // -------------------------------------
@@ -71,12 +72,14 @@ void enviarCola() {
   http.setTimeout(2000);
   http.begin(PUENTE);
   http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Clave-Portal", CLAVE);
   int codigo = http.POST(cuerpo);
   if (codigo == 200 || codigo == 400) {  // 200 aceptado; 400 nunca va a pasar, no reintentar
     if (codigo == 400) Serial.printf("[400] %s\n", http.getString().c_str());
     colaIni = (colaIni + n) % COLA_MAX;
     colaN -= n;
   } else {
+    if (codigo == 401) Serial.println("[401] clave del portal incorrecta: revisar CLAVE");
     Serial.printf("[sin puente] codigo %d, %d en cola\n", codigo, colaN);
     ultimoIntento = millis();
   }

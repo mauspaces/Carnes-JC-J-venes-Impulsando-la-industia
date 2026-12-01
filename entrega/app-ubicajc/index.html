@@ -2713,10 +2713,17 @@ function portalPaso(e) {
     return 'salida ' + m + ' ✓';
   }
   // Salió sin orden de surtido: sin portal esto sería una ubicación fantasma.
-  addMove({type: 'PORTAL', m, user: who, from: p.loc || cam, to: 'Cortina ' + cam, note: 'ALERTA: salida sin orden de surtido'});
-  toast('Alerta: ' + m + ' salió de ' + cam + ' sin orden de surtido. Sin el portal habría quedado como ubicación fantasma.', 'bad');
-  if (p.st === 'almacenada' && p.loc) { p.ghost = {real: null}; reportMissing(p.loc, 'portal RFID'); }
-  return 'salida SIN SURTIDO ' + m;
+  addMove({type: 'PORTAL', m, user: who, from: p.loc || cam, to: 'Cortina ' + cam, note: 'ALERTA: salida sin orden de surtido (por confirmar)'});
+  // El portal solo avisa: la posición pasa a verificación cuando el operador lo confirma.
+  toast('Alerta: ' + m + ' salió de ' + cam + ' sin orden de surtido. Sin el portal habría quedado como ubicación fantasma.', 'bad', {sticky: true, actions: [
+    {label: 'Confirmar salida', cls: 'btn-bad', fn: () => {
+      const q = S.pallets[m];
+      if (q && q.st === 'almacenada' && q.loc) { q.ghost = {real: null}; reportMissing(q.loc, 'portal RFID (confirmado por operador)'); }
+      save(); render();
+    }},
+    {label: 'Fue un error', fn: () => { addMove({type: 'PORTAL', m, user: 'Operador', from: 'Cortina ' + cam, to: cam, note: 'Alerta del portal descartada por el operador'}); save(); render(); }}
+  ]});
+  return 'salida SIN SURTIDO ' + m + ' (por confirmar)';
 }
 function portalConnect() {
   if (!window.EventSource || !location.pathname.startsWith('/prototipo/')) return;

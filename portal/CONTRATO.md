@@ -6,7 +6,8 @@ Si algo de aquí cambia, se sube `v` y se avisa a los dos lados.
 ## Cómo viaja
 
 - El ESP32 hace `POST http://<IP-de-la-laptop>:8080/api/eventos`
-  con `Content-Type: application/json`.
+  con `Content-Type: application/json` y la clave del portal en el encabezado `X-Clave-Portal`.
+  La clave es la misma que se le da al puente con `--clave`. Sin ella el puente no acepta eventos por la red.
 - El cuerpo es **un evento** (objeto) o **varios** (arreglo, hasta 100). El arreglo sirve
   para mandar de golpe lo que se acumuló mientras no hubo WiFi.
 - Todo corre en la red local de la laptop (hotspot o router propio). No se necesita internet.
@@ -17,6 +18,8 @@ Respuestas del puente:
 |---|---|---|
 | `200` | `{"ok":true,"aceptados":N,"duplicados":D,"errores":[...]}` | Borra **todos** los eventos que mandó de su cola |
 | `400` | `{"ok":false,"errores":[...]}` | El cuerpo no es JSON válido: **no** reintentar, revisar el código |
+| `401` | `{"ok":false,"errores":[...]}` | Falta la clave o no coincide: conservar la cola y revisar `CLAVE` en el sketch |
+| `415` | `{"ok":false,"errores":[...]}` | El `Content-Type` no es `application/json`: revisar el código |
 | sin respuesta / timeout | Puente caído o sin WiFi | Guardar en cola y reintentar cada 5 s |
 
 En un arreglo, los eventos válidos se aceptan aunque otros vengan mal. Los malos aparecen en

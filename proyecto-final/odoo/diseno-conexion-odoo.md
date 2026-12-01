@@ -48,6 +48,7 @@ Se usan funciones estándar del módulo de Inventario, sin programar módulos nu
 - La API externa de Odoo. En la versión 19 se documenta la API JSON-2: `POST /json/2/<modelo>/<método>` (por ejemplo, `stock.quant.package/search_read`), autenticada con una clave de API en el encabezado `Authorization` [7]. La misma documentación marca como obsoletas las interfaces XML-RPC y JSON-RPC, con retiro previsto en Odoo 22 [7]. Si la planta usa una versión anterior, se usaría XML-RPC.
 - Un usuario de integración propio, con permisos solo de Inventario, y su propia clave de API. Nada de contraseñas de personas.
 - Conexión solo desde el servidor de la planta, por HTTPS.
+- Portales RFID: en el prototipo todos comparten una clave que el puente revisa en cada evento. En el piloto, cada portal tendría su propia clave, la conexión con el puente iría cifrada (HTTPS) y una salida sin orden de surtido solo pasaría la posición a verificación cuando un operador la confirme.
 
 ## Si la plataforma nueva de sistemas ya maneja ubicaciones
 

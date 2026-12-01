@@ -54,8 +54,8 @@ Después, abre el PDF y revisa:
 ### 4. Si vas a hacer la demo en vivo del portal
 
 1. `python portal/puente/puente.py` y abrir **http://localhost:8080/prototipo/demo.html**. Abierto como archivo o desde githack **no** se conecta al puente.
-2. Sin el ESP32: `python portal/simulador/simulador.py` en otra terminal.
-3. La escena más fuerte es una **salida sin orden de surtido**: sale una alerta roja y la posición pasa a verificación, o sea, la ubicación fantasma que se evitó. Para verla, en `portal/puente/tags.json` pon un tag que apunte a una master **almacenada** en el prototipo (búscala en la pestaña Buscar), reinicia el puente y pasa ese tag. Las masters cambian con la fecha, así que elígela el mismo día.
+2. Sin el ESP32: `python portal/simulador/simulador.py` en otra terminal. Con el ESP32: arranca el puente con `--host 0.0.0.0 --clave <clave>` y pon esa misma clave en `CLAVE` del sketch (ver `portal/README.md`).
+3. La escena más fuerte es una **salida sin orden de surtido**: sale una alerta roja; al tocar **Confirmar salida** la posición pasa a verificación, o sea, la ubicación fantasma que se evitó. Para verla, en `portal/puente/tags.json` pon un tag que apunte a una master **almacenada** en el prototipo (búscala en la pestaña Buscar), reinicia el puente y pasa ese tag. Las masters cambian con la fecha, así que elígela el mismo día.
 4. En **Indicadores → Alertas IA**, la posición **C4-R01-N1** (una de las ubicaciones fantasma de la demo) aparece entre las primeras para contar. La otra (C1-R02-N3) no aparece, y no forcé el modelo para que saliera. Usa C4-R01-N1 para mostrarlo.
 
 ### 5. Opcional

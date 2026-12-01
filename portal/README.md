@@ -26,10 +26,15 @@ Si `python` no se reconoce, usen la ruta completa (p. ej.
 Terminal 1, el puente:
 
 ```powershell
-python portal/puente/puente.py
+python portal/puente/puente.py                                  # solo esta laptop (simulador y prototipo)
+python portal/puente/puente.py --host 0.0.0.0 --clave MI-CLAVE  # abierto a la red, para el ESP32
 ```
 
-Al arrancar imprime la dirección que hay que poner en el ESP32 (`ESP32 -> http://192.168.x.x:8080/api/eventos`).
+Sin opciones, el puente solo acepta eventos de la misma laptop. Para recibir al ESP32 hay que abrirlo a la red,
+y entonces pide una clave: el ESP32 y el simulador la mandan en el encabezado `X-Clave-Portal`.
+Así nadie más en la red puede mandar eventos falsos. Elijan una clave propia, no la del ejemplo.
+
+Con `--host 0.0.0.0` imprime la dirección que hay que poner en el ESP32 (`ESP32 -> http://192.168.x.x:8080/api/eventos`).
 La primera vez Windows pregunta por el firewall: permitir en **redes privadas**.
 
 Abrir `http://localhost:8080/monitor` en el navegador.
@@ -41,6 +46,7 @@ python portal/simulador/simulador.py                  # escenario de demo (~2 mi
 python portal/simulador/simulador.py --rapido 10      # el mismo, 10 veces más rápido
 python portal/simulador/simulador.py --continuo       # tráfico al azar hasta Ctrl+C
 python portal/simulador/simulador.py --paso 04A1B2C3  # una sola tarima
+python portal/simulador/simulador.py --clave MI-CLAVE  # si el puente se abrió con --clave
 ```
 
 Pruebas:
@@ -58,7 +64,7 @@ Aparece la franja **Portal RFID en vivo** con puerta y temperatura por cámara, 
 |---|---|
 | Entrada de tarima | Queda en **Acomodo → Por acomodar** con la nota "entró por el portal"; el montacarguista confirma la posición con doble escaneo |
 | Salida de tarima ya surtida | "Salida confirmada por el portal" en la bitácora |
-| Salida **sin** orden de surtido | Alerta roja y la posición pasa a **En verificación** con tarea de conteo (la ubicación fantasma que se evitó) |
+| Salida **sin** orden de surtido | Alerta roja con dos botones. **Confirmar salida**: la posición pasa a **En verificación** con tarea de conteo (la ubicación fantasma que se evitó). **Fue un error**: queda anotado en la bitácora. El portal avisa; la persona decide |
 | Tag sin alta en `tags.json` | Alerta roja |
 | Puerta abierta ≥ 60 s / congelado > -15 °C | Alerta |
 
@@ -75,12 +81,12 @@ casi siempre queda en `192.168.137.1`.
 ## Para Pazos: cómo probar la placa
 
 1. Cargar `esp32/portal_referencia/portal_referencia.ino` (instrucciones y pines arriba del archivo).
-   Poner el nombre y la contraseña del WiFi y la URL que imprimió el puente.
+   Poner el nombre y la contraseña del WiFi, la URL que imprimió el puente y en `CLAVE` la misma clave de `--clave`.
 2. Con el puente corriendo, abrir `/monitor`: deben aparecer la placa "en línea", la temperatura cada 30 s
    y un evento por cada tag que acerquen.
 3. El monitor muestra el UID de cada tag. Para que salga con su master, agregarlo a `puente/tags.json`
    y reiniciar el puente.
-4. Si algo llega mal formado, el puente lo escribe en su terminal como `[rechazado] ...` con el motivo.
+4. Si algo llega mal formado o con la clave mal, el puente lo escribe en su terminal como `[rechazado] ...` con el motivo.
 
 El sketch **no se ha compilado todavía** (en esta laptop no está instalado el paquete del ESP32).
 

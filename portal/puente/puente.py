@@ -2,11 +2,12 @@
 
 Solo usa la biblioteca estándar de Python (3.9+). Contrato: portal/CONTRATO.md
 
-    python portal/puente/puente.py            # escucha en 0.0.0.0:8080
-    python portal/puente/puente.py --puerto 9000
+    python portal/puente/puente.py                                # solo esta computadora (127.0.0.1:8080)
+    python portal/puente/puente.py --host 0.0.0.0 --clave MI-CLAVE  # abierto a la red, para el ESP32
 """
 
 import argparse
+import hmac
 import json
 import queue
 import socket
@@ -14,7 +15,6 @@ import threading
 import time
 from collections import deque
 from datetime import datetime
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -238,7 +238,7 @@ TIPOS_MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; char
               ".svg": "image/svg+xml"}
 
 
-def crear_manejador(estado):
+def crear_manejador(estado, clave=None):
     class Manejador(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "PuenteUbicaJC/1"
@@ -246,29 +246,23 @@ def crear_manejador(estado):
         def log_message(self, fmt, *args):  # sin ruido por cada GET
             pass
 
-        def _cors(self):
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-
         def _json(self, codigo, obj):
             data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
             self.send_response(codigo)
-            self._cors()
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
 
-        def do_OPTIONS(self):
-            self.send_response(HTTPStatus.NO_CONTENT)
-            self._cors()
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-
         def do_POST(self):
             if urlparse(self.path).path != "/api/eventos":
                 return self._json(404, {"ok": False, "errores": ["ruta no encontrada"]})
+            if clave and not hmac.compare_digest(self.headers.get("X-Clave-Portal", "").encode(), clave.encode()):
+                print(f"[rechazado] {self.client_address[0]}: clave del portal ausente o incorrecta")
+                return self._json(401, {"ok": False, "errores": ["clave del portal ausente o incorrecta"]})
+            # Sin CORS, un navegador no puede mandar application/json desde otra página: bloquea eventos falsos.
+            if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+                return self._json(415, {"ok": False, "errores": ["Content-Type debe ser application/json"]})
             try:
                 largo = int(self.headers.get("Content-Length", "0"))
             except ValueError:
@@ -316,7 +310,6 @@ def crear_manejador(estado):
 
         def _stream(self):
             self.send_response(200)
-            self._cors()
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Connection", "keep-alive")
@@ -370,22 +363,28 @@ def ips_locales():
     return sorted(ip for ip in ips if not ip.startswith("127."))
 
 
-def crear_servidor(estado, host="0.0.0.0", puerto=8080):
-    srv = ThreadingHTTPServer((host, puerto), crear_manejador(estado))
+def crear_servidor(estado, host="127.0.0.1", puerto=8080, clave=None):
+    if not clave and host not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError(f"para escuchar en {host} (abierto a la red) se necesita --clave")
+    srv = ThreadingHTTPServer((host, puerto), crear_manejador(estado, clave))
     srv.daemon_threads = True
     return srv
 
 
 def main():
     ap = argparse.ArgumentParser(description="Puente local UbicaJC (portal RFID -> prototipo)")
-    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 para recibir al ESP32 por la red (pide --clave)")
+    ap.add_argument("--clave", help="clave que el portal manda en el encabezado X-Clave-Portal")
     ap.add_argument("--puerto", type=int, default=8080)
     ap.add_argument("--tags", default=str(AQUI / "tags.json"))
     ap.add_argument("--sin-bitacora", action="store_true", help="no guardar eventos en datos/")
     a = ap.parse_args()
 
     estado = Estado(cargar_tags(a.tags), None if a.sin_bitacora else AQUI / "datos")
-    srv = crear_servidor(estado, a.host, a.puerto)
+    try:
+        srv = crear_servidor(estado, a.host, a.puerto, a.clave)
+    except ValueError as err:
+        ap.error(str(err))
 
     def vigilante():
         while True:
@@ -396,8 +395,11 @@ def main():
     print(f"Puente UbicaJC escuchando en el puerto {a.puerto}  ({len(estado.tags)} tags conocidos)")
     print(f"  Monitor:    http://localhost:{a.puerto}/monitor")
     print(f"  Prototipo:  http://localhost:{a.puerto}/prototipo/demo.html")
-    for ip in ips_locales():
-        print(f"  ESP32 ->    http://{ip}:{a.puerto}/api/eventos")
+    if a.host in ("127.0.0.1", "localhost", "::1"):
+        print("  Solo acepta eventos de esta computadora. Para el ESP32: --host 0.0.0.0 --clave <clave>")
+    else:
+        for ip in ips_locales():
+            print(f"  ESP32 ->    http://{ip}:{a.puerto}/api/eventos  (con la clave en X-Clave-Portal)")
     print("Ctrl+C para detener.")
     try:
         srv.serve_forever()

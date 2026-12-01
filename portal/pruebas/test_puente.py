@@ -126,7 +126,7 @@ class Http(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.estado = puente.Estado({"04A1B2C3": "MST-26-900001"})
-        cls.srv = puente.crear_servidor(cls.estado, "127.0.0.1", 0)
+        cls.srv = puente.crear_servidor(cls.estado, "127.0.0.1", 0, clave="clave-prueba")
         cls.base = f"http://127.0.0.1:{cls.srv.server_address[1]}"
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
 
@@ -135,9 +135,12 @@ class Http(unittest.TestCase):
         cls.srv.shutdown()
         cls.srv.server_close()
 
-    def post(self, cuerpo):
+    def post(self, cuerpo, clave="clave-prueba", tipo="application/json"):
         data = cuerpo if isinstance(cuerpo, bytes) else json.dumps(cuerpo).encode()
-        req = urllib.request.Request(self.base + "/api/eventos", data=data, headers={"Content-Type": "application/json"})
+        enc = {"Content-Type": tipo}
+        if clave is not None:
+            enc["X-Clave-Portal"] = clave
+        req = urllib.request.Request(self.base + "/api/eventos", data=data, headers=enc)
         try:
             with urllib.request.urlopen(req, timeout=3) as r:
                 return r.status, json.loads(r.read())
@@ -192,9 +195,39 @@ class Http(unittest.TestCase):
             self.get("/prototipo/../portal/puente/puente.py")
         self.assertEqual(c.exception.code, 404)
 
-    def test_cors_para_el_prototipo_publicado(self):
+    def test_sin_cors(self):
+        # El prototipo se sirve desde el mismo puente; otra página no debe poder leer ni mandar eventos.
         _, h, _ = self.get("/api/estado")
-        self.assertEqual(h["Access-Control-Allow-Origin"], "*")
+        self.assertIsNone(h["Access-Control-Allow-Origin"])
+
+    def test_sin_clave_o_con_clave_mala_da_401(self):
+        for clave in (None, "otra"):
+            st, r = self.post(ev("latido", seq=200, dispositivo="intruso"), clave=clave)
+            self.assertEqual((st, r["ok"]), (401, False))
+        _, _, cuerpo = self.get("/api/estado")
+        self.assertNotIn("intruso", [p["dispositivo"] for p in json.loads(cuerpo)["placas"]])
+
+    def test_content_type_que_no_es_json_da_415(self):
+        st, r = self.post(ev("latido", seq=201, dispositivo="form"), tipo="text/plain")
+        self.assertEqual((st, r["ok"]), (415, False))
+
+
+class Arranque(unittest.TestCase):
+    def test_abierto_a_la_red_sin_clave_no_arranca(self):
+        with self.assertRaises(ValueError):
+            puente.crear_servidor(puente.Estado({}), "0.0.0.0", 0)
+
+    def test_local_sin_clave_acepta_eventos(self):
+        srv = puente.crear_servidor(puente.Estado({}), "127.0.0.1", 0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:{srv.server_address[1]}/api/eventos",
+                                         data=json.dumps(ev()).encode(), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=3) as r:
+                self.assertEqual(r.status, 200)
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
 
 if __name__ == "__main__":

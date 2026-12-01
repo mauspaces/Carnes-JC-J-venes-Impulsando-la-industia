@@ -5,7 +5,7 @@ Solo biblioteca estándar. Contrato: portal/CONTRATO.md
     python portal/simulador/simulador.py                    # escenario de demo, una vez
     python portal/simulador/simulador.py --continuo         # tráfico al azar hasta Ctrl+C
     python portal/simulador/simulador.py --paso 04A1B2C3    # una sola tarima por el portal
-    python portal/simulador/simulador.py --url http://192.168.1.50:8080 --camara C4
+    python portal/simulador/simulador.py --url http://192.168.1.50:8080 --camara C4 --clave MI-CLAVE
 """
 
 import argparse
@@ -20,8 +20,11 @@ TAG_SIN_ALTA = "DEADBEEF"
 
 
 class Portal:
-    def __init__(self, url, camara, dispositivo=None, rapido=1.0):
+    def __init__(self, url, camara, dispositivo=None, rapido=1.0, clave=None):
         self.url = url.rstrip("/") + "/api/eventos"
+        self.encabezados = {"Content-Type": "application/json"}
+        if clave:
+            self.encabezados["X-Clave-Portal"] = clave
         self.camara = camara
         self.dispositivo = dispositivo or f"sim-{camara.lower()}"
         self.arranque = random.getrandbits(32)
@@ -53,13 +56,14 @@ class Portal:
             return
         lote = self.cola[:100]
         data = json.dumps(lote if len(lote) > 1 else lote[0]).encode("utf-8")
-        req = urllib.request.Request(self.url, data=data, headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(self.url, data=data, headers=self.encabezados)
         try:
             with urllib.request.urlopen(req, timeout=3) as r:
                 resp = json.loads(r.read())
         except urllib.error.HTTPError as err:
-            print(f"  [400] {err.read().decode('utf-8', 'replace')}")
-            del self.cola[:len(lote)]
+            print(f"  [{err.code}] {err.read().decode('utf-8', 'replace')}")
+            if err.code != 401:  # con clave mala se conservan, como haría el ESP32
+                del self.cola[:len(lote)]
             return
         except (urllib.error.URLError, OSError) as err:
             print(f"  [sin puente] {len(self.cola)} en cola ({err})")
@@ -151,12 +155,13 @@ def main():
     ap.add_argument("--camara", default="C3A", choices=["C1", "C2", "C3A", "C3B", "C4", "C5"])
     ap.add_argument("--dispositivo", help="nombre de la placa (por defecto sim-<cámara>)")
     ap.add_argument("--rapido", type=float, default=1.0, help="multiplica la velocidad (p. ej. 5)")
+    ap.add_argument("--clave", help="la misma clave que se le dio al puente con --clave")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--continuo", action="store_true")
     g.add_argument("--paso", metavar="TAG", help="manda un solo paso de ese tag")
     a = ap.parse_args()
 
-    p = Portal(a.url, a.camara, a.dispositivo, a.rapido)
+    p = Portal(a.url, a.camara, a.dispositivo, a.rapido, a.clave)
     print(f"Simulando {p.dispositivo} -> {p.url}")
     if a.paso:
         p.cruce([a.paso.upper()], 5)
