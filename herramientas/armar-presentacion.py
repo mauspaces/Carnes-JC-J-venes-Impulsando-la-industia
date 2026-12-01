@@ -103,13 +103,13 @@ for i, t in enumerate(("Captura triple de cada canal: Odoo, hoja y Excel", "Soft
 # 5 Propuesta
 s = lamina("UbicaJC: seis piezas", "No sustituye a Odoo ni a la plataforma de sistemas: es la capa de ubicación y trazabilidad por tarima.")
 piezas = (("Código por posición", "C3A-R07-N3: cámara, rack y nivel. 240 posiciones en una cámara de 16 racks."), ("Doble confirmación", "Se lee la posición y la etiqueta master. Sin las dos, no se registra."),
-          ("Acomodo y salida FEFO", "Lo que caduca antes sale primero; el sistema sugiere el lugar."), ("Portal RFID", "Registra solo cada entrada y salida en la cortina de la cámara."),
+          ("Acomodo y salida FEFO", "Lo que caduca antes sale primero; el sistema sugiere el lugar."), ("Portal RFID", "Detecta cruces; dirección ambigua exige revisión física."),
           ("Conteo cíclico dirigido", "Cada tarima que «no está» dispara un conteo; se revisa primero lo más riesgoso."), ("Sin internet y con Odoo", "Servidor local en la planta; sincroniza cuando hay red."))
 for i, (t, c) in enumerate(piezas):
     tarjeta(s, 0.6 + (i % 3) * 4.1, 1.5 + (i // 3) * 2.7, 3.9, 2.5, t, c, size=14)
 
 # 6 RFID
-s = lamina("RFID en el frío: el reto y cómo lo atacamos", "Ser transparentes: el hielo y el agua reducen la lectura. Por eso etiqueta por fuera del emplaye, portal, respaldo con código de barras y un piloto que mida.")
+s = lamina("RFID en el frío: el reto y cómo lo atacamos", "Etiqueta exterior, dos zonas de lectura, respaldo con código de barras y piloto. RC522 demostrativo; UHF industrial pendiente de validación.")
 txt(s, 0.6, 1.5, 5.8, 1.0, "97.6%  vs  61.9%", 44, True, ROJO)
 txt(s, 0.6, 2.6, 5.8, 1.4, "Lectura de etiquetas RFID a 915 MHz con vegetales enlatados frente a carne fresca, en un contenedor refrigerado (Laniel y Émond, 2010).", 15, False, GRIS)
 for i, t in enumerate(("Etiqueta pegada por fuera del emplaye", "Portal en la cortina de cada cámara", "Código de barras como respaldo", "El piloto mide la tasa de lectura real", "Módulo UHF a cotizar; el de prueba es de 13.56 MHz")):
@@ -163,10 +163,10 @@ for i, (t, cuerpo) in enumerate((("Sin beneficio", "Bruto: $0/mes\nNeto: −$1,0
 txt(s, 0.6, 5.25, 12.1, 0.9, "Supuestos: inversión $15,700; costo recurrente $1,000/mes. Validar con Finanzas.", 17, False, GRIS)
 
 # IA
-s = lamina("Analítica: contamos donde hay más riesgo", "Isolation Forest se ejecuta por separado; el panel web usa heurísticas. La regla del portal no es IA.", simulado=True)
-for i, (t, cuerpo) in enumerate((("43.3 → 21.2", "Ubicaciones fantasma promedio diario"), ("2,070 → 441", "Búsquedas fallidas en 60 días"), ("8.8% → 18.4%", "Conteos que detectan errores"))):
+s = lamina("Analítica: contamos donde hay más riesgo", "La regla + portal supera al modelo + portal en el escenario sintético: 18.5 vs 20.5 fantasmas/día. Iniciar con la regla; evaluar IA con datos reales.", simulado=True)
+for i, (t, cuerpo) in enumerate((("47.1 → 18.5", "Ubicaciones fantasma promedio diario"), ("2,320 → 271", "Búsquedas fallidas en 60 días"), ("8.6% → 18.8%", "Conteos que detectan errores"))):
     tarjeta(s, 0.6 + i * 4.1, 1.6, 3.9, 2.5, t, cuerpo, size=18)
-txt(s, 0.6, 4.5, 12.1, 1.3, "90 días sintéticos · 5 semillas · 10 conteos diarios. Azar vs. IA + regla RFID. La merma no mejora de forma uniforme.", 20, False, OSC)
+txt(s, 0.6, 4.5, 12.1, 1.3, "90 días sintéticos · 30 semillas · 10 conteos diarios. Azar vs. regla + RFID. IA + RFID: 20.5 fantasmas/día. Validar en planta.", 20, False, OSC)
 
 # Criterios de aceptación
 s = lamina("El comité decide si escalar, ajustar o detener", "El piloto no sustituye el ERP ni el proceso oficial. Acordar metas antes de comenzar.")
@@ -177,7 +177,7 @@ for i, (a, b) in enumerate((("Logística", "Exactitud física, tiempo total por 
 
 # 12 Petición
 s = lamina("Nuestra petición: 4 semanas, una cámara", "Cerrar con esto. Es concreto y fácil de aceptar. Costos estimados, a cotizar.")
-txt(s, 0.6, 1.5, 12.1, 1.2, "Un piloto de 4 semanas en una cámara de congelado de 16 racks", 30, True, ROJO)
+txt(s, 0.6, 1.5, 12.1, 1.2, "Un piloto de 4 semanas en una cámara de congelado por acordar", 30, True, ROJO)
 for i, (t, c) in enumerate((("Semana 1", "Línea base: 20 búsquedas, 30 ubicaciones auditadas"), ("Semanas 2 y 3", "Operación en paralelo con el sistema actual"), ("Semana 4", "Medición y decisión: escalar, ajustar o detener"))):
     tarjeta(s, 0.6 + i * 4.1, 3.0, 3.9, 1.9, t, c, size=14)
 txt(s, 0.6, 5.3, 12.1, 0.6, "Se mide: tiempo de localización · exactitud de ubicación · tasa de lectura del portal", 18, True, OSC)
