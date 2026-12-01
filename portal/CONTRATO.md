@@ -114,6 +114,13 @@ A cada evento aceptado el puente le añade:
 | `GET /monitor` | Página para ver los eventos llegar (para probar el ESP32) |
 | `GET /prototipo/demo.html` | El prototipo servido desde la laptop |
 
+## Bitácora
+
+El puente guarda cada evento aceptado en `portal/puente/datos/eventos.db` (SQLite, modo WAL): cada `(dispositivo, arranque, seq)`
+se guarda una sola vez y cada escritura es una transacción. Al reiniciar, de ahí recupera duplicados, numeración y quién está
+dentro de cada cámara, y el reenvío SSE (`Last-Event-ID`) sale de la base, no solo de la memoria. También escribe
+`eventos-AAAAMMDD.jsonl` para leerlo a mano; si solo existe el JSONL (versión anterior), lo migra a la base al arrancar.
+
 ## Gateway UHF (`POST /api/lecturas`)
 
 Un lector UHF industrial no habla este contrato: su gateway (ver `entrega/app-ubicajc/RFID-GATEWAY.md`) publica mensajes

@@ -10,6 +10,7 @@ import argparse
 import json
 import queue
 import socket
+import sqlite3
 import threading
 import time
 from collections import deque
@@ -119,34 +120,66 @@ class Estado:
         self._pasadas = {}          # epc -> {cam, roles, primera, t_ult, emitido}
         self._gw_seq, self._gw_arranque = 0, int(time.time())
         self._gw_abierta = {}       # camara -> instante en que se abrió la puerta
+        self._db = self._abrir_base()
         self._restaurar_bitacora()
 
+    def _abrir_base(self):
+        """SQLite es la fuente de verdad: escritura transaccional y un evento por (dispositivo, arranque, seq)."""
+        if not self.bitacora:
+            return None
+        try:
+            self.bitacora.mkdir(parents=True, exist_ok=True)
+            db = sqlite3.connect(str(self.bitacora / "eventos.db"), check_same_thread=False)
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("CREATE TABLE IF NOT EXISTS eventos (n INTEGER PRIMARY KEY, dispositivo TEXT NOT NULL, "
+                       "arranque INTEGER NOT NULL, seq INTEGER NOT NULL, evento TEXT NOT NULL, UNIQUE(dispositivo, arranque, seq))")
+            return db
+        except (OSError, sqlite3.Error) as err:  # la demo sigue sin base, como antes
+            print(f"[aviso] sin base de eventos: {err}")
+            return None
+
     def _restaurar_bitacora(self):
-        """Recupera identidad de eventos y último paso registrado tras reiniciar."""
+        """Recupera identidad de eventos y último paso registrado tras reiniciar (de la base o, si no hay, del JSONL)."""
         if not self.bitacora:
             return
-        for archivo in sorted(self.bitacora.glob("eventos-*.jsonl")):
-            with archivo.open(encoding="utf-8") as f:
-                for linea in f:
-                    try:
-                        ev = json.loads(linea)
-                    except json.JSONDecodeError:
-                        print(f"[aviso] línea JSON inválida en {archivo.name}")
-                        continue
-                    if validar(ev):
-                        continue
-                    vistos = self._vistos.setdefault((ev["dispositivo"], ev["arranque"]), set())
-                    if ev["seq"] in vistos:
-                        continue
-                    vistos.add(ev["seq"])
-                    self._n = max(self._n + 1, ev.get("n", 0))
-                    if ev["tipo"] == "paso":
-                        tag, cam = ev["tag"], ev["camara"]
-                        if ev.get("dir") == "entrada":
-                            self._dentro[tag] = cam
-                        elif ev.get("dir") == "salida" and self._dentro.get(tag) == cam:
-                            del self._dentro[tag]
+        evs = [json.loads(r[0]) for r in self._db.execute("SELECT evento FROM eventos ORDER BY n")] if self._db else []
+        migrar = not evs
+        if migrar:  # bitácora de una versión anterior: solo JSONL
+            for archivo in sorted(self.bitacora.glob("eventos-*.jsonl")):
+                with archivo.open(encoding="utf-8") as f:
+                    for linea in f:
+                        try:
+                            evs.append(json.loads(linea))
+                        except json.JSONDecodeError:
+                            print(f"[aviso] línea JSON inválida en {archivo.name}")
+        for ev in evs:
+            if validar(ev):
+                continue
+            vistos = self._vistos.setdefault((ev["dispositivo"], ev["arranque"]), set())
+            if ev["seq"] in vistos:
+                continue
+            vistos.add(ev["seq"])
+            self._n = max(self._n + 1, ev.get("n", 0))
+            ev["n"] = self._n
+            if migrar:
+                self._insertar(ev)
+            if ev["tipo"] == "paso":
+                tag, cam = ev["tag"], ev["camara"]
+                if ev.get("dir") == "entrada":
+                    self._dentro[tag] = cam
+                elif ev.get("dir") == "salida" and self._dentro.get(tag) == cam:
+                    del self._dentro[tag]
         # No restauramos el estado en línea ni lecturas de sensores antiguas.
+
+    def _insertar(self, ev):
+        if not self._db:
+            return
+        try:
+            with self._db:  # transacción: o queda completo o no queda
+                self._db.execute("INSERT OR IGNORE INTO eventos VALUES (?, ?, ?, ?, ?)",
+                                 (ev["n"], ev["dispositivo"], ev["arranque"], ev["seq"], json.dumps(ev, ensure_ascii=False)))
+        except sqlite3.Error as err:
+            print(f"[aviso] no se pudo guardar en la base: {err}")
 
     # -- suscripción en vivo
     def suscribir(self):
@@ -343,8 +376,11 @@ class Estado:
         return {k: v for k, v in placa.items() if not k.startswith("_")}
 
     def desde(self, n):
-        """Eventos aceptados con número mayor que n que siguen en memoria (para reconexiones SSE)."""
+        """Eventos aceptados con número mayor que n (para reconexiones SSE). Con base, incluso tras reiniciar."""
         with self._lock:
+            if self._db:
+                filas = self._db.execute("SELECT evento FROM eventos WHERE n > ? ORDER BY n LIMIT 1000", (n,))
+                return [json.loads(f[0]) for f in filas]
             return [ev for ev in self._recientes if ev["n"] > n]
 
     def foto(self):
@@ -362,7 +398,8 @@ class Estado:
     def _guardar(self, ev):
         if not self.bitacora:
             return
-        try:
+        self._insertar(ev)
+        try:  # además, JSONL legible por día
             self.bitacora.mkdir(parents=True, exist_ok=True)
             archivo = self.bitacora / f"eventos-{datetime.now():%Y%m%d}.jsonl"
             # El llamador mantiene el candado para conservar el orden de eventos.
@@ -565,6 +602,8 @@ def main():
         print("\nDetenido.")
     finally:
         srv.server_close()
+        if estado._db:
+            estado._db.close()
 
 
 if __name__ == "__main__":

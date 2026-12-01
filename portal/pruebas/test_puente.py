@@ -181,6 +181,29 @@ class EstadoPuente(unittest.TestCase):
             self.assertEqual(restaurado.foto()["recientes"][-1]["dir"], "salida")
             self.assertEqual(puente.Estado(bitacora=ruta).foto()["dentro"], {})
 
+    def test_reenvio_tras_reinicio_sale_de_la_base(self):
+        with tempfile.TemporaryDirectory() as d:
+            a = puente.Estado(bitacora=Path(d))
+            a.recibir([ev(seq=s) for s in (1, 2, 3)])
+            b = puente.Estado(bitacora=Path(d))          # el puente se reinició: la memoria está vacía
+            self.assertEqual([x["n"] for x in b.desde(1)], [2, 3])
+            self.assertEqual((Path(d) / "eventos.db").exists(), True)
+
+    def test_la_base_no_guarda_dos_veces_el_mismo_evento(self):
+        with tempfile.TemporaryDirectory() as d:
+            puente.Estado(bitacora=Path(d)).recibir(ev(seq=9))
+            puente.Estado(bitacora=Path(d)).recibir(ev(seq=9))
+            self.assertEqual(len(puente.Estado(bitacora=Path(d)).desde(0)), 1)
+
+    def test_migra_una_bitacora_jsonl_sin_base(self):
+        with tempfile.TemporaryDirectory() as d:
+            viejo = dict(ev("paso", seq=4, tag="04A1B2C3"), dir="entrada", n=1)
+            (Path(d) / "eventos-20261130.jsonl").write_text(json.dumps(viejo) + "\n{roto\n", encoding="utf-8")
+            e = puente.Estado(bitacora=Path(d))
+            self.assertEqual(e.recibir(ev("paso", seq=4, tag="04A1B2C3"))["duplicados"], 1)
+            self.assertEqual(e.foto()["dentro"], {"04A1B2C3": "C3A"})
+            self.assertEqual([x["seq"] for x in e.desde(0)], [4])
+
     def test_reinicio_ignora_linea_json_invalida(self):
         with tempfile.TemporaryDirectory() as d:
             ruta = Path(d)
