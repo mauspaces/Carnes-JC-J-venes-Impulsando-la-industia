@@ -11,9 +11,10 @@ const FPS = 30;
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   await p.goto(html);
   await p.waitForFunction(() => window.__ubica);
+  await p.addStyleTag({ content: '.btn { visibility: hidden; }' });  // en un video los botones no sirven
   const dur = Math.min(await p.evaluate(() => window.__ubica.duracion), +(process.argv[3] || 1e9));
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', salida], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', salida], { stdio: ['pipe', 'inherit', 'inherit'] });
   const total = Math.round(dur * FPS), t0 = Date.now();
   for (let f = 0; f < total; f++) {
     await p.evaluate((s) => { window.__ubica.setTime(s); window.__ubica.renderOnce(); }, f / FPS);

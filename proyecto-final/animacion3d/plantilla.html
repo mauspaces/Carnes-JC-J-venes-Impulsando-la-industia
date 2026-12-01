@@ -66,6 +66,8 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 .tabla .h { font-size: clamp(11px, .85vw, 17px); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--tinta-2); }
 .tabla small { font-weight: 500; opacity: .7; }
 .tabla .a { color: var(--vino); font-weight: 700; } .tabla .b { color: var(--azul); font-weight: 800; }
+.final .cuando { margin-top: 2.6vh; font-size: clamp(13px, 1.15vw, 23px); max-width: 62ch; line-height: 1.4; }
+.final .cuando b { color: var(--rojo); }
 .final .nota { margin-top: 2.4vh; font-size: clamp(11px, .85vw, 17px); color: var(--tinta-2); max-width: 70ch; }
 
 .tiempo { position: absolute; left: 2.2vw; right: 2.2vw; bottom: 3.2vh; display: flex; align-items: center; gap: 1.4vw; }
@@ -87,6 +89,7 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 .etq.alerta { background: var(--rojo); } .etq.alerta::after { background: var(--rojo); }
 .etq.rfid { background: var(--azul); } .etq.rfid::after { background: var(--azul); }
 .oculto { opacity: 0 !important; }
+.foto .btn, .foto .pista { visibility: hidden; }
 .sinwebgl { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 2rem; font-size: 1.2rem; }
 </style>
 </head>
@@ -112,6 +115,7 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 <div id="etiquetas" class="hud" style="pointer-events:none"></div>
 <script type="application/json" id="datos-anim">__ANIM__</script>
 <script type="application/json" id="datos-kpi">__KPI__</script>
+<script type="application/json" id="datos-ia">__IA__</script>
 <script>__JS__</script>
 </body>
 </html>

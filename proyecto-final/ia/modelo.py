@@ -17,6 +17,7 @@ Solo biblioteca estándar de Python 3.9+.
     py proyecto-final/ia/modelo.py --semillas 1 # prueba rápida
 """
 import argparse
+import hashlib
 import json
 import math
 import random
@@ -48,8 +49,10 @@ SUPUESTOS = {
     "anticipacion_minima_dias": 7,
 }
 
-CAMARAS = {"C1": ("C", 32), "C2": ("F", 32), "C3A": ("C", 16), "C3B": ("C", 16), "C4": ("C", 32), "C5": ("F", 32)}
-NIVELES = 5
+# Cámaras, racks y niveles: fuente única con su procedencia en config/camaras.json
+_CFG = json.loads((AQUI.parent.parent / "config" / "camaras.json").read_text(encoding="utf-8"))
+CAMARAS = {k: ("C" if c["tipo"] == "cong" else "F", c["racks"]) for k, c in _CFG["camaras"].items()}
+NIVELES = _CFG["niveles"]
 # (sku, nombre, tipo, vida en días, peso de demanda). Mismo catálogo que el prototipo.
 CATALOGO = [
     ("RES-1101", "Arrachera", "C", 365, 1.6), ("RES-1102", "Rib eye", "C", 365, 1.2),
@@ -65,8 +68,20 @@ CATALOGO = [
     ("RES-2107", "Diezmillo", "F", 30, 0.9), ("RES-2108", "Aguja norteña", "F", 30, 0.7),
 ]
 SKU = {s[0]: s for s in CATALOGO}
+ESTRATEGIAS = ("azar", "regla", "regla_portal", "modelo", "modelo_portal")
 VARIABLES = ["dias_quieta_rel", "fefo_saltada", "captura_manual", "nocturno",
              "espera_h", "reportes_rack_7d", "reportes_posicion_14d"]
+
+
+def variables_desde_filas(filas):
+    """Filas crudas del sistema -> las 7 variables del modelo. La usan el experimento sintético y el piloto."""
+    quieta = {}
+    for f in filas.values():
+        quieta.setdefault(f["sku"], []).append(f["dias_sin_mover"])
+    med = {s: max(1.0, statistics.median(v)) for s, v in quieta.items()}
+    return {k: [math.log1p(f["dias_sin_mover"] / med[f["sku"]]), float(f["fefo_saltada"]), float(f["captura_manual"]),
+                float(f["nocturno"]), float(f["espera_h"]), float(f["reportes_rack_7d"]), float(f["reportes_posicion_14d"])]
+            for k, f in filas.items()}
 
 
 def poisson(rng, lam):
@@ -312,14 +327,9 @@ class Mundo:
         return True
 
     # --- lo que ve el modelo: solo datos del sistema, nunca la verdad física
-    def variables(self):
-        hoy, filas = self.dia, {}
-        quieta = {}
-        for k, i in self.sis.items():
-            t = self.tar[i]
-            quieta.setdefault(t["sku"], []).append(hoy - t["ult_mov"])
-        med = {s: max(1.0, statistics.median(v)) for s, v in quieta.items()}
-        rep_rack, rep_pos = {}, {}
+    def filas(self):
+        """Lo que exportaría el sistema de inventario cada día, por posición ocupada (contrato: CONTRATO-PILOTO.md)."""
+        hoy, rep_rack, rep_pos = self.dia, {}, {}
         for d, k in self.reportes:
             cam, r = rack_de(k)
             if hoy - d <= 7:
@@ -327,12 +337,17 @@ class Mundo:
                     rep_rack[(cam, rr)] = rep_rack.get((cam, rr), 0) + 1
             if hoy - d <= 14:
                 rep_pos[k] = rep_pos.get(k, 0) + 1
+        filas = {}
         for k, i in self.sis.items():
             t = self.tar[i]
-            saltada = sum(1 for d, cad in self.salidas_reg[t["sku"]] if d >= t["guardada"] and cad > t["cad"])
-            filas[k] = [math.log1p((hoy - t["ult_mov"]) / med[t["sku"]]), float(saltada), float(t["manual"]),
-                        float(t["nocturno"]), t["espera"], float(rep_rack.get(rack_de(k), 0)), float(rep_pos.get(k, 0))]
+            filas[k] = {"sku": t["sku"], "dias_sin_mover": hoy - t["ult_mov"],
+                        "fefo_saltada": sum(1 for d, cad in self.salidas_reg[t["sku"]] if d >= t["guardada"] and cad > t["cad"]),
+                        "captura_manual": int(t["manual"]), "nocturno": int(t["nocturno"]), "espera_h": t["espera"],
+                        "reportes_rack_7d": rep_rack.get(rack_de(k), 0), "reportes_posicion_14d": rep_pos.get(k, 0)}
         return filas
+
+    def variables(self):
+        return variables_desde_filas(self.filas())
 
     def riesgo_caducidad(self):
         """Modelo B: tarimas que, al ritmo pronosticado de salidas, no alcanzan a salir antes de caducar."""
@@ -358,7 +373,7 @@ class Mundo:
 
 # ---------------------------------------------------------------- Experimento
 def correr(semilla, sup=SUPUESTOS):
-    """Mismo mundo con tres formas de elegir qué contar. Devuelve métricas del periodo de prueba."""
+    """Mismo mundo con cuatro formas de elegir qué contar. Devuelve métricas del periodo de prueba."""
     # Entrenamiento: 30 días con conteo al azar; se guardan las variables observadas.
     base = Mundo(semilla, sup)
     X = []
@@ -375,7 +390,7 @@ def correr(semilla, sup=SUPUESTOS):
     rngs = [r.getstate() for r in (base.r_prod, base.r_dem, base.r_anom, base.r_cont)]
 
     salida = {}
-    for estrategia in ("azar", "modelo", "modelo_portal"):
+    for estrategia in ESTRATEGIAS:
         w = Mundo.__new__(Mundo)
         w.s, w.llaves, w.dia = sup, base.llaves, base.dia
         e = json.loads(estado)
@@ -401,8 +416,11 @@ def correr(semilla, sup=SUPUESTOS):
                 elegidas = w.r_cont.sample(sorted(w.sis), n)
             else:
                 X = w.variables()
-                orden = sorted(X, key=lambda k: -bosque.puntaje(X[k]))
-                regla = [w.tar[i]["sis"] for i in sorted(w.alerta_portal) if w.tar[i]["sis"]] if estrategia == "modelo_portal" else []
+                if estrategia.startswith("regla"):
+                    orden = sorted(X, key=lambda k: regla_supervisor(X[k]))
+                else:
+                    orden = sorted(X, key=lambda k: -bosque.puntaje(X[k]))
+                regla = [w.tar[i]["sis"] for i in sorted(w.alerta_portal) if w.tar[i]["sis"]] if estrategia.endswith("_portal") else []
                 elegidas = list(dict.fromkeys(regla + orden))[:n]
             antes = w.m["encontrados"]
             for k in elegidas:
@@ -426,6 +444,13 @@ def correr(semilla, sup=SUPUESTOS):
     return salida
 
 
+def regla_supervisor(x):
+    """Línea base sin IA, fijada antes de comparar: primero lo reportado como no encontrado, luego lo tecleado,
+    luego FEFO saltado y al final lo que lleva más tiempo quieto."""
+    v = dict(zip(VARIABLES, x))
+    return (-v["reportes_posicion_14d"], -v["captura_manual"], -v["fefo_saltada"], -v["dias_quieta_rel"])
+
+
 def rango(v):
     return {"media": statistics.mean(v), "min": min(v), "max": max(v)}
 
@@ -440,17 +465,72 @@ def razones(x, p90):
     return [nombres[v] for j, v in enumerate(VARIABLES) if x[j] > 0 and x[j] >= p90[j]] or ["combinación poco común de variables"]
 
 
+def lista_de_conteo(X, bosque, regla_portal, n):
+    """Lista recomendada (regla del portal y luego regla de supervisor) y 3 sugerencias del Isolation Forest."""
+    p90 = [sorted(f[j] for f in X.values())[int(0.9 * (len(X) - 1))] for j in range(len(VARIABLES))]
+    puntajes = {k: bosque.puntaje(x) for k, x in X.items()}
+    orden_if = sorted(X, key=lambda k: -puntajes[k])
+    rango_if = {k: i for i, k in enumerate(orden_if)}
+    regla = [k for k in regla_portal if k in X]
+    elegidas = list(dict.fromkeys(regla + sorted(X, key=lambda k: regla_supervisor(X[k]))))[:n]
+
+    def ficha(k, metodo, explicacion):
+        cam, rack = rack_de(k)
+        return {"posicion": k, "camara": cam, "rack": rack, "nivel": int(k.split("-N")[1]), "metodo": metodo,
+                "puntaje_anomalia": round(puntajes[k], 3), "percentil_anomalia": round(100 * (1 - rango_if[k] / len(orden_if)), 1),
+                "factores": {v: round(X[k][j], 2) for j, v in enumerate(VARIABLES)}, "explicacion": explicacion}
+
+    hoy = [ficha(k, "regla_portal" if k in regla else "regla_supervisor",
+                 (["el portal vio salir esta tarima sin orden de surtido"] if k in regla else []) + razones(X[k], p90)) for k in elegidas]
+    ia = [ficha(k, "isolation_forest", razones(X[k], p90)) for k in orden_if if k not in elegidas][:3]
+    return hoy, ia
+
+
+def version_modelo(sup=SUPUESTOS):
+    """Cambia si cambian los supuestos, las variables o el método: la interfaz sabe qué modelo produjo la lista."""
+    firma = json.dumps({"sup": sup, "vars": VARIABLES, "camaras": CAMARAS, "metodo": "regla_portal+regla_supervisor;isolation_forest"}, sort_keys=True)
+    return "if-" + hashlib.sha1(firma.encode()).hexdigest()[:10]
+
+
+def salida_ui(semilla=1, sup=SUPUESTOS, max_lotes=20):
+    """Lista de conteo de 'hoy' y lotes en riesgo para la interfaz, del último día simulado de una semilla.
+    Contrato: proyecto-final/ia/CONTRATO-UI.md. No incluye la verdad sintética (si era fantasma)."""
+    ult = correr(semilla, sup)["_ultimo_dia"]
+    w, bosque = ult["mundo"], ult["bosque"]
+    regla = [w.tar[i]["sis"] for i in sorted(w.alerta_portal) if w.tar[i]["sis"]]
+    X = w.variables()
+    hoy, ia = lista_de_conteo(X, bosque, regla, sup["conteos_dia"])
+    lotes = []
+    for i in w.riesgo_caducidad():
+        t = w.tar[i]
+        if t["sis"]:
+            lotes.append({"posicion": t["sis"], "sku": t["sku"], "producto": SKU[t["sku"]][1],
+                          "dias_para_caducar": t["cad"] - w.dia, "kg": sup["kg_tarima"]})
+    lotes.sort(key=lambda l: (l["dias_para_caducar"], l["posicion"]))
+    return {"origen_datos": "sintetico", "version_modelo": version_modelo(sup), "semilla": semilla, "dia_simulado": w.dia,
+            "nota": "Datos SINTÉTICOS para demostrar el método; no son mediciones de Carnes JC. Reentrenar con datos del piloto.",
+            "posiciones_evaluadas": len(X), "conteo_de_hoy": hoy, "sugerencias_ia": ia, "lotes_en_riesgo": lotes[:max_lotes]}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--semillas", type=int, default=5)
+    ap.add_argument("--semillas", type=int, default=30)
     a = ap.parse_args()
     corridas = []
     for s in range(1, a.semillas + 1):
         print(f"semilla {s}/{a.semillas}...", flush=True)
         corridas.append(correr(s))
-    est = ("azar", "modelo", "modelo_portal")
+    est = ESTRATEGIAS
     claves = [k for k in corridas[0]["azar"]]
     res = {e: {k: rango([c[e][k] for c in corridas]) for k in claves} for e in est}
+    # Comparación pareada: misma semilla (mismo mundo), distinta estrategia. IC 95 % de la media de las diferencias.
+    def pareada(a, b, k):
+        d = [c[a][k] - c[b][k] for c in corridas]
+        m = statistics.mean(d)
+        h = 1.96 * statistics.stdev(d) / len(d) ** 0.5 if len(d) > 1 else float("nan")
+        return {"media": m, "ic95": [m - h, m + h]}
+    pares = {f"{a}-{b}": {k: pareada(a, b, k) for k in ("fantasmas_promedio", "precision_conteo")}
+             for a, b in (("modelo", "regla"), ("modelo_portal", "regla_portal"), ("regla_portal", "azar"))}
 
     # Ejemplo de la lista de "hoy" del último mundo (para el reporte y el prototipo)
     ult = corridas[-1]["_ultimo_dia"]
@@ -463,34 +543,40 @@ def main():
                 "razones": razones(X[k], p90)} for k in top]
     pesos = lambda kg: round(kg * SUPUESTOS["precio_kg"])
     out = {"nota": "SIMULADO con datos sintéticos; supuestos en 'supuestos'. No son mediciones de Carnes JC.",
-           "supuestos": SUPUESTOS, "semillas": a.semillas, "variables": VARIABLES, "resultados": res,
+           "supuestos": SUPUESTOS, "semillas": a.semillas, "variables": VARIABLES, "resultados": res, "comparacion_pareada": pares,
            "ejemplo_lista_de_hoy": ejemplo,
            "pesos_merma_anticipada": {e: pesos(res[e]["merma_anticipada_kg"]["media"]) for e in est},
            "pesos_merma_total": {e: pesos(res[e]["merma_kg"]["media"]) for e in est}}
     (AQUI / "resultados.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     (AQUI / "resultados.md").write_text(informe(out), encoding="utf-8")
+    (AQUI / "salida_ui.json").write_text(json.dumps(salida_ui(1), ensure_ascii=False, indent=1), encoding="utf-8")
     print(informe(out))
 
 
 def informe(o):
     r, s = o["resultados"], o["supuestos"]
     f = lambda e, k, d=1, x=1: f"{r[e][k]['media'] * x:.{d}f} ({r[e][k]['min'] * x:.{d}f} a {r[e][k]['max'] * x:.{d}f})"
-    nombres = {"azar": "Conteo al azar (hoy)", "modelo": "Modelo IA", "modelo_portal": "Modelo IA + regla del portal RFID"}
+    nombres = {"azar": "Conteo al azar (hoy)", "regla": "Regla de supervisor (sin IA)", "regla_portal": "Regla de supervisor + regla del portal RFID", "modelo": "Modelo IA", "modelo_portal": "Modelo IA + regla del portal RFID"}
     L = ["# Resultados del modelo de IA (SIMULADO)", "",
          f"Datos sintéticos, {o['semillas']} semillas, {s['dias_prueba']} días de prueba después de {s['dias_entrenamiento']} de entrenamiento. "
          f"{s['conteos_dia']} posiciones contadas por día en todos los casos. Media (mínimo a máximo entre semillas).", "",
          "| Estrategia | Fantasmas en el sistema (promedio diario) | % de conteos que encuentran un error | % de fantasmas del día encontrados | Búsquedas fallidas en 60 d | Merma (kg en 60 d) |",
          "|---|---|---|---|---|---|"]
-    for e in ("azar", "modelo", "modelo_portal"):
+    for e in ESTRATEGIAS:
         L.append(f"| {nombres[e]} | {f(e, 'fantasmas_promedio')} | {f(e, 'precision_conteo', 1, 100)} | "
                  f"{f(e, 'fraccion_fantasmas_encontrados_dia', 1, 100)} | {f(e, 'busquedas_fallidas', 0)} | {f(e, 'merma_kg', 0)} |")
     L += ["", "## Lotes en riesgo de caducar (Modelo B)", "",
           f"Alerta cuando, al ritmo pronosticado de salidas, una tarima no alcanza a salir en los próximos {s['horizonte_alerta_dias']} días. "
           f"'Anticipada' = la alerta llegó al menos {s['anticipacion_minima_dias']} días antes de caducar.", "",
-          "| Estrategia de conteo | Merma total | Merma anticipada por la alerta | En pesos (a ${} /kg, supuesto) |".format(s["precio_kg"]),
-          "|---|---|---|---|"]
-    for e in ("azar", "modelo", "modelo_portal"):
-        L.append(f"| {nombres[e]} | {f(e, 'merma_kg', 0)} kg | {f(e, 'merma_anticipada_kg', 0)} kg | ${o['pesos_merma_anticipada'][e]:,} de ${o['pesos_merma_total'][e]:,} |")
+          "| Estrategia de conteo | Merma total | Merma anticipada por la alerta | En pesos (a ${} /kg, supuesto) | Alertas en 60 d | % de alertas que terminaron en merma |".format(s["precio_kg"]),
+          "|---|---|---|---|---|---|"]
+    for e in ESTRATEGIAS:
+        al, fin = r[e]["alertas_caducidad"]["media"], r[e]["alertas_que_terminaron_en_merma"]["media"]
+        L.append(f"| {nombres[e]} | {f(e, 'merma_kg', 0)} kg | {f(e, 'merma_anticipada_kg', 0)} kg | ${o['pesos_merma_anticipada'][e]:,} de ${o['pesos_merma_total'][e]:,} | "
+                 f"{al:.0f} | {100 * fin / max(al, 1):.0f} % |")
+    L += ["", "**Falsas alarmas:** la mayoría de las alertas no termina en merma: la tarima alcanza a salir. En el modelo nadie actúa sobre la alerta; "
+          "en la realidad, adelantar la salida de esas tarimas es justamente su uso, y cambiaría estas cifras. Aun así, son cerca de una alerta "
+          "diaria para revisar: el piloto debe medir cuántas son útiles antes de automatizar cualquier acción."]
     L += ["", "## Ejemplo: las 10 posiciones que el modelo manda contar un día", "",
           "| Posición | Puntaje | ¿Era fantasma? | Por qué |", "|---|---|---|---|"]
     for x in o["ejemplo_lista_de_hoy"]:
@@ -499,6 +585,28 @@ def informe(o):
     L += ["", f"Ese día, {aciertos} de las 10 posiciones elegidas tenía un error. En promedio el modelo encuentra un error en "
           f"{r['modelo']['precision_conteo']['media'] * 100:.0f}% de sus conteos ({r['modelo_portal']['precision_conteo']['media'] * 100:.0f}% con el portal), "
           f"contra {r['azar']['precision_conteo']['media'] * 100:.0f}% al azar. Los errores encontrados se corrigen, por eso al día siguiente quedan menos fantasmas por encontrar."]
+    mejor = max(("regla", "modelo"), key=lambda e: r[e]["precision_conteo"]["media"])
+    mejor_p = max(("regla_portal", "modelo_portal"), key=lambda e: r[e]["precision_conteo"]["media"])
+    if "comparacion_pareada" in o:
+        cp = o["comparacion_pareada"]
+        L += ["", "## Comparación pareada (misma semilla, distinta estrategia)", "",
+              "Diferencia media por semilla e intervalo de confianza del 95 %. Si el intervalo cruza el cero, no hay diferencia demostrable.", "",
+              "| Comparación | Δ fantasmas por día | Δ % de conteos con error |", "|---|---|---|"]
+        for clave, v in cp.items():
+            a_, b_ = clave.split("-")
+            fa, pr = v["fantasmas_promedio"], v["precision_conteo"]
+            L.append(f"| {nombres[a_]} − {nombres[b_]} | {fa['media']:+.1f} ({fa['ic95'][0]:+.1f} a {fa['ic95'][1]:+.1f}) | "
+                     f"{100 * pr['media']:+.1f} ({100 * pr['ic95'][0]:+.1f} a {100 * pr['ic95'][1]:+.1f}) |")
+    L += ["", "## Cómo leer esta comparación", "",
+          "- **Es circular a propósito y hay que decirlo.** El mundo sintético genera los errores con las mismas señales que usa el modelo "
+          "(movimiento tecleado, acomodo nocturno, espera larga). El experimento muestra que, *si* esas señales anticipan los errores, "
+          "elegir qué contar con ellas encuentra más errores que contar al azar. Si anticipan o no los errores reales, solo lo dice el piloto.",
+          f"- **La regla de supervisor (sin IA) es la línea base honesta.** Usa las mismas señales en un orden fijo decidido antes de comparar. "
+          f"En esta corrida, la de mayor % de conteos con error es: **{nombres[mejor]}** (y con portal: **{nombres[mejor_p]}**). "
+          "Si en el piloto la regla iguala al modelo, conviene empezar con la regla (más barata y explicable) y dejar el modelo como mejora.",
+          "- **La regla del portal es la que más aporta**: una salida leída sin orden de surtido es evidencia directa, no una sospecha.",
+          f"- La merma baja en promedio cuando se cuenta mejor (un sistema corregido surte por FEFO la tarima correcta), pero los rangos entre las "
+          f"{o['semillas']} semillas se traslapan mucho: es un mecanismo plausible, no una cifra para prometer."]
     L += ["", "Supuestos: ver `supuestos` en `resultados.json`. Todo se debe reentrenar y medir con los datos del piloto."]
     return "\n".join(L) + "\n"
 

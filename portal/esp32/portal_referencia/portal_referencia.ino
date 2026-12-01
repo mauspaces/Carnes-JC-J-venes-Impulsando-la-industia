@@ -9,6 +9,8 @@
 //
 // Conexiones sugeridas:
 //   RC522  SDA/SS->5  SCK->18  MOSI->23  MISO->19  RST->22  3.3V  GND   (¡a 3.3 V, no a 5 V!)
+//   Segundo RC522 (solo con DOS_ANTENAS): mismo bus SPI y RST, SDA/SS->21. El de SS 5 va del lado EXTERIOR
+//   de la cortina y el de SS 21 del lado INTERIOR (dentro de la cámara).
 //   DS18B20  datos->4 con resistencia de 4.7 kΩ entre datos y 3.3 V
 //   Sensor magnético (reed) entre pin 27 y GND (usa el pull-up interno): imán junto = puerta cerrada
 
@@ -25,13 +27,16 @@ const char* WIFI_PASS = "cambiar-esto";
 const char* PUENTE    = "http://192.168.137.1:8080/api/eventos";  // la IP que imprime el puente al arrancar
 const char* DISPOSITIVO = "portal-c3a";
 const char* CAMARA      = "C3A";  // C1, C2, C3A, C3B, C4 o C5
+// Con un lector la dirección se deja como "desconocida" y el puente la infiere (una lectura perdida la
+// invierte; ver portal/analisis/). Con dos lectores la dirección sale del orden: exterior->interior = entrada.
+const bool DOS_ANTENAS = false;
 // -------------------------------------
 
-const int PIN_SS = 5, PIN_RST = 22, PIN_TEMP = 4, PIN_PUERTA = 27;
+const int PIN_SS = 5, PIN_SS2 = 21, PIN_RST = 22, PIN_TEMP = 4, PIN_PUERTA = 27;
 const unsigned long CADA_TEMP = 30000, CADA_LATIDO = 10000, REINTENTO = 5000;
-const unsigned long MISMO_TAG_MS = 3000, ANTIRREBOTE_MS = 50;
+const unsigned long MISMO_TAG_MS = 3000, ANTIRREBOTE_MS = 50, VENTANA_MS = 2000;
 
-MFRC522 rfid(PIN_SS, PIN_RST);
+MFRC522 lectores[2] = {MFRC522(PIN_SS, PIN_RST), MFRC522(PIN_SS2, PIN_RST)};  // [0] exterior, [1] interior
 OneWire oneWire(PIN_TEMP);
 DallasTemperature sensores(&oneWire);
 
@@ -84,25 +89,67 @@ void enviarCola() {
 }
 
 // ---------- RFID ----------
+void mandarPaso(const char* tag, const char* dir) {
+  char extra[64];
+  snprintf(extra, sizeof extra, "\"tag\":\"%s\",\"dir\":\"%s\",\"antenas\":%d", tag, dir, DOS_ANTENAS ? 2 : 1);
+  encolar("paso", extra);
+  Serial.printf("Paso: %s (%s)\n", tag, dir);
+}
+
+// Lee un UID de la antena i. Devuelve false si no hay tarjeta nueva.
+bool leer(int i, char* tag) {
+  MFRC522& r = lectores[i];
+  if (!r.PICC_IsNewCardPresent() || !r.PICC_ReadCardSerial()) return false;
+  int len = min((int)r.uid.size, 10);
+  for (int k = 0; k < len; k++) sprintf(tag + k * 2, "%02X", r.uid.uidByte[k]);
+  tag[len * 2] = '\0';
+  r.PICC_HaltA();
+  return true;
+}
+
+// Un lector: un paso por pasada, sin dirección.
 char ultimoTag[21] = "";
 unsigned long ultimoTagMs = 0;
 
+// Dos antenas: la primera lectura de una pasada queda pendiente hasta que lea la otra antena.
+struct Pendiente { char tag[21]; int antena; unsigned long ms; bool activo; };
+Pendiente pend[4];
+
 void revisarRFID() {
-  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
   char tag[21];
-  int len = min((int)rfid.uid.size, 10);
-  for (int i = 0; i < len; i++) sprintf(tag + i * 2, "%02X", rfid.uid.uidByte[i]);
-  tag[len * 2] = '\0';
-  rfid.PICC_HaltA();
-
-  if (strcmp(tag, ultimoTag) == 0 && millis() - ultimoTagMs < MISMO_TAG_MS) return;  // mismo tag, misma pasada
-  strcpy(ultimoTag, tag);
-  ultimoTagMs = millis();
-
-  char extra[64];
-  snprintf(extra, sizeof extra, "\"tag\":\"%s\",\"dir\":\"desconocida\"", tag);
-  encolar("paso", extra);
-  Serial.printf("Paso: %s\n", tag);
+  for (int i = 0; i < (DOS_ANTENAS ? 2 : 1); i++) {
+    if (!leer(i, tag)) continue;
+    if (!DOS_ANTENAS) {
+      if (strcmp(tag, ultimoTag) == 0 && millis() - ultimoTagMs < MISMO_TAG_MS) continue;  // misma pasada
+      strcpy(ultimoTag, tag);
+      ultimoTagMs = millis();
+      mandarPaso(tag, "desconocida");
+      continue;
+    }
+    int libre = -1, hallado = -1;
+    for (int k = 0; k < 4; k++) {
+      if (pend[k].activo && strcmp(pend[k].tag, tag) == 0) hallado = k;
+      else if (!pend[k].activo && libre < 0) libre = k;
+    }
+    if (hallado >= 0) {
+      if (pend[hallado].antena != i) {  // leyó la otra antena: el orden da la dirección
+        mandarPaso(tag, pend[hallado].antena == 0 ? "entrada" : "salida");
+        pend[hallado].activo = false;
+      }
+      continue;  // misma antena otra vez: misma pasada
+    }
+    if (libre < 0) { mandarPaso(tag, "desconocida"); continue; }  // demasiadas tarimas a la vez
+    strcpy(pend[libre].tag, tag);
+    pend[libre].antena = i;
+    pend[libre].ms = millis();
+    pend[libre].activo = true;
+  }
+  // Solo leyó una antena dentro de la ventana: se manda sin dirección para que se revise, no se adivina.
+  for (int k = 0; k < 4; k++)
+    if (pend[k].activo && millis() - pend[k].ms > VENTANA_MS) {
+      mandarPaso(pend[k].tag, "desconocida");
+      pend[k].activo = false;
+    }
 }
 
 // ---------- puerta ----------
@@ -118,7 +165,7 @@ void revisarPuerta() {
     abiertaDesde = millis();
     encolar("puerta", "\"estado\":\"abierta\"");
   } else {
-    char extra[48];
+    char extra[64];  // 48 truncaba con aperturas largas y el puente rechazaba el JSON
     snprintf(extra, sizeof extra, "\"estado\":\"cerrada\",\"abierta_s\":%lu", (millis() - abiertaDesde) / 1000);
     encolar("puerta", extra);
   }
@@ -166,7 +213,8 @@ void setup() {
   pinMode(PIN_PUERTA, INPUT_PULLUP);
   lecturaPrevia = puertaAbierta = digitalRead(PIN_PUERTA) == HIGH;
   SPI.begin();
-  rfid.PCD_Init();
+  lectores[0].PCD_Init();
+  if (DOS_ANTENAS) lectores[1].PCD_Init();
   sensores.begin();
   sensores.setWaitForConversion(false);
   WiFi.mode(WIFI_STA);

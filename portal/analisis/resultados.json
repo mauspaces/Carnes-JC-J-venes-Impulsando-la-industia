@@ -1,0 +1,80 @@
+{
+ "supuestos": {
+  "tarimas": 2000,
+  "cruces_por_tarima": 10,
+  "semilla": 7,
+  "nota": "Sintético. p = probabilidad de que una antena lea un cruce; antenas independientes."
+ },
+ "resultados": [
+  {
+   "p": 0.62,
+   "un_lector": {
+    "correcta": 34.9,
+    "invertida": 27.0,
+    "perdida": 38.1
+   },
+   "dos_antenas": {
+    "correcta": 38.8,
+    "invertida": 0.0,
+    "revision": 47.2,
+    "perdida": 13.9
+   }
+  },
+  {
+   "p": 0.8,
+   "un_lector": {
+    "correcta": 49.8,
+    "invertida": 30.1,
+    "perdida": 20.1
+   },
+   "dos_antenas": {
+    "correcta": 64.5,
+    "invertida": 0.0,
+    "revision": 31.7,
+    "perdida": 3.8
+   }
+  },
+  {
+   "p": 0.9,
+   "un_lector": {
+    "correcta": 65.2,
+    "invertida": 24.9,
+    "perdida": 9.9
+   },
+   "dos_antenas": {
+    "correcta": 81.1,
+    "invertida": 0.0,
+    "revision": 18.0,
+    "perdida": 1.0
+   }
+  },
+  {
+   "p": 0.97,
+   "un_lector": {
+    "correcta": 86.6,
+    "invertida": 10.5,
+    "perdida": 2.9
+   },
+   "dos_antenas": {
+    "correcta": 94.2,
+    "invertida": 0.0,
+    "revision": 5.8,
+    "perdida": 0.1
+   }
+  },
+  {
+   "p": 0.99,
+   "un_lector": {
+    "correcta": 95.0,
+    "invertida": 4.0,
+    "perdida": 0.9
+   },
+   "dos_antenas": {
+    "correcta": 98.2,
+    "invertida": 0.0,
+    "revision": 1.8,
+    "perdida": 0.0
+   }
+  }
+ ]
+}

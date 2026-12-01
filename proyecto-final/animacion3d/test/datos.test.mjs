@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cargarDatos, tarimasEn, busquedasActivas } from '../src/datos.js';
+import { cargarDatos, tarimasEn, busquedasActivas, equilibrio } from '../src/datos.js';
 
 const leer = (f) => JSON.parse(readFileSync(new URL(`../../simulacion/${f}`, import.meta.url)));
 const datos = cargarDatos(leer('animacion_datos.json'), leer('planta_completa_resultados.json'));
@@ -48,4 +48,11 @@ test('los KPI vienen del JSON de resultados, no se inventan', () => {
   assert.ok(Math.abs(datos.kpis.S0.recepcion_min - 32) < 1);
   assert.ok(datos.kpis.S3.busqueda_min_dia < datos.kpis.S0.busqueda_min_dia);
   assert.deepEqual(Object.keys(datos.camaras), ['C1', 'C2', 'C3A', 'C3B', 'C4', 'C5']);
+});
+
+test('el equilibrio de la carga de camión sale entre dos puntos simulados, sin interpolar', () => {
+  const r = leer('planta_completa_resultados.json');
+  assert.deepEqual(equilibrio(r.sens_fantasma, 'S3', 'carga_camion_min'), [8, 10]);
+  assert.deepEqual(equilibrio(r.sens_fantasma, 'S2', 'carga_camion_min'), [12, 15]);
+  assert.equal(equilibrio([{ p: 0.1, S0: { x: [1] }, S3: { x: [2] } }], 'S3', 'x'), null);
 });

@@ -61,3 +61,11 @@ test('sin WebGL 2 muestra un mensaje en lugar de una pantalla en blanco', async 
   await p.goto(archivo);
   assert.match(await p.textContent('body'), /necesita WebGL 2/);
 });
+
+test('al final del día, UbicaJC ilumina las 10 posiciones de la lista de conteo del modelo', async () => {
+  const { p } = await abrir(1366, 768);
+  const ia = await p.evaluate(() => { window.__ubica.setTime(60); window.__ubica.renderOnce(); return window.__ubica.conteo(); });
+  assert.deepEqual(ia, { posiciones: 10, visible: true, origen: 'sintetico' });
+  const temprano = await p.evaluate(() => { window.__ubica.setTime(40); window.__ubica.renderOnce(); return window.__ubica.conteo().visible; });
+  assert.equal(temprano, false);
+});

@@ -53,6 +53,55 @@ md += ["", "![Escenarios](figuras/fig3_planta_escenarios.png)", "",
 for r in d["sens_fantasma"]:
     md.append(f"| {r['p']*100:.0f} | {r['S0']['busqueda_min_dia'][0]:.1f} | {r['S2']['busqueda_min_dia'][0]:.1f} | {r['S3']['busqueda_min_dia'][0]:.1f} | "
               f"{r['S0']['carga_camion_min'][0]:.1f} | {r['S2']['carga_camion_min'][0]:.1f} | {r['S3']['carga_camion_min'][0]:.1f} |")
+
+
+def cruce(xs, a, b):
+    """Primer x donde la curva a deja de ser menor que b (interpolación lineal); None si no se cruzan."""
+    for i in range(1, len(xs)):
+        d0, d1 = a[i - 1] - b[i - 1], a[i] - b[i]
+        if d0 < 0 <= d1:
+            return xs[i - 1] + (xs[i] - xs[i - 1]) * (-d0) / (d1 - d0)
+    return None
+
+
+assert abs(cruce([0, 10], [0, 10], [5, 5]) - 5) < 1e-9 and cruce([0, 1], [0, 0], [1, 1]) is None
+SF = d["sens_fantasma"]
+mc = lambda r: f"{r['uso_montacargas_pct'][0] * SUP['montacargas'] * SUP['horas_dia'] * 60 / 100:.0f}"  # min ocupados por día
+pf = [r["p"] * 100 for r in SF]
+serie = lambda e, k: [r[e][k][0] for r in SF]
+eq2 = cruce(pf, serie("S0", "carga_camion_min"), serie("S2", "carga_camion_min"))
+eq3 = cruce(pf, serie("S0", "carga_camion_min"), serie("S3", "carga_camion_min"))
+fmt = lambda x: f"{x:.0f} %" if x is not None else "fuera del rango estudiado"
+md += ["", "## Cuándo NO conviene (condiciones desfavorables)", "",
+       f"- **Con pocas ubicaciones que no coinciden, UbicaJC hace más lenta la carga de camiones.** Con 5 % de fantasmas, cargar un camión toma "
+       f"{SF[0]['S0']['carga_camion_min'][0]:.1f} min hoy contra {SF[0]['S2']['carga_camion_min'][0]:.1f} con UbicaJC y {SF[0]['S3']['carga_camion_min'][0]:.1f} con portal RFID: "
+       "surtir por caducidad (FEFO) obliga a sacar la tarima que caduca primero aunque esté lejos o arriba, y no hay búsquedas que ahorrar.",
+       f"- **Punto de equilibrio:** UbicaJC empieza a acortar la carga cuando más de ~{fmt(eq2)} de las salidas tienen ubicación que no coincide; "
+       f"con portal RFID, desde ~{fmt(eq3)} (cruce entre puntos simulados de {', '.join(f'{x:.0f}' for x in pf)} %). Por eso lo primero que mide el piloto es ese porcentaje: "
+       "si sale por debajo, ubicar y escanear sigue sin empeorar la carga, pero surtir por caducidad sí: la decisión es de Calidad (cuánto vale no sacar tarde lo que caduca primero).",
+       f"- **El montacargas no trabaja menos: la búsqueda que se ahorra se va en surtir por caducidad.** "
+       f"Tiempo ocupado de los {SUP['montacargas']} montacargas por día con 15 % de fantasmas: hoy {mc(B['S0'])}, con UbicaJC {mc(B['S2'])} "
+       f"y con portal RFID {mc(B['S3'])} min. Solo con 20 % o más de fantasmas baja el tiempo total "
+       f"({', '.join(f'{r['p'] * 100:.0f} %: {mc(r['S0'])} / {mc(r['S2'])} / {mc(r['S3'])}' for r in SF)}; hoy / UbicaJC / RFID). "
+       "El valor es otro: menos búsquedas en el frío, tiempo de carga más predecible y trazabilidad, no horas de montacargas. "
+       "Sigue lejos de saturar.",
+       "- La búsqueda diaria siempre baja, pero con pocos fantasmas el ahorro absoluto es chico (minutos al día)."]
+DC = {round(r["p"] * 100): r for r in d.get("descomposicion", [])}
+if DC:
+    sf = {round(r["p"] * 100): r for r in SF}
+    md += ["", "## Ubicar contra surtir por caducidad (de dónde sale el costo)", "",
+           "UbicaJC hace dos cosas a la vez: registra bien dónde está cada tarima (escaneo, portal) y surte la que caduca primero (FEFO). "
+           "El modelo supone que hoy se saca la tarima más cercana. Separando las dos:", "",
+           "| % fantasmas | Indicador | Hoy | UbicaJC sin FEFO | UbicaJC + RFID sin FEFO | UbicaJC con FEFO | UbicaJC + RFID con FEFO |",
+           "|---|---|---|---|---|---|---|"]
+    for pp in sorted(DC):
+        r, b = DC[pp], sf[pp]
+        md.append(f"| {pp} | Carga de camión (min) | {b['S0']['carga_camion_min'][0]:.1f} | {r['S2_sin_fefo']['carga_camion_min'][0]:.1f} | "
+                  f"{r['S3_sin_fefo']['carga_camion_min'][0]:.1f} | {b['S2']['carga_camion_min'][0]:.1f} | {b['S3']['carga_camion_min'][0]:.1f} |")
+        md.append(f"| {pp} | Montacargas (min/día) | {mc(b['S0'])} | {mc(r['S2_sin_fefo'])} | {mc(r['S3_sin_fefo'])} | {mc(b['S2'])} | {mc(b['S3'])} |")
+    md += ["", "**Lectura:** ubicar y escanear no empeora la carga ni con 5 % de fantasmas, y con 15 % ahorra montacargas. "
+           "Surtir por caducidad cuesta cerca de 50 min de montacargas al día y algunos minutos por camión: es el precio de cumplir FEFO, "
+           "una decisión de Calidad e inocuidad, no de logística. Falta confirmar en planta si hoy se surte por cercanía (supuesto del modelo)."]
 md += ["", "## Sensibilidad: peso de la tarima (cambia cuántas tarimas hay por día)", "", "| kg por tarima | Tarimas por día | Carga de camión: Hoy (min) | +RFID (min) | Peor 5% de espera: Hoy | +RFID |", "|---|---|---|---|---|---|"]
 for r in d["sens_kg"]:
     md.append(f"| {r['kg']} | {r['S0']['tarimas_dia'][0]:.1f} | {r['S0']['carga_camion_min'][0]:.1f} | {r['S3']['carga_camion_min'][0]:.1f} | {r['S0']['fuera_p95_min'][0]:.1f} | {r['S3']['fuera_p95_min'][0]:.1f} |")

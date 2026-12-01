@@ -38,6 +38,14 @@
 </header>
 <main>
   <section class="tarjetas" id="placas"><p class="vacio">Esperando placas…</p></section>
+  <section aria-labelledby="t-ensayo">
+    <h2 id="t-ensayo" style="font-size:15px;margin:0 0 6px">Ensayo de aceptación del portal <span class="vacio">(criterios de portal/UHF-VALIDACION.md; se actualiza cada 5 s)</span></h2>
+    <table>
+      <thead><tr><th>Cámara</th><th>Pasos</th><th>Dirección confirmada (≥ 95 %)</th><th>A revisión (≤ 5 %)</th><th>Aperturas</th><th>Abierta máx.</th><th>Temp. mín. / máx.</th></tr></thead>
+      <tbody id="ensayo"><tr><td colspan="7" class="vacio">Sin pasos todavía</td></tr></tbody>
+    </table>
+    <p class="vacio" id="ensayo-pie"></p>
+  </section>
   <section>
     <table>
       <thead><tr><th>Hora</th><th>Placa</th><th>Cámara</th><th>Tipo</th><th>Detalle</th></tr></thead>
@@ -50,11 +58,13 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hora = iso => iso ? new Date(iso).toLocaleTimeString('es-MX') : '';
 let est = {placas: [], puertas: {}, temperaturas: {}};
+let vistos = new Set();  // n ya pintados: tras reconectar, 'estado' y el reenvío traen los mismos eventos
 
 function detalle(e) {
   if (e.tipo === 'paso') {
     const m = e.tag_conocido ? '<b>' + esc(e.master) + '</b>' : '<span class="aviso">tag sin alta</span>';
-    return 'Tag <code>' + esc(e.tag) + '</code> → ' + m + ' · <b>' + esc(e.dir) + '</b>' + (e.dir_inferida ? ' (deducida)' : '');
+    return 'Tag <code>' + esc(e.tag) + '</code> → ' + m + ' · <b>' + esc(e.dir) + '</b>' + (e.dir_inferida ? ' (deducida)' : '') +
+      (e.revision ? ' · <span class="aviso">Revisar: ' + esc(e.revision) + '</span>' : '');
   }
   if (e.tipo === 'puerta') return '<span class="' + e.estado + '">' + e.estado + '</span>' + (e.estado === 'cerrada' ? ' tras ' + e.abierta_s + ' s' : '');
   if (e.tipo === 'temp') return '<b>' + e.c.toFixed(1) + ' °C</b>';
@@ -72,7 +82,7 @@ function pintarPlacas() {
   cont.innerHTML = est.placas.map(p => {
     const pu = est.puertas[p.camara], t = est.temperaturas[p.camara];
     return '<div class="t"><h2>' + esc(p.dispositivo) + ' · ' + esc(p.camara) + '</h2>' +
-      '<p>' + (p.en_linea ? '<span class="cerrada">en línea</span>' : '<span class="aviso">sin señal</span>') + (p.rssi != null ? ' · RSSI <b>' + p.rssi + '</b>' : '') + '</p>' +
+      '<p>' + (p.en_linea ? '<span class="cerrada">en línea</span>' : '<span class="aviso">sin señal</span>') + (p.rssi != null ? ' · RSSI <b>' + p.rssi + '</b>' : '') + (p.perdidos ? ' · <span class="aviso">' + p.perdidos + ' eventos perdidos</span>' : '') + '</p>' +
       '<p>Puerta: ' + (pu ? '<span class="' + pu.estado + '">' + pu.estado + '</span> desde ' + hora(pu.desde) : '—') + '</p>' +
       '<p>Temperatura: ' + (t ? '<b>' + t.c.toFixed(1) + ' °C</b> · ' + hora(t.recibido) : '—') + '</p></div>';
   }).join('');
@@ -83,12 +93,15 @@ function conectar() {
   es.onerror = () => { $('#con').className = 'mal'; $('#con').textContent = 'Sin conexión con el puente, reintentando…'; };
   es.addEventListener('estado', m => {
     est = JSON.parse(m.data);
+    vistos = new Set(est.recientes.map(e => e.n));
     const tb = $('#eventos'); tb.innerHTML = '';
     est.recientes.slice().reverse().filter(e => e.tipo !== 'latido').forEach(e => tb.appendChild(fila(e, false)));
     pintarPlacas();
   });
   es.addEventListener('portal', m => {
     const e = JSON.parse(m.data);
+    if (vistos.has(e.n)) return;
+    vistos.add(e.n);
     if (e.tipo === 'temp') est.temperaturas[e.camara] = {c: e.c, recibido: e.recibido};
     if (e.tipo === 'puerta') est.puertas[e.camara] = {estado: e.estado, desde: e.recibido};
     const p = est.placas.find(x => x.dispositivo === e.dispositivo);
@@ -105,7 +118,25 @@ function conectar() {
     pintarPlacas();
   });
 }
+// Indicadores del ensayo (GET /api/metricas). Semáforo con los criterios propuestos, no con resultados.
+function marca(v, ok) { return v == null ? '—' : '<span class="' + (ok(v) ? 'cerrada' : 'aviso') + '">' + v + ' %</span>'; }
+async function pintarEnsayo() {
+  try {
+    const m = await (await fetch('/api/metricas')).json();
+    const filas = Object.entries(m.camaras).filter(([, c]) => c.pasos || c.aperturas);
+    $('#ensayo').innerHTML = filas.length ? filas.map(([cam, c]) => '<tr><td>' + esc(cam) + '</td><td>' + c.pasos + '</td><td>' +
+      marca(c.dir_confirmada_pct, v => v >= 95) + '</td><td>' + marca(c.a_revision_pct, v => v <= 5) + '</td><td>' + c.aperturas +
+      '</td><td>' + (c.abierta_max_s == null ? '—' : c.abierta_max_s + ' s') + '</td><td>' +
+      (c.temp_min == null ? '—' : c.temp_min.toFixed(1) + ' / ' + c.temp_max.toFixed(1) + ' °C') + '</td></tr>').join('')
+      : '<tr><td colspan="7" class="vacio">Sin pasos todavía</td></tr>';
+    $('#ensayo-pie').innerHTML = m.eventos + ' eventos en la bitácora · ' +
+      (m.perdidos ? '<span class="aviso">' + m.perdidos + ' perdidos</span>' : '0 perdidos') +
+      ' · Lectura por pasada y lecturas falsas se miden contra la hoja de campo.';
+  } catch (e) { /* el puente se reinicia: se reintenta en 5 s */ }
+}
 conectar();
+pintarEnsayo();
+setInterval(pintarEnsayo, 5000);
 </script>
 </body>
 </html>

@@ -18,6 +18,8 @@ import sys
 
 import simpy
 
+_CFG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config", "camaras.json"), encoding="utf-8"))
+
 # Fuente: obs = observado en visita o plano; sup = supuesto propio sin medir.
 SUP = dict(
     canales_dia=120, camiones_recepcion=2,               # obs (confirmado por el equipo)
@@ -28,9 +30,8 @@ SUP = dict(
     kg_canal=250, rendimiento=0.70, kg_tarima=800,       # sup: canal bovino, cortes empacados, tarima de ~800 kg
     embalaje_min=8,                                      # sup
     prop_congelado=0.60,                                 # sup
-    camaras={"C1": (16, "cong"), "C2": (16, "fresco"), "C3A": (32, "cong"),
-             "C3B": (32, "cong"), "C4": (32, "cong"), "C5": (16, "fresco")},   # obs plano: 8 o 16 racks por lado
-    niveles=5, tarimas_nivel=3,                          # obs
+    camaras={k: (c["racks"], c["tipo"]) for k, c in _CFG["camaras"].items()},   # obs plano: config/camaras.json
+    niveles=_CFG["niveles"], tarimas_nivel=_CFG["tarimas_por_nivel"],            # obs (relatado por el personal)
     transito_s={"C1": 60, "C2": 75, "C3A": 90, "C3B": 105, "C4": 120, "C5": 150},  # sup
     estancia_dias={"cong": 45, "fresco": 10}, vida_dias={"cong": 365, "fresco": 28},  # sup
     camiones_salida=3, montacargas=2, skus=8,            # montacargas obs; camiones salida sup
@@ -38,6 +39,8 @@ SUP = dict(
     p_fantasma=0.15, busqueda_media_min=10, p_no_encontrada=0.15,                      # sup (el personal confirmó que ocurre)
     cumpl_doble_escaneo=0.90, cumpl_rfid=0.97, lectura_rfid=0.80,                      # sup
     escaneo_s=15, escaneo_rfid_s=3,                                                    # sup
+    salida_por_caducidad=True,  # diseño UbicaJC: surtir la que caduca primero (FEFO) aunque esté lejos; hoy se supone la más cercana
+    acomodo_caducidad=("cong", "fresco"),  # diseño: dónde se acomoda por caducidad (lejos lo que caduca después); el resto, al hueco más cercano
     horas_dia=16, dias=8, calentamiento=2,
 )
 ESCENARIOS = ("S0", "S1", "S2", "S3")
@@ -147,7 +150,7 @@ def planta(esc, semilla, log=None, **cambios):
                 with c["pasillo"].request() as a:
                     yield a
                     caduca = env.now / dia_s + rng.uniform(0.5, 1.0) * p["vida_dias"][tipo]
-                    if ubica:
+                    if ubica and tipo in p["acomodo_caducidad"]:
                         med = st.median(v[1] for v in c["stock"].values()) if c["stock"] else caduca
                         sg = 1 if caduca < med else -1
                     else:
@@ -174,7 +177,7 @@ def planta(esc, semilla, log=None, **cambios):
             t_mc = env.now
             cand = [(n, x) for n, c in cams.items() if c["tipo"] == tipo for x, v in c["stock"].items() if v[0] == sku]
             if cand:
-                if ubica:
+                if ubica and p["salida_por_caducidad"]:
                     cand.sort(key=lambda nx: cams[nx[0]]["stock"][nx[1]][1])
                 else:
                     cand.sort(key=lambda nx: (p["transito_s"][nx[0]] + d(nx[1]), nx[1][1]))
@@ -266,8 +269,11 @@ if __name__ == "__main__":
     aqui = os.path.dirname(os.path.abspath(__file__))
     out = dict(supuestos={k: v for k, v in SUP.items()}, nombres=NOMBRES,
                base={e: replicas(e, 60) for e in ESCENARIOS}, sens_fantasma=[], sens_kg=[], sens_bolsas=[])
-    for pg in (0.05, 0.15, 0.30):
+    for pg in (0.05, 0.08, 0.10, 0.12, 0.15, 0.20, 0.30):  # puntos densos alrededor del equilibrio de la carga de camión
         out["sens_fantasma"].append(dict(p=pg, **{e: replicas(e, 30, p_fantasma=pg) for e in ESCENARIOS}))
+    # Separar lo que cuesta ubicar y escanear de lo que cuesta surtir por caducidad (FEFO): hoy se supone la más cercana.
+    out["descomposicion"] = [dict(p=pg, **{f"{e}_sin_fefo": replicas(e, 30, p_fantasma=pg, salida_por_caducidad=False) for e in ("S2", "S3")})
+                             for pg in (0.05, 0.15)]
     for kg in (500, 800, 1000):
         out["sens_kg"].append(dict(kg=kg, **{e: replicas(e, 30, kg_tarima=kg) for e in ("S0", "S3")}))
     for b in (16, 24, 32, 40):

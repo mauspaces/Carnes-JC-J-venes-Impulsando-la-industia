@@ -35,8 +35,32 @@
 | % fantasma | Búsqueda por día: Hoy | +UbicaJC | +RFID | Carga de camión (min): Hoy | +UbicaJC | +RFID |
 |---|---|---|---|---|---|---|
 | 5 | 12.5 | 1.9 | 0.3 | 21.5 | 25.7 | 24.6 |
+| 8 | 20.6 | 2.2 | 0.3 | 23.5 | 25.8 | 24.6 |
+| 10 | 25.5 | 3.0 | 1.0 | 24.9 | 25.9 | 24.7 |
+| 12 | 29.4 | 3.9 | 1.1 | 25.9 | 26.2 | 24.8 |
 | 15 | 38.0 | 4.7 | 1.3 | 28.2 | 26.5 | 24.8 |
+| 20 | 51.5 | 5.6 | 2.1 | 31.9 | 26.7 | 25.0 |
 | 30 | 77.6 | 7.7 | 3.7 | 38.9 | 27.1 | 25.4 |
+
+## Cuándo NO conviene (condiciones desfavorables)
+
+- **Con pocas ubicaciones que no coinciden, UbicaJC hace más lenta la carga de camiones.** Con 5 % de fantasmas, cargar un camión toma 21.5 min hoy contra 25.7 con UbicaJC y 24.6 con portal RFID: surtir por caducidad (FEFO) obliga a sacar la tarima que caduca primero aunque esté lejos o arriba, y no hay búsquedas que ahorrar.
+- **Punto de equilibrio:** UbicaJC empieza a acortar la carga cuando más de ~12 % de las salidas tienen ubicación que no coincide; con portal RFID, desde ~10 % (cruce entre puntos simulados de 5, 8, 10, 12, 15, 20, 30 %). Por eso lo primero que mide el piloto es ese porcentaje: si sale por debajo, ubicar y escanear sigue sin empeorar la carga, pero surtir por caducidad sí: la decisión es de Calidad (cuánto vale no sacar tarde lo que caduca primero).
+- **El montacargas no trabaja menos: la búsqueda que se ahorra se va en surtir por caducidad.** Tiempo ocupado de los 2 montacargas por día con 15 % de fantasmas: hoy 230, con UbicaJC 247 y con portal RFID 234 min. Solo con 20 % o más de fantasmas baja el tiempo total (5 %: 186 / 243 / 233, 8 %: 197 / 244 / 232, 10 %: 207 / 245 / 233, 12 %: 213 / 246 / 234, 15 %: 227 / 247 / 234, 20 %: 249 / 248 / 235, 30 %: 291 / 251 / 237; hoy / UbicaJC / RFID). El valor es otro: menos búsquedas en el frío, tiempo de carga más predecible y trazabilidad, no horas de montacargas. Sigue lejos de saturar.
+- La búsqueda diaria siempre baja, pero con pocos fantasmas el ahorro absoluto es chico (minutos al día).
+
+## Ubicar contra surtir por caducidad (de dónde sale el costo)
+
+UbicaJC hace dos cosas a la vez: registra bien dónde está cada tarima (escaneo, portal) y surte la que caduca primero (FEFO). El modelo supone que hoy se saca la tarima más cercana. Separando las dos:
+
+| % fantasmas | Indicador | Hoy | UbicaJC sin FEFO | UbicaJC + RFID sin FEFO | UbicaJC con FEFO | UbicaJC + RFID con FEFO |
+|---|---|---|---|---|---|---|
+| 5 | Carga de camión (min) | 21.5 | 19.8 | 18.9 | 25.7 | 24.6 |
+| 5 | Montacargas (min/día) | 186 | 190 | 181 | 243 | 233 |
+| 15 | Carga de camión (min) | 28.2 | 20.5 | 18.9 | 26.5 | 24.8 |
+| 15 | Montacargas (min/día) | 227 | 195 | 181 | 247 | 234 |
+
+**Lectura:** ubicar y escanear no empeora la carga ni con 5 % de fantasmas, y con 15 % ahorra montacargas. Surtir por caducidad cuesta cerca de 50 min de montacargas al día y algunos minutos por camión: es el precio de cumplir FEFO, una decisión de Calidad e inocuidad, no de logística. Falta confirmar en planta si hoy se surte por cercanía (supuesto del modelo).
 
 ## Sensibilidad: peso de la tarima (cambia cuántas tarimas hay por día)
 

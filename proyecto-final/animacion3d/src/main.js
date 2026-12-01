@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { cargarDatos, tarimasEn } from './datos.js';
+import { cargarDatos, tarimasEn, equilibrio } from './datos.js';
 import { crearPlanta } from './escena.js';
 import { crearActores } from './actores.js';
 import { minutosBuscando } from './ruta.js';
@@ -27,8 +27,8 @@ document.body.prepend(renderer.domElement);
 
 function crearMundo(esc, rfid) {
   const escena = new THREE.Scene();
-  escena.background = new THREE.Color(0xf3f0eb);
-  escena.fog = new THREE.Fog(0xf3f0eb, 220, 480);
+  escena.background = new THREE.Color(0xf6f3ef); // tras el tone mapping queda en #F3F0EB, el papel del HUD
+  escena.fog = new THREE.Fog(0xf6f3ef, 220, 480);
   escena.add(new THREE.HemisphereLight(0xffffff, 0xe2ddd5, 1.75));
   const sol = new THREE.DirectionalLight(0xffffff, 2.4);
   sol.position.set(-10, 120, 90); sol.target.position.set(65, 0, 45);
@@ -42,6 +42,24 @@ function crearMundo(esc, rfid) {
   return { esc, escena, planta, actores, alertas: [] };
 }
 const mundos = [crearMundo('S0', false), crearMundo('S3', true)];
+
+// Lista de conteo de hoy (proyecto-final/ia/salida_ui.json, datos sintéticos): se ilumina en la vista UbicaJC
+// al final del día. Es del mundo sintético del modelo, no de la simulación de planta: se rotula como tal.
+const IA = leer('datos-ia');
+const T_CONTEO = 780;   // min del día (19:00) desde que se muestra la lista
+const resalte = new THREE.InstancedMesh(new THREE.BoxGeometry(3.9, 1.55, 1.85),
+  new THREE.MeshBasicMaterial({ color: 0x1e6fb8, transparent: true, opacity: 0.55, depthWrite: false }), IA.conteo_de_hoy.length);
+const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(0.7, 1.6, 20).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0x1e6fb8 }), IA.conteo_de_hoy.length);
+const enRack = IA.conteo_de_hoy.map((x) => {
+  const p = mundos[1].planta.posicionRack(x.camara, x.rack - 1, x.nivel - 1, 1);
+  return [p.x, p.y + 0.72, p.z];
+});
+enRack.forEach(([x, y, z], i) => {
+  resalte.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, z));
+  pines.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 10.2, z));
+});
+resalte.visible = pines.visible = false;
+mundos[1].escena.add(resalte, pines);
 
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 900);
 const controles = new OrbitControls(cam, renderer.domElement);
@@ -70,6 +88,7 @@ function pintarKpis(id, esc, tMin) {
 }
 function pintarFinal() {
   const raw = leer('datos-kpi').base;
+  const eq = equilibrio(leer('datos-kpi').sens_fantasma, 'S3', 'carga_camion_min');
   const fila = (t, k, d = 1) => {
     const [a, b] = [raw.S0[k], raw.S3[k]];
     const fmt = ([m, h]) => `${m.toFixed(d)}${h >= 0.05 ? `<small> ± ${h.toFixed(1)}</small>` : ''}`;
@@ -81,6 +100,7 @@ function pintarFinal() {
     ${fila('Recepción por canal (min)', 'recepcion_min')}
     ${fila('Capturas a mano por canal', 'capturas_por_canal', 0)}
     ${fila('Carga de un camión de salida (min)', 'carga_camion_min')}</div>
+    ${eq ? `<p class="cuando"><b>Cuándo conviene:</b> cuando más de ${eq[0]} a ${eq[1]} % de las ubicaciones no coincide. Por debajo, surtir por caducidad (FEFO) cuesta más tiempo de carga del que se ahorra en búsquedas; ubicar y escanear, no. Es lo primero que mide el piloto.</p>` : ''}
     <p class="nota">Resultados de una simulación de eventos discretos con supuestos declarados (Anexo B). Es un diseño para validar con un piloto en una cámara; no son mediciones de Carnes JC.</p></div>`;
 }
 pintarFinal();
@@ -119,6 +139,8 @@ function render() {
   const e = foto ? { modo: foto.modo || 'una', tMin: foto.tMin, zonas: foto.zonas } : libre ? { modo: 'dividida', tMin: tLibre } : escenaEn(s, K, datos.supuestos);
   const tMin = e.tMin;
   for (const m of mundos) m.alertas = m.actores.actualizar(tMin);
+  resalte.visible = pines.visible = (e.modo === 'dividida' || libre) && tMin >= T_CONTEO;
+  if (resalte.visible) mundos[1].alertas.push({ texto: `Contar hoy: ${enRack.length} posiciones (lista del modelo, simulada)`, pos: [enRack[0][0], enRack[0][1] + 3, enRack[0][2]], clase: 'rfid' });
   if (foto) { cam.position.fromArray(foto.pos); cam.lookAt(...foto.mira); }
   else if (!libre) { const c = camaraEn(s); cam.position.fromArray(c.pos); cam.lookAt(...c.mira); controles.target.fromArray(c.mira); }
   else controles.update();
@@ -187,10 +209,11 @@ addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
 const auto = !new URLSearchParams(location.search).has('quieto');
 window.__ubica = {
   // Render limpio para portadas y figuras: foto({pos, mira, tMin, mundo, modo, hud, etiquetas})
-  foto(cfg) { foto = cfg; $('hud').style.display = cfg.hud ? '' : 'none'; capa.style.display = cfg.etiquetas ? '' : 'none'; render(); },
+  foto(cfg) { foto = cfg; document.body.classList.add('foto'); $('hud').style.display = cfg.hud ? '' : 'none'; capa.style.display = cfg.etiquetas ? '' : 'none'; render(); },
   datos, escenas: ESCENAS, duracion: DURACION,
   setTime(x) { s = x; }, renderOnce: render, play() { reproduciendo = true; }, pause() { reproduciendo = false; },
   drawCalls: () => renderer.info.render.calls,
+  conteo: () => ({ posiciones: resalte.count, visible: resalte.visible, origen: IA.origen_datos }),
   hud: () => ({ izq: $('kpisIzq').querySelector('[data-k="buscando"]').textContent, der: $('kpisDer').querySelector('[data-k="buscando"]').textContent }),
 };
 if (auto) requestAnimationFrame(cuadro); else { reproduciendo = false; render(); }

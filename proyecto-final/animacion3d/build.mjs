@@ -10,6 +10,7 @@ const html = leer('plantilla.html').toString()
   .replace('__FUENTE__', () => leer('node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2').toString('base64'))
   .replace('__ANIM__', () => json('../simulacion/animacion_datos.json'))
   .replace('__KPI__', () => json('../simulacion/planta_completa_resultados.json'))
+  .replace('__IA__', () => json('../ia/salida_ui.json'))
   .replace('__JS__', () => js);
 writeFileSync(new URL('index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);

@@ -1,0 +1,301 @@
+{
+ "origen_datos": "sintetico",
+ "version_modelo": "if-eb53bd131e",
+ "semilla": 1,
+ "dia_simulado": 90,
+ "nota": "Datos SINTÉTICOS para demostrar el método; no son mediciones de Carnes JC. Reentrenar con datos del piloto.",
+ "posiciones_evaluadas": 572,
+ "conteo_de_hoy": [
+  {
+   "posicion": "C3B-R07-N4",
+   "camara": "C3B",
+   "rack": 7,
+   "nivel": 4,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.52,
+   "percentil_anomalia": 93.7,
+   "factores": {
+    "dias_quieta_rel": 0.42,
+    "fefo_saltada": 0.0,
+    "captura_manual": 0.0,
+    "nocturno": 0.0,
+    "espera_h": 1.46,
+    "reportes_rack_7d": 0.0,
+    "reportes_posicion_14d": 4.0
+   },
+   "explicacion": [
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C4-R07-N3",
+   "camara": "C4",
+   "rack": 7,
+   "nivel": 3,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.675,
+   "percentil_anomalia": 99.8,
+   "factores": {
+    "dias_quieta_rel": 0.0,
+    "fefo_saltada": 0.0,
+    "captura_manual": 0.0,
+    "nocturno": 1.0,
+    "espera_h": 2.92,
+    "reportes_rack_7d": 4.0,
+    "reportes_posicion_14d": 4.0
+   },
+   "explicacion": [
+    "se acomodó de noche",
+    "reportes de 'no encontrado' en su rack esta semana",
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C5-R10-N3",
+   "camara": "C5",
+   "rack": 10,
+   "nivel": 3,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.631,
+   "percentil_anomalia": 99.1,
+   "factores": {
+    "dias_quieta_rel": 0.61,
+    "fefo_saltada": 0.0,
+    "captura_manual": 1.0,
+    "nocturno": 0.0,
+    "espera_h": 5.18,
+    "reportes_rack_7d": 0.0,
+    "reportes_posicion_14d": 3.0
+   },
+   "explicacion": [
+    "su último movimiento se tecleó, no se escaneó",
+    "esperó mucho para acomodarse",
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C5-R01-N3",
+   "camara": "C5",
+   "rack": 1,
+   "nivel": 3,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.503,
+   "percentil_anomalia": 92.1,
+   "factores": {
+    "dias_quieta_rel": 0.67,
+    "fefo_saltada": 0.0,
+    "captura_manual": 0.0,
+    "nocturno": 0.0,
+    "espera_h": 0.17,
+    "reportes_rack_7d": 0.0,
+    "reportes_posicion_14d": 3.0
+   },
+   "explicacion": [
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C1-R07-N3",
+   "camara": "C1",
+   "rack": 7,
+   "nivel": 3,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.513,
+   "percentil_anomalia": 93.4,
+   "factores": {
+    "dias_quieta_rel": 0.69,
+    "fefo_saltada": 0.0,
+    "captura_manual": 0.0,
+    "nocturno": 0.0,
+    "espera_h": 1.53,
+    "reportes_rack_7d": 1.0,
+    "reportes_posicion_14d": 2.0
+   },
+   "explicacion": [
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C4-R03-N2",
+   "camara": "C4",
+   "rack": 3,
+   "nivel": 2,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.541,
+   "percentil_anomalia": 96.2,
+   "factores": {
+    "dias_quieta_rel": 0.15,
+    "fefo_saltada": 0.0,
+    "captura_manual": 0.0,
+    "nocturno": 0.0,
+    "espera_h": 0.69,
+    "reportes_rack_7d": 5.0,
+    "reportes_posicion_14d": 2.0
+   },
+   "explicacion": [
+    "reportes de 'no encontrado' en su rack esta semana",
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C1-R08-N2",
+   "camara": "C1",
+   "rack": 8,
+   "nivel": 2,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.581,
+   "percentil_anomalia": 98.1,
+   "factores": {
+    "dias_quieta_rel": 1.76,
+    "fefo_saltada": 10.0,
+    "captura_manual": 0.0,
+    "nocturno": 0.0,
+    "espera_h": 0.07,
+    "reportes_rack_7d": 1.0,
+    "reportes_posicion_14d": 1.0
+   },
+   "explicacion": [
+    "mucho tiempo sin moverse para su producto",
+    "ya salieron tarimas más nuevas de su producto (FEFO saltado)",
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C3A-R19-N2",
+   "camara": "C3A",
+   "rack": 19,
+   "nivel": 2,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.456,
+   "percentil_anomalia": 81.5,
+   "factores": {
+    "dias_quieta_rel": 0.34,
+    "fefo_saltada": 0.0,
+    "captura_manual": 0.0,
+    "nocturno": 0.0,
+    "espera_h": 0.29,
+    "reportes_rack_7d": 0.0,
+    "reportes_posicion_14d": 1.0
+   },
+   "explicacion": [
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C3B-R26-N5",
+   "camara": "C3B",
+   "rack": 26,
+   "nivel": 5,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.482,
+   "percentil_anomalia": 86.9,
+   "factores": {
+    "dias_quieta_rel": 0.12,
+    "fefo_saltada": 0.0,
+    "captura_manual": 0.0,
+    "nocturno": 0.0,
+    "espera_h": 0.94,
+    "reportes_rack_7d": 1.0,
+    "reportes_posicion_14d": 1.0
+   },
+   "explicacion": [
+    "reportada como 'no encontrada'"
+   ]
+  },
+  {
+   "posicion": "C5-R05-N3",
+   "camara": "C5",
+   "rack": 5,
+   "nivel": 3,
+   "metodo": "regla_supervisor",
+   "puntaje_anomalia": 0.512,
+   "percentil_anomalia": 93.2,
+   "factores": {
+    "dias_quieta_rel": 1.16,
+    "fefo_saltada": 0.0,
+    "captura_manual": 1.0,
+    "nocturno": 0.0,
+    "espera_h": 1.56,
+    "reportes_rack_7d": 0.0,
+    "reportes_posicion_14d": 0.0
+   },
+   "explicacion": [
+    "mucho tiempo sin moverse para su producto",
+    "su último movimiento se tecleó, no se escaneó"
+   ]
+  }
+ ],
+ "sugerencias_ia": [
+  {
+   "posicion": "C5-R11-N1",
+   "camara": "C5",
+   "rack": 11,
+   "nivel": 1,
+   "metodo": "isolation_forest",
+   "puntaje_anomalia": 0.71,
+   "percentil_anomalia": 100.0,
+   "factores": {
+    "dias_quieta_rel": 0.34,
+    "fefo_saltada": 0.0,
+    "captura_manual": 1.0,
+    "nocturno": 1.0,
+    "espera_h": 7.38,
+    "reportes_rack_7d": 5.0,
+    "reportes_posicion_14d": 0.0
+   },
+   "explicacion": [
+    "su último movimiento se tecleó, no se escaneó",
+    "se acomodó de noche",
+    "esperó mucho para acomodarse",
+    "reportes de 'no encontrado' en su rack esta semana"
+   ]
+  },
+  {
+   "posicion": "C3A-R08-N3",
+   "camara": "C3A",
+   "rack": 8,
+   "nivel": 3,
+   "metodo": "isolation_forest",
+   "puntaje_anomalia": 0.666,
+   "percentil_anomalia": 99.7,
+   "factores": {
+    "dias_quieta_rel": 0.88,
+    "fefo_saltada": 0.0,
+    "captura_manual": 1.0,
+    "nocturno": 1.0,
+    "espera_h": 5.42,
+    "reportes_rack_7d": 0.0,
+    "reportes_posicion_14d": 0.0
+   },
+   "explicacion": [
+    "su último movimiento se tecleó, no se escaneó",
+    "se acomodó de noche",
+    "esperó mucho para acomodarse"
+   ]
+  },
+  {
+   "posicion": "C5-R10-N2",
+   "camara": "C5",
+   "rack": 10,
+   "nivel": 2,
+   "metodo": "isolation_forest",
+   "puntaje_anomalia": 0.664,
+   "percentil_anomalia": 99.5,
+   "factores": {
+    "dias_quieta_rel": 0.11,
+    "fefo_saltada": 0.0,
+    "captura_manual": 1.0,
+    "nocturno": 1.0,
+    "espera_h": 6.05,
+    "reportes_rack_7d": 0.0,
+    "reportes_posicion_14d": 0.0
+   },
+   "explicacion": [
+    "su último movimiento se tecleó, no se escaneó",
+    "se acomodó de noche",
+    "esperó mucho para acomodarse"
+   ]
+  }
+ ],
+ "lotes_en_riesgo": []
+}

@@ -1,0 +1,43 @@
+name: Firmware ESP32 UbicaJC
+
+# Compila el sketch del portal para ESP32 Dev Module en sus dos variantes (uno o dos lectores).
+# Es evidencia de compilación, no de funcionamiento físico: eso solo lo da un ensayo con la placa.
+on:
+  pull_request:
+    paths: ['portal/esp32/**', '.github/workflows/firmware.yml']
+  push:
+    branches: ['mejoras/**', 'ccr-bc79c691-0nmbnx']
+    paths: ['portal/esp32/**', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una corrida nueva del mismo PR o rama cancela la anterior (el núcleo ESP32 tarda en instalarse).
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  esp32:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dos_antenas: ['false', 'true']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Instalar núcleo ESP32 y bibliotecas
+        run: |
+          URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          # Las descargas del núcleo a veces fallan de forma transitoria (p. ej. 'server returned 618'): reintentar.
+          for i in 1 2 3; do arduino-cli core update-index --additional-urls $URL && arduino-cli core install esp32:esp32 --additional-urls $URL && break; sleep 20; done
+          arduino-cli core list | grep -q esp32:esp32
+          arduino-cli lib install MFRC522 OneWire DallasTemperature
+      - name: Compilar (DOS_ANTENAS=${{ matrix.dos_antenas }})
+        run: |
+          mkdir -p "$RUNNER_TEMP/portal_referencia"
+          sed "s/const bool DOS_ANTENAS = [a-z]*;/const bool DOS_ANTENAS = ${{ matrix.dos_antenas }};/" \
+            portal/esp32/portal_referencia/portal_referencia.ino > "$RUNNER_TEMP/portal_referencia/portal_referencia.ino"
+          arduino-cli compile --fqbn esp32:esp32:esp32 --warnings all "$RUNNER_TEMP/portal_referencia"
