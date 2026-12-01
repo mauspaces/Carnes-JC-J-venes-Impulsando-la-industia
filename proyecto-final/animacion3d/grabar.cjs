@@ -8,14 +8,14 @@ const path = require('path');
 const [pagina = 'index.html', salida = 'salida.mp4', fpsArg = '30', maxArg, inicioArg = '0'] = process.argv.slice(2);
 const INICIO = +inicioArg;
 const FPS = +fpsArg;
-const api = pagina.includes('portal') ? '__portal' : '__ubica';
+const api = pagina.includes('portal') ? '__portal' : pagina.includes('historia') ? '__historia' : '__ubica';
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   await p.goto('file://' + path.resolve(__dirname, pagina) + '?quieto');
   await p.waitForFunction((a) => window[a], api);
   // En un video los botones no sirven; el sello de "simulado" y el pie se quedan.
-  await p.addStyleTag({ content: '.btn, .teclas, .todo { visibility: hidden !important; }' });
+  await p.addStyleTag({ content: '.btn, .teclas, .todo, .tiempo { visibility: hidden !important; }' });
   const dur = Math.min(await p.evaluate((a) => window[a].duracion, api) - INICIO, +(maxArg || 1e9));
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', salida], { stdio: ['pipe', 'inherit', 'inherit'] });

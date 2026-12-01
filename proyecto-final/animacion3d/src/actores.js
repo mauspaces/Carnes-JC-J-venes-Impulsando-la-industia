@@ -43,7 +43,7 @@ export function texturaMasters(THREE) {
   return t;
 }
 // Medio canal de res colgando: perfil girado y aplanado; lado de grasa (crema) hacia +z, corte (rojo) hacia -z.
-function geometriaCanal(THREE) {
+export function geometriaCanal(THREE) {
   const perfil = [[0.02, -2.2], [0.17, -2.06], [0.29, -1.78], [0.35, -1.42], [0.31, -1.06], [0.28, -0.82], [0.34, -0.5], [0.3, -0.24], [0.15, -0.08], [0.04, 0]]
     .map(([r, y]) => new THREE.Vector2(r, y));
   const g = new THREE.LatheGeometry(perfil, 18).scale(1, 1, 0.42);

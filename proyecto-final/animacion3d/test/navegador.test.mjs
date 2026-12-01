@@ -129,3 +129,18 @@ test('portal RFID: decide como el firmware, sin red ni errores, y sus botones fu
   assert.deepEqual(red, []);
   assert.deepEqual(errores, []);
 });
+
+test('historia del proceso: carga sin red ni errores y el portal lee A antes que B', async () => {
+  const p = await navegador.newPage({ viewport: { width: 1366, height: 768 } });
+  const red = [], errores = [];
+  p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) red.push(r.url()); });
+  p.on('pageerror', (e) => errores.push(e.message));
+  await p.goto('file://' + fileURLToPath(new URL('../historia.html', import.meta.url)) + '?quieto');
+  await p.waitForFunction(() => window.__historia);
+  const l = await p.evaluate(() => window.__historia.lecturas);
+  assert.ok(l.A < l.B);
+  await p.evaluate(() => { window.__historia.setTime(34); window.__historia.renderOnce(); });
+  assert.equal(await p.locator('#telefono .cuerpo:not([hidden])').count(), 1);
+  assert.deepEqual(red, []);
+  assert.deepEqual(errores, []);
+});

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UbicaJC · Del canal al rack</title>
+<style>
+@font-face { font-family: 'Archivo'; font-style: normal; font-display: block; font-weight: 100 900; font-stretch: 62% 125%;
+  src: url(data:font/woff2;base64,__FUENTE__) format('woff2-variations'); }
+:root { --rojo: #AB1A2D; --vino: #7A1121; --azul: #1E6FB8; --ambar: #B8862A; --verde: #2E7D4F; --papel: #F3F0EB; --tinta: #1F1B1A; --tinta-2: #5B5350;
+  --linea: rgba(31,27,26,.14); --panel: rgba(250,248,245,.95); --ease: cubic-bezier(.16,1,.3,1); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--papel); color: var(--tinta); font-family: 'Archivo', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; }
+.capa { position: fixed; inset: 0; pointer-events: none; }
+.capa::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 16vh; background: linear-gradient(var(--papel) 30%, rgba(243,240,235,0)); }
+.on { opacity: 1 !important; transform: none !important; }
+.marca { position: absolute; left: 2.2vw; top: 2.4vh; font-size: clamp(22px, 2vw, 40px); font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; color: var(--rojo); }
+.sello { position: absolute; right: 2.2vw; top: 2.4vh; background: var(--rojo); color: #fff; padding: .5em .9em; border-radius: 6px; font-size: clamp(11px, .75vw, 15px); font-weight: 700; }
+#pasos { position: absolute; left: 50%; transform: translateX(-50%); top: 2.6vh; display: flex; gap: 6px; list-style: none; padding: 0; }
+#pasos li { display: flex; align-items: center; gap: .45em; font-size: clamp(11px, .78vw, 15px); font-weight: 600; color: var(--tinta-2); background: rgba(255,255,255,.7);
+  border: 1px solid var(--linea); padding: .35em .7em .35em .4em; border-radius: 99px; transition: all .4s var(--ease); }
+#pasos li b { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: rgba(31,27,26,.08); font-size: .85em; }
+#pasos li.hecho { color: var(--tinta); } #pasos li.hecho b { background: var(--tinta); color: #fff; }
+#pasos li.actual { background: var(--rojo); color: #fff; border-color: var(--rojo); } #pasos li.actual b { background: #fff; color: var(--rojo); }
+.card { background: var(--panel); border: 1px solid var(--linea); border-radius: 12px; box-shadow: 0 18px 50px -24px rgba(31,27,26,.55); }
+#tarjeta { position: absolute; left: 2.2vw; bottom: 6vh; width: min(40vw, 720px); padding: 1.3em 1.5em; display: flex; gap: 1.1em; opacity: 0; transform: translateY(16px); transition: all .5s var(--ease); }
+#num { flex: none; display: grid; place-items: center; width: 2.1em; height: 2.1em; border-radius: 50%; background: var(--rojo); color: #fff; font-size: clamp(20px, 1.6vw, 32px); font-weight: 800; }
+#ttl { font-size: clamp(22px, 2vw, 40px); font-weight: 800; letter-spacing: -.015em; line-height: 1.08; }
+#txt { font-size: clamp(14px, 1.1vw, 22px); line-height: 1.4; color: var(--tinta-2); margin-top: .4em; }
+#telefono { position: absolute; right: 3vw; top: 50%; width: min(21vw, 380px); transform: translate(20px, -50%); opacity: 0; transition: all .5s var(--ease); overflow: hidden; border-radius: 22px; border: 6px solid #2b2624; background: #f5f2ee; }
+#telefono.on { transform: translate(0, -50%) !important; }
+#telefono .barra { background: var(--rojo); color: #fff; font-weight: 800; padding: .7em 1em; font-size: clamp(14px, 1vw, 19px); display: flex; justify-content: space-between; }
+#telefono .barra span { font-weight: 500; opacity: .85; }
+#telefono .cuerpo { padding: 1em; display: flex; flex-direction: column; gap: .6em; font-size: clamp(13px, .95vw, 18px); }
+#telefono .k { color: var(--tinta-2); font-size: .85em; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+#telefono .grande { background: var(--rojo); color: #fff; border-radius: 10px; padding: .7em; text-align: center; }
+#telefono .grande small { display: block; font-size: .75em; opacity: .85; font-weight: 600; }
+#telefono .grande b { font-size: 1.7em; letter-spacing: .02em; }
+#telefono .ok { display: flex; align-items: center; gap: .6em; padding: .55em .7em; border-radius: 8px; background: #e6f2ea; color: var(--verde); font-weight: 700; }
+#telefono .ok i { width: .8em; height: .8em; border-radius: 50%; background: var(--verde); flex: none; }
+#telefono .nota { font-size: .75em; color: var(--tinta-2); }
+#bitacora { position: absolute; right: 3vw; top: 13vh; width: min(30vw, 540px); padding: 1em 1.2em; opacity: 0; transform: translateY(-12px); transition: all .5s var(--ease); }
+#bitacora h4 { font-size: clamp(12px, .8vw, 15px); text-transform: uppercase; letter-spacing: .07em; color: var(--tinta-2); margin-bottom: .5em; }
+#bitacora p { font-size: clamp(14px, 1vw, 20px); padding: .45em 0; border-top: 1px solid var(--linea); }
+#bitacora p b.a { color: var(--ambar); } #bitacora p b.b { color: var(--azul); }
+#dec { color: var(--azul); font-weight: 800; }
+#pantalla { position: absolute; left: 60%; top: 45%; width: min(52vw, 1000px); transform: translate(-50%, -46%); opacity: 0; transition: all .6s var(--ease); padding: 10px; }
+#pantalla.on { transform: translate(-50%, -50%) !important; }
+#pantalla img { width: 100%; display: block; border-radius: 8px; }
+#pantalla p { font-size: clamp(12px, .85vw, 16px); color: var(--tinta-2); padding: .6em .4em .2em; }
+#final { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(243,240,235,.9); opacity: 0; transition: opacity .8s ease; }
+#final h1 { font-size: clamp(60px, 8vw, 160px); font-weight: 800; font-stretch: 112%; letter-spacing: -.03em; color: var(--rojo); line-height: 1; }
+#final h2 { font-size: clamp(24px, 2.6vw, 52px); font-weight: 800; margin-top: .3em; }
+#final p { font-size: clamp(14px, 1.2vw, 24px); color: var(--tinta-2); margin-top: 1em; max-width: 46ch; margin-inline: auto; line-height: 1.4; }
+.tiempo { position: absolute; left: 2.2vw; right: 2.2vw; bottom: 2.2vh; display: flex; align-items: center; gap: 1vw; pointer-events: auto; }
+.pista { flex: 1; height: 6px; background: rgba(31,27,26,.12); border-radius: 3px; } .pista i { display: block; height: 100%; width: 0; background: var(--rojo); border-radius: 3px; }
+.btn { font: inherit; font-weight: 700; font-size: 14px; background: var(--tinta); color: #fff; border: 0; padding: .55em 1em; border-radius: 6px; cursor: pointer; }
+.pie { position: absolute; right: 2.2vw; bottom: .6vh; font-size: clamp(9px, .6vw, 12px); color: var(--tinta-2); }
+.video .tiempo { visibility: hidden; }
+[hidden] { display: none !important; }
+.sinwebgl { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<div class="capa">
+  <div class="marca">UbicaJC</div>
+  <ol id="pasos"></ol>
+  <div class="sello">Ilustración del proceso propuesto · no es una grabación de la planta</div>
+  <div id="tarjeta" class="card"><div id="num">1</div><div><h3 id="ttl"></h3><p id="txt"></p></div></div>
+  <div id="telefono">
+    <div class="barra">UbicaJC <span>Terminal de mano</span></div>
+    <div class="cuerpo" data-v="canal"><p class="k">Recepción</p><p><b>Canal C-0457</b><br>Res · lote L2610-072</p><div class="ok"><i></i>Registrado: 1 captura con escáner</div><p class="nota">Datos de ejemplo</p></div>
+    <div class="cuerpo" data-v="tarima" hidden><p class="k">Tarima escaneada</p><p><b>MST-26-000123</b><br>Arrachera congelada · 20 cajas<br>Caduca en 312 días</p><div class="grande"><small>Llévala a</small><b>C3A-R07-N3</b><small>Cámara C3A · rack 7 · nivel 3</small></div><p class="nota">Datos de ejemplo · sugerido por espacio, cámara y caducidad</p></div>
+    <div class="cuerpo" data-v="rack" hidden><p class="k">Doble confirmación</p><div class="ok"><i></i>Tarima MST-26-000123</div><div class="ok"><i></i>Posición C3A-R07-N3</div><p><b>Movimiento registrado.</b> El inventario se actualiza.</p><p class="nota">Datos de ejemplo</p></div>
+  </div>
+  <div id="bitacora" class="card"><h4>Bitácora del portal · cámara C3A</h4>
+    <p id="lA" hidden><b class="a">Zona A</b> (afuera) leyó la etiqueta MST-26-000123</p>
+    <p id="lB" hidden><b class="b">Zona B</b> (adentro) leyó la etiqueta MST-26-000123</p>
+    <p id="dec" hidden>Entrada A → B · falta confirmar la posición en el rack</p>
+  </div>
+  <div id="pantalla" class="card"><img alt="Mapa de la cámara en el prototipo de UbicaJC" src="data:image/jpeg;base64,__CAPTURA__"><p>Prototipo de UbicaJC: mapa de la cámara con cada posición, sus tarimas y lo que está por vencer (datos simulados).</p></div>
+  <div id="final"><div><h1>UbicaJC</h1><h2>Cada tarima en su lugar.</h2><p>Del canal al rack: una sola captura, doble confirmación y un portal que no adivina.</p></div></div>
+  <div class="tiempo"><div class="pista"><i id="avance"></i></div><button class="btn" id="btnPlay" type="button">Pausa</button></div>
+  <div class="pie">Ilustración con supuestos; los tiempos y la geometría no son de la planta de Carnes JC.</div>
+</div>
+<script>__JS__</script>
+</body>
+</html>

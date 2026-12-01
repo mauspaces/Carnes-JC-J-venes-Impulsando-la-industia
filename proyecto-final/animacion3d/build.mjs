@@ -23,3 +23,13 @@ const portal = leer('plantilla-portal.html').toString()
   .replace('__JS__', () => jsPortal);
 writeFileSync(new URL('portal-rfid.html', import.meta.url), portal);
 console.log(`portal-rfid.html ${(portal.length / 1024).toFixed(0)} KB`);
+
+// Historia del proceso (del canal al rack), con la captura real del prototipo incrustada.
+const jsHistoria = (await build({ entryPoints: ['src/historia.js'], bundle: true, minify: true, format: 'iife', write: false, absWorkingDir: new URL('.', import.meta.url).pathname }))
+  .outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const historia = leer('plantilla-historia.html').toString()
+  .replace('__FUENTE__', () => leer('node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2').toString('base64'))
+  .replace('__CAPTURA__', () => leer('recursos/app-mapa.jpg').toString('base64'))
+  .replace('__JS__', () => jsHistoria);
+writeFileSync(new URL('historia.html', import.meta.url), historia);
+console.log(`historia.html ${(historia.length / 1024).toFixed(0)} KB`);
