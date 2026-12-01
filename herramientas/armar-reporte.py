@@ -12,7 +12,7 @@ rep = rep[:rep.index("## Anexos")].rstrip() + "\n\n"
 rep = rep.replace("(Anexo A)", "(Anexo A)").replace("simulacion/figuras/", "simulacion/figuras/")
 
 plan = leer("simulacion", "resultados_planta.md")
-sens = plan[plan.index("## Sensibilidad: ubicaciones fantasma"):plan.index("## Limitaciones")]
+sens = plan[plan.index("## Escenarios acumulativos"):]
 sens = sens.replace("](figuras/", "](simulacion/figuras/").replace("## ", "### ")
 una = leer("simulacion", "resultados.md")
 una = una[una.index("## Sensibilidad: ubicaciones fantasma"):una.index("## Limitaciones")]
@@ -38,7 +38,7 @@ El portal (ESP32 con lector, sensor de puerta y sensor de temperatura) envía ev
 | `temp` | Lectura de temperatura cada 30 s | `c` (grados Celsius) |
 | `latido` | La placa sigue funcionando (cada 10 s) | `rssi` (señal WiFi), `cola` (eventos pendientes) |
 
-Con un solo lector no se conoce la dirección: el puente la deduce (si el último paso de esa etiqueta fue una entrada, el siguiente es una salida) y lo marca como inferido. El puente también relaciona la etiqueta con la etiqueta master de la tarima y avisa si la etiqueta no está dada de alta. Se desarrolló con un simulador del portal y pruebas automáticas, sin necesidad de contar con el hardware.
+Con un solo lector la dirección alternada es una hipótesis. Con dos zonas de lectura se usa el orden de detección; una lectura parcial o discrepancia queda a revisión. El puente admite mensajes simulados del gateway UHF y entrega eventos numerados para una lectura incremental. El ensayo industrial aún no se ejecutó. El puente también relaciona la etiqueta con la etiqueta master de la tarima y avisa si la etiqueta no está dada de alta. Se desarrolló con un simulador del portal y pruebas automáticas, sin necesidad de contar con el hardware.
 
 **Nota técnica.** El módulo de prueba que usaremos para demostrar el contrato es de 13.56 MHz (HF) y solo lee a pocos centímetros. Para leer tarimas en la cortina se necesita un lector UHF (860 a 960 MHz), que se cotizará.
 
@@ -48,13 +48,13 @@ Con un solo lector no se conoce la dirección: el puente la deduce (si el últim
 
 | Parámetro | Valor | Origen |
 |---|---|---|
-| Canales por día | 120, en 2 camiones | Observado (informado por el equipo) |
+| Canales por día | 120, en 2 camiones | Informado por personal y equipo; no medido |
 | Líneas de descarga | 3 | Observado (plano) |
 | Líneas de corte en uso | 2 | Observado |
 | Montacargas | 2 por turno | Observado |
 | Cámaras | 6: C1, C3A, C3B y C4 de congelado; C2 y C5 de fresco | Observado (plano) |
-| Racks por cámara | 16 o 32, de 5 niveles | Observado; asignación por cámara: supuesto |
-| Tarimas por nivel | 3 | Observado |
+| Racks por cámara | 16 o 32, de 5 niveles | Plano interpretado: 144 racks, 720 niveles; pendiente confirmar con planta |
+| Tarimas por nivel | 3 | Informado por personal |
 | Super Vac y Smart Vac | 20 s y 1 min por ciclo | Observado |
 | Capacidad de captura con escáner | +33% | Estimación del personal |
 | Peso de un canal y rendimiento | 250 kg y 70% | Supuesto |
@@ -63,11 +63,13 @@ Con un solo lector no se conoce la dirección: el puente la deduce (si el últim
 | Tiempos de descarga, captura, corte, vacío y embalaje | 75 s, 60 s, 11 min, 7 min por canal y 8 min por tarima | Supuesto |
 | Bolsas por canal | 24 | Supuesto |
 | Velocidad del montacargas, maniobra y elevación | 1.2 m/s, 30 s y 12 s por nivel | Supuesto |
-| Ubicaciones erróneas (fantasma) | 15% de las salidas (se prueba 5% y 30%) | Supuesto |
+| Ubicaciones erróneas (fantasma) | 15% de las salidas (sensibilidad: 5, 8, 10, 12, 15, 20 y 30%) | Supuesto |
 | Búsqueda media cuando hay una ubicación errónea | 10 min | Supuesto |
-| Errores que evita el doble escaneo y el RFID | 90% y 97% | Supuesto |
+| Cumplimiento del doble escaneo y RFID | 90% y 97% (RFID ponderado por tasa de lectura) | Supuesto |
 | Tasa de lectura del portal | 80% (rango publicado entre 62% y 98%) | Supuesto, apoyado en [5] |
-| Escaneo adicional por movimiento | 15 s con doble escaneo y 3 s con RFID | Supuesto |
+| Escaneo adicional por movimiento | 15 s con doble escaneo y 3 s con RFID leído | Supuesto |
+| Horizonte de simulación | 8 días de 16 h, 2 de calentamiento; 60 réplicas | Diseño experimental |
+| Política de surtido de referencia | Cercanía, no verificada en planta | Supuesto; comparar con FEFO |
 
 ## Anexo C. Resultados completos y sensibilidades (simulados)
 
@@ -82,7 +84,7 @@ G = r'''
 
 ![Fig. G3. Gemelo digital 3D, escena de la búsqueda: el sistema indica una posición en la cámara C2 donde la tarima no está y el montacargas recorre el pasillo (simulado).](figuras3d/busqueda-3d.png)
 
-## Anexo G2. Conceptos de pantalla (propuestas, no existen)
+### Conceptos de pantalla (propuestas no implantadas)
 
 Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. **Son conceptos con datos de ejemplo; no son un sistema en operación ni contienen datos reales de la empresa.**
 
@@ -96,19 +98,17 @@ Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. *
 
 ## Anexo H. Fuentes y su nivel de confianza
 
-**Tabla H1.** Fuentes en las que se apoya el reporte. Las cifras se tomaron de resúmenes de búsqueda y deben confirmarse en el texto completo antes de citarse.
+**Tabla H1.** Fuentes en las que se apoya el reporte. Las referencias principales se contrastaron con registros editoriales, resúmenes y documentación del fabricante. Se distingue su relevancia de la posibilidad de extrapolar los resultados a Carnes JC.
 
 | Fuente | Qué aporta | Tipo | Confianza |
 |---|---|---|---|
 | Eskimo Cold Storage (RFID Journal, 2014) | El caso más parecido: almacén de congelados con lectores RFID en 20 pasillos; costo y ahorro de unos 100,000 USD en cuatro meses | Prensa especializada; cifras de la empresa | Media |
 | DeHoratius y Raman (2008) | 65% de ~370,000 registros de inventario inexactos | Artículo revisado, comercio minorista | Alta |
 | Laniel y Émond (2010) | Lectura RFID a 915 MHz en contenedor refrigerado: 97.6% con vegetales enlatados, 61.9% con carne fresca y 57.1% con pan congelado | Artículo revisado | Alta |
-| Universidad de Arkansas (2008) | 13% menos inventario subestimado con RFID | Estudio, comercio minorista | Alta |
-| Proyecto Zipper (GS1 US y Auburn) | Exactitud de inventario de 63% a 95% con RFID | Estudio, comercio minorista | Media-alta |
 | Odoo 19, documentación | Lotes con caducidad, FEFO, ubicaciones y paquetes | Documentación del fabricante | Alta |
-| GS1, guía de carne y aves | Etiquetado de tarimas con SSCC | Estándar | Alta |
+| Liu, Ting y Zhou (2008) | Fundamento de Isolation Forest | Congreso IEEE | Alta para el método, no para eficacia local |
 
-No se citan cifras de ahorro de fabricantes sin estudio de respaldo ni resultados de lectura en portales con tarimas de carne congelada, porque no existe un dato público; el piloto lo mediría.
+La evidencia de Eskimo procede de declaraciones de la empresa; el estudio de Laniel y Émond evalúa un contenedor refrigerado, no una cortina de Carnes JC. Ninguna tasa ni ahorro publicado sustituye las mediciones del piloto.
 '''
 ia = leer("ia", "resultados.md")
 ia = ia[ia.index("\n") + 1:].replace("## ", "### ").replace("Supuestos: ver `supuestos` en `resultados.json`. ", "")
@@ -135,7 +135,10 @@ I = r'''
 '''
 odoo = leer("odoo", "diseno-conexion-odoo.md")
 odoo = "\n## Anexo J. Diseño de la conexión con Odoo\n" + odoo[odoo.index("\n"):].replace("\n## ", "\n### ")
-final = rep + A + C + "\n" + anx.rstrip() + "\n" + G + I + ia + odoo
+uhf = leer("..", "portal", "UHF-VALIDACION.md")
+uhf = uhf[uhf.index("## Requisitos del portal UHF"):].replace("## ", "### ")
+uhf = "\n## Anexo K. Requisitos de implantación y ensayo RFID\n\n" + uhf
+final = rep + A + C + "\n" + anx.rstrip() + "\n" + G + I + ia + odoo + uhf
 final = final.replace("Seguimiento semanal con PPC y PAER (`anexos.md`)", "Seguimiento semanal con PPC y PAER")
 open(os.path.join(raiz, "reporte-pdf.md"), "w", encoding="utf-8").write(final)
 print(len(final.split()), "palabras")
