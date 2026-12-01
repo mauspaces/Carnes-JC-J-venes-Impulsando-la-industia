@@ -5,7 +5,7 @@ const dir = path.join(__dirname, '..', 'proyecto-final', 'presentacion');
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-  await p.goto('file://' + path.join(dir, 'deck.html'));
+  await p.goto(require('url').pathToFileURL(path.join(dir, 'deck.html')).href);
   await p.evaluate(() => document.fonts.ready);
   const secciones = await p.$$('section');
   for (let i = 0; i < secciones.length; i++) {

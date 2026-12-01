@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
 const salida = process.argv[2] || path.join(__dirname, '..', 'entrega', 'UbicaJC_animacion3d.mp4');
-const html = 'file://' + path.join(__dirname, '..', 'proyecto-final', 'animacion3d', 'index.html') + '?quieto';
+const html = require('url').pathToFileURL(path.join(__dirname, '..', 'proyecto-final', 'animacion3d', 'index.html')).href + '?quieto';
 const FPS = 30;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
