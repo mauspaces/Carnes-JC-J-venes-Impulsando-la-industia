@@ -1,0 +1,41 @@
+name: Validación UbicaJC
+
+on:
+  pull_request:
+  push:
+    branches:
+      - 'mejoras/**'
+      - 'ccr-bc79c691-0nmbnx'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pruebas del puente RFID
+        run: python -m unittest discover -s portal/pruebas -v
+      - name: Pruebas del modelo experimental
+        run: python -m unittest discover -s proyecto-final/ia -v
+  gemelo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proyecto-final/animacion3d
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: proyecto-final/animacion3d/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Pruebas de módulos 3D (sin navegador)
+        run: node --test test/datos.test.mjs test/escena.test.mjs test/guion.test.mjs test/ruta.test.mjs

@@ -1,0 +1,51 @@
+name: Generar entregables UbicaJC
+
+on:
+  push:
+    branches: ['mejoras/estabilidad-y-validacion', 'ccr-bc79c691-0nmbnx']
+    paths:
+      - 'proyecto-final/**'
+      - 'herramientas/**'
+      - 'prototipo/capturas/**'
+      - 'anteproyecto/assets/**'
+      - '.github/workflows/entregables.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-writer fonts-liberation poppler-utils
+          npm install --prefix "$RUNNER_TEMP/ubicajc-node" docx@9.5.1
+          python -m pip install python-pptx
+      - name: Generar reporte y presentación
+        env:
+          NODE_PATH: ${{ runner.temp }}/ubicajc-node/node_modules
+        run: |
+          rm -f entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf
+          sh herramientas/armar-pdf.sh
+          python herramientas/armar-presentacion.py
+          pdfinfo entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf
+          pdftotext entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf "$RUNNER_TEMP/reporte.txt"
+          grep -qi 'beneficio neto mensual' "$RUNNER_TEMP/reporte.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UbicaJC-entregables-revision
+          path: |
+            entrega/Proyecto_Final_UbicaJC_IEEE_borrador.pdf
+            entrega/Proyecto_Final_UbicaJC_IEEE_borrador.docx
+            entrega/Presentacion_UbicaJC_borrador.pptx
+          if-no-files-found: error

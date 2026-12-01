@@ -103,13 +103,13 @@ for i, t in enumerate(("Captura triple de cada canal: Odoo, hoja y Excel", "Soft
 # 5 Propuesta
 s = lamina("UbicaJC: seis piezas", "No sustituye a Odoo ni a la plataforma de sistemas: es la capa de ubicación y trazabilidad por tarima.")
 piezas = (("Código por posición", "C3A-R07-N3: cámara, rack y nivel. 240 posiciones en una cámara de 16 racks."), ("Doble confirmación", "Se lee la posición y la etiqueta master. Sin las dos, no se registra."),
-          ("Acomodo y salida FEFO", "Lo que caduca antes sale primero; el sistema sugiere el lugar."), ("Portal RFID", "Registra solo cada entrada y salida en la cortina de la cámara."),
+          ("Acomodo y salida FEFO", "Lo que caduca antes sale primero; el sistema sugiere el lugar."), ("Portal RFID", "Detecta cruces; dirección ambigua exige revisión física."),
           ("Conteo cíclico dirigido", "Cada tarima que «no está» dispara un conteo; se revisa primero lo más riesgoso."), ("Sin internet y con Odoo", "Servidor local en la planta; sincroniza cuando hay red."))
 for i, (t, c) in enumerate(piezas):
     tarjeta(s, 0.6 + (i % 3) * 4.1, 1.5 + (i // 3) * 2.7, 3.9, 2.5, t, c, size=14)
 
 # 6 RFID
-s = lamina("RFID en el frío: el reto y cómo lo atacamos", "Ser transparentes: el hielo y el agua reducen la lectura. Por eso etiqueta por fuera del emplaye, portal, respaldo con código de barras y un piloto que mida.")
+s = lamina("RFID en el frío: el reto y cómo lo atacamos", "Etiqueta exterior, dos zonas de lectura, respaldo con código de barras y piloto. RC522 demostrativo; UHF industrial pendiente de validación.")
 txt(s, 0.6, 1.5, 5.8, 1.0, "97.6%  vs  61.9%", 44, True, ROJO)
 txt(s, 0.6, 2.6, 5.8, 1.4, "Lectura de etiquetas RFID a 915 MHz con vegetales enlatados frente a carne fresca, en un contenedor refrigerado (Laniel y Émond, 2010).", 15, False, GRIS)
 for i, t in enumerate(("Etiqueta pegada por fuera del emplaye", "Portal en la cortina de cada cámara", "Código de barras como respaldo", "El piloto mide la tasa de lectura real", "Módulo UHF a cotizar; el de prueba es de 13.56 MHz")):
@@ -155,19 +155,39 @@ for i, (t, c) in enumerate((("Ahora", "Posiciones etiquetadas, doble confirmaci�
                            ("Visión", "Alertas de caducidad, acomodo dinámico, simulación «qué pasaría si», capacitación en realidad virtual y extensión a Nogales y Obregón."))):
     tarjeta(s, 0.6 + i * 4.1, 1.6, 3.9, 3.9, t, c, size=17)
 
+# Finanzas
+s = lamina("La inversión se decide con ahorro neto", "No confundir valor de venta con pérdida económica evitada. Casos hipotéticos, no pronósticos.", simulado=True)
+txt(s, 0.6, 1.35, 12.1, 0.65, "Equipo básico: $6,600–$15,700 MXN · UHF e integración por cotizar", 20, True, OSC)
+for i, (t, cuerpo) in enumerate((("Sin beneficio", "Bruto: $0/mes\nNeto: −$1,000/mes\nNo se recupera"), ("Caso A", "Bruto: $2,000/mes\nNeto: $1,000/mes\n15.7 meses"), ("Caso B", "Bruto: $5,000/mes\nNeto: $4,000/mes\n3.9 meses"))):
+    tarjeta(s, 0.6 + i * 4.1, 2.3, 3.9, 2.6, t, cuerpo, size=18)
+txt(s, 0.6, 5.25, 12.1, 0.9, "Supuestos: inversión $15,700; costo recurrente $1,000/mes. Validar con Finanzas.", 17, False, GRIS)
+
+# IA
+s = lamina("Analítica: contamos donde hay más riesgo", "La regla + portal supera al modelo + portal en el escenario sintético: 18.5 vs 20.5 fantasmas/día. Iniciar con la regla; evaluar IA con datos reales.", simulado=True)
+for i, (t, cuerpo) in enumerate((("47.1 → 18.5", "Ubicaciones fantasma promedio diario"), ("2,320 → 271", "Búsquedas fallidas en 60 días"), ("8.6% → 18.8%", "Conteos que detectan errores"))):
+    tarjeta(s, 0.6 + i * 4.1, 1.6, 3.9, 2.5, t, cuerpo, size=18)
+txt(s, 0.6, 4.5, 12.1, 1.3, "90 días sintéticos · 30 semillas · 10 conteos diarios. Azar vs. regla + RFID. IA + RFID: 20.5 fantasmas/día. Validar en planta.", 20, False, OSC)
+
+# Criterios de aceptación
+s = lamina("El comité decide si escalar, ajustar o detener", "El piloto no sustituye el ERP ni el proceso oficial. Acordar metas antes de comenzar.")
+for i, (a, b) in enumerate((("Logística", "Exactitud física, tiempo total por movimiento y P90 de búsqueda"), ("Finanzas", "Costo total, beneficio neto y recuperación con datos reales"), ("RH", "Capacitación, uso con guantes y adopción sin vigilancia punitiva"), ("Sistemas", "Reinicios, duplicados, permisos y conciliación con el ERP"), ("Dirección", "Escalar solo si cumple metas sin afectar la operación"))):
+    y = 1.5 + i * 1.0
+    caja(s, 0.6, y, 3.0, 0.85, ROJO); txt(s, 0.75, y, 2.7, 0.85, a, 17, True, BLANCO, anchor=MSO_ANCHOR.MIDDLE)
+    caja(s, 3.6, y, 9.1, 0.85, CLARO); txt(s, 3.8, y, 8.7, 0.85, b, 16, anchor=MSO_ANCHOR.MIDDLE)
+
 # 12 Petición
 s = lamina("Nuestra petición: 4 semanas, una cámara", "Cerrar con esto. Es concreto y fácil de aceptar. Costos estimados, a cotizar.")
-txt(s, 0.6, 1.5, 12.1, 1.2, "Un piloto de 4 semanas en una cámara de congelado de 16 racks", 30, True, ROJO)
+txt(s, 0.6, 1.5, 12.1, 1.2, "Un piloto de 4 semanas en una cámara de congelado por acordar", 30, True, ROJO)
 for i, (t, c) in enumerate((("Semana 1", "Línea base: 20 búsquedas, 30 ubicaciones auditadas"), ("Semanas 2 y 3", "Operación en paralelo con el sistema actual"), ("Semana 4", "Medición y decisión: escalar, ajustar o detener"))):
     tarjeta(s, 0.6 + i * 4.1, 3.0, 3.9, 1.9, t, c, size=14)
 txt(s, 0.6, 5.3, 12.1, 0.6, "Se mide: tiempo de localización · exactitud de ubicación · tasa de lectura del portal", 18, True, OSC)
-txt(s, 0.6, 6.0, 12.1, 0.9, ["Equipo de prueba estimado entre $6,600 y $15,700 MXN con las pistolas actuales (a cotizar).", "Ejemplo: con un precio supuesto de $120/kg, una tarima de 800 kg vale ~$96,000; evitar perder una sola cubriría el equipo."], 15, False, GRIS)
+txt(s, 0.6, 6.0, 12.1, 0.9, ["Equipo de prueba estimado entre $6,600 y $15,700 MXN con las pistolas actuales (a cotizar).", "La recuperación depende del ahorro neto comprobado; no del valor comercial de una tarima."], 15, False, GRIS)
 
 # 13 Cierre
 s = prs.slides.add_slide(vacio)
 caja(s, 0, 0, 13.333, 7.5, OSC); caja(s, 0, 4.3, 13.333, 0.1, ROJO)
 txt(s, 0.8, 1.6, 11.5, 1.2, "Gracias", 64, True, BLANCO)
-txt(s, 0.8, 3.0, 11.5, 1.0, "Cada tarima en su lugar, con o sin internet.", 26, False, RGBColor(0xF4, 0xB6, 0xC4))
+txt(s, 0.8, 3.0, 11.5, 1.0, "Cada tarima en su lugar. Cada movimiento, verificable.", 26, False, RGBColor(0xF4, 0xB6, 0xC4))
 txt(s, 0.8, 4.7, 11.5, 1.5, ["Héctor Rafael Esquer Camacho · Mauro Acuña Olivarria · Francisco Efraín Pazos Quintero", "Asesor: Jesús Renato Montoya Morales", "Instituto Tecnológico de Hermosillo (TecNM)"], 16, False, BLANCO)
 s.notes_slide.notes_text_frame.text = "Abrir a preguntas. Respuestas clave: los resultados son simulados; el piloto mide dos cifras que hoy no existen; complementamos la plataforma de sistemas."
 
