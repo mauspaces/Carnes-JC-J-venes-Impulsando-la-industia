@@ -72,7 +72,8 @@ for h in (s.header,s.first_page_header):
  h.is_linked_to_previous=False
  for p in h.paragraphs[1:]:p._p.getparent().remove(p._p)
  p=h.paragraphs[0];p.clear();fmt(p,after=0,line=1);p.paragraph_format.tab_stops.add_tab_stop(Inches(6.86),WD_TAB_ALIGNMENT.RIGHT)
- run(p,'UBICAJC  /  REPORTE TÉCNICO',8,True,RED);run(p,'\tJII 2026  ·  CARNES JC',8,True,MUTE);border(p)
+ p.add_run().add_picture(str(Path(__file__).resolve().parents[1]/'proyecto-final'/'portadas'/'logos-tinta.png'),height=Inches(.2))  # membrete
+ run(p,'\tUBICAJC  ·  REPORTE TÉCNICO  ·  CARNES JC',8,True,RED);border(p)
 for f in (s.footer,s.first_page_footer):
  f.is_linked_to_previous=False
  for p in f.paragraphs[1:]:p._p.getparent().remove(p._p)
