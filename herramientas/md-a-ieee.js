@@ -67,7 +67,7 @@ function anchos(filas, total, tam) {
     const prom = col.length ? col.reduce((a, b) => a + b, 0) / col.length : 0;
     pesos.push(Math.max(prom * 0.75 + (col.length ? Math.max(...col) : 0) * 0.25, 5));
     const palabras = filas.flatMap((f) => (f[c] || '').replace(/\*\*|`/g, ' ').split(/[\s/]+/).map((w) => w.length));
-    minimos.push(Math.max(...palabras, 3) * tam * 5.2 + 200);
+    minimos.push(Math.max(...palabras, 4) * tam * 10.0 + 240);
   }
   const suma = pesos.reduce((a, b) => a + b, 0);
   let a = pesos.map((p, c) => Math.max(Math.round((p / suma) * total), minimos[c]));
@@ -161,7 +161,7 @@ for (; i < lineasCrudas.length; i++) {
     const vertical = hh > w * 1.2;
     const anchoPx = vertical ? PX(ANCHO_COL) * 0.62 : PX(ANCHO_TOTAL) * 0.98;
     const anchoColPx = PX(ANCHO_COL) - 6;
-    const ancho = vertical ? Math.min(anchoPx, 230) : anchoPx;
+    const ancho = Math.min(vertical ? Math.min(anchoPx, 230) : anchoPx, 580 * w / hh);
     const nodes = [new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 60, after: 30, line: 240, lineRule: LineRuleType.AUTO },
       children: [new ImageRun({ type: 'png', data: datos, transformation: { width: Math.round(ancho), height: Math.round(ancho * hh / w) } })] })];
     if (img[1]) nodes.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 100 }, children: enLinea(img[1], { size: 16 }) }));
@@ -178,7 +178,7 @@ for (; i < lineasCrudas.length; i++) {
     const filas = [dividirFila(l)];
     i += 1;
     while (i + 1 < lineasCrudas.length && lineasCrudas[i + 1].trim().startsWith('|')) filas.push(dividirFila(lineasCrudas[++i]));
-    const ancha = filas[0].length >= 4 || filas.reduce((a, f) => a + f.join('').length, 0) / filas.length > 150;
+    const ancha = filas[0].length >= 3 || filas.reduce((a, f) => a + f.join('').length, 0) / filas.length > 90;
     const nodes = [];
     if (tituloTabla) { nodes.push(tituloTabla); tituloTabla = null; }
     nodes.push(tabla(filas, ancha), new Paragraph({ spacing: { before: 0, after: 80 }, children: [] }));
@@ -200,7 +200,7 @@ for (; i < lineasCrudas.length; i++) {
         while (i + 1 < lineasCrudas.length && /^\s{2,}\S/.test(lineasCrudas[i + 1]) && !lista.test(lineasCrudas[i + 1])) texto += ' ' + lineasCrudas[++i].trim();
         const num = /\d/.test(m[2]);
         flujo(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { before: 0, after: 40, line: 240, lineRule: LineRuleType.AUTO },
-          indent: { left: 300, hanging: 240 }, children: [new TextRun({ text: num ? m[2] + '\t' : '•\t', font: FUENTE, size: 20 }), ...enLinea(texto, { size: 20 })],
+          keepLines: true, indent: { left: 300, hanging: 240 }, children: [new TextRun({ text: num ? m[2] + '\t' : '•\t', font: FUENTE, size: 20 }), ...enLinea(texto, { size: 20 })],
           tabStops: [{ type: 'left', position: 300 }] }));
       }
       i++;
