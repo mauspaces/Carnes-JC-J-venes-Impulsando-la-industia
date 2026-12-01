@@ -17,6 +17,7 @@ jobs:
   esp32:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         dos_antenas: ['false', 'true']
     steps:
@@ -24,8 +25,10 @@ jobs:
       - uses: arduino/setup-arduino-cli@v2
       - name: Instalar núcleo ESP32 y bibliotecas
         run: |
-          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          # Las descargas del núcleo a veces fallan de forma transitoria (p. ej. 'server returned 618'): reintentar.
+          for i in 1 2 3; do arduino-cli core update-index --additional-urls $URL && arduino-cli core install esp32:esp32 --additional-urls $URL && break; sleep 20; done
+          arduino-cli core list | grep -q esp32:esp32
           arduino-cli lib install MFRC522 OneWire DallasTemperature
       - name: Compilar (DOS_ANTENAS=${{ matrix.dos_antenas }})
         run: |
