@@ -27,7 +27,7 @@ anx = re.sub(r"^## Anexo ([DEF])\.", r"## Anexo \1.", anx, flags=re.M)
 
 A = r'''## Anexo A. Contrato de eventos del portal RFID
 
-El portal (ESP32 con lector, sensor de puerta y sensor de temperatura) envía eventos en formato JSON a un puente local dentro de la planta, que los valida, quita duplicados y los entrega al sistema. Un evento repetido (mismo dispositivo, arranque y número de secuencia) se ignora, así que reintentar siempre es seguro. Si no hay red, el portal guarda los eventos en una cola y los reenvía.
+El portal (ESP32 con lector, sensor de puerta y sensor de temperatura) envía eventos en formato JSON a un puente local dentro de la planta, que los valida, quita duplicados y los entrega al sistema. El puente persiste eventos en SQLite y deduplica por dispositivo, arranque y número de secuencia. El firmware de demostración mantiene una cola de eventos en RAM y reintenta mientras conserva alimentación; la capacidad es limitada. Una lectura ambigua o inconsistente genera revisión física, no una corrección automática del inventario.
 
 **Tabla A1.** Tipos de evento.
 
@@ -115,7 +115,7 @@ ia = ia[ia.index("\n") + 1:].replace("## ", "### ").replace("Supuestos: ver `sup
 I = r'''
 ## Anexo I. Modelo de análisis (IA) con datos sintéticos
 
-**Todo lo de este anexo es simulado.** Se generaron 90 días de operación de las seis cámaras con errores de registro inyectados a propósito; como los errores los pusimos nosotros, sabemos qué posiciones son fantasma y podemos medir al modelo. Los primeros 30 días se cuenta al azar y se juntan datos para entrenar; en los 60 siguientes se comparan tres formas de elegir las 10 posiciones a contar cada día. El modelo solo ve lo que el sistema registra, nunca la ubicación física real. Código y pruebas en `proyecto-final/ia/`.
+**Todo lo de este anexo es simulado.** Se generaron 90 días de operación de las seis cámaras con errores de registro inyectados a propósito; como los errores los pusimos nosotros, sabemos qué posiciones son fantasma y podemos medir al modelo. Los primeros 30 días se cuenta al azar y se juntan datos para entrenar; en los 60 siguientes se comparan cinco estrategias con 30 semillas: azar, regla de supervisor, regla con portal, Isolation Forest e Isolation Forest con portal. La evaluación es circular porque los errores sintéticos se inyectan utilizando señales que luego se evalúan; no demuestra eficacia industrial. El modelo solo ve lo que el sistema registra, nunca la ubicación física real. Código y pruebas en `proyecto-final/ia/`.
 
 **Tabla I1.** Supuestos del modelo.
 
