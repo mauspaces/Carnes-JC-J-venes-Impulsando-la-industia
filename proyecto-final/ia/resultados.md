@@ -41,6 +41,16 @@ Alerta cuando, al ritmo pronosticado de salidas, una tarima no alcanza a salir e
 
 Ese día, 0 de las 10 posiciones elegidas tenía un error. En promedio el modelo encuentra un error en 16% de sus conteos (18% con el portal), contra 9% al azar. Los errores encontrados se corrigen, por eso al día siguiente quedan menos fantasmas por encontrar.
 
+## Comparación pareada (misma semilla, distinta estrategia)
+
+Diferencia media por semilla e intervalo de confianza del 95 %. Si el intervalo cruza el cero, no hay diferencia demostrable.
+
+| Comparación | Δ fantasmas por día | Δ % de conteos con error |
+|---|---|---|
+| Modelo IA − Regla de supervisor (sin IA) | +2.1 (+0.0 a +4.2) | -0.6 (-1.2 a +0.1) |
+| Modelo IA + regla del portal RFID − Regla de supervisor + regla del portal RFID | +2.0 (+1.0 a +2.9) | -0.5 (-1.2 a +0.1) |
+| Regla de supervisor + regla del portal RFID − Conteo al azar (hoy) | -28.7 (-30.5 a -26.9) | +10.2 (+9.6 a +10.9) |
+
 ## Cómo leer esta comparación
 
 - **Es circular a propósito y hay que decirlo.** El mundo sintético genera los errores con las mismas señales que usa el modelo (movimiento tecleado, acomodo nocturno, espera larga). El experimento muestra que, *si* esas señales anticipan los errores, elegir qué contar con ellas encuentra más errores que contar al azar. Si anticipan o no los errores reales, solo lo dice el piloto.

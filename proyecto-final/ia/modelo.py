@@ -506,6 +506,14 @@ def main():
     est = ESTRATEGIAS
     claves = [k for k in corridas[0]["azar"]]
     res = {e: {k: rango([c[e][k] for c in corridas]) for k in claves} for e in est}
+    # Comparación pareada: misma semilla (mismo mundo), distinta estrategia. IC 95 % de la media de las diferencias.
+    def pareada(a, b, k):
+        d = [c[a][k] - c[b][k] for c in corridas]
+        m = statistics.mean(d)
+        h = 1.96 * statistics.stdev(d) / len(d) ** 0.5 if len(d) > 1 else float("nan")
+        return {"media": m, "ic95": [m - h, m + h]}
+    pares = {f"{a}-{b}": {k: pareada(a, b, k) for k in ("fantasmas_promedio", "precision_conteo")}
+             for a, b in (("modelo", "regla"), ("modelo_portal", "regla_portal"), ("regla_portal", "azar"))}
 
     # Ejemplo de la lista de "hoy" del último mundo (para el reporte y el prototipo)
     ult = corridas[-1]["_ultimo_dia"]
@@ -518,7 +526,7 @@ def main():
                 "razones": razones(X[k], p90)} for k in top]
     pesos = lambda kg: round(kg * SUPUESTOS["precio_kg"])
     out = {"nota": "SIMULADO con datos sintéticos; supuestos en 'supuestos'. No son mediciones de Carnes JC.",
-           "supuestos": SUPUESTOS, "semillas": a.semillas, "variables": VARIABLES, "resultados": res,
+           "supuestos": SUPUESTOS, "semillas": a.semillas, "variables": VARIABLES, "resultados": res, "comparacion_pareada": pares,
            "ejemplo_lista_de_hoy": ejemplo,
            "pesos_merma_anticipada": {e: pesos(res[e]["merma_anticipada_kg"]["media"]) for e in est},
            "pesos_merma_total": {e: pesos(res[e]["merma_kg"]["media"]) for e in est}}
@@ -562,6 +570,16 @@ def informe(o):
           f"contra {r['azar']['precision_conteo']['media'] * 100:.0f}% al azar. Los errores encontrados se corrigen, por eso al día siguiente quedan menos fantasmas por encontrar."]
     mejor = max(("regla", "modelo"), key=lambda e: r[e]["precision_conteo"]["media"])
     mejor_p = max(("regla_portal", "modelo_portal"), key=lambda e: r[e]["precision_conteo"]["media"])
+    if "comparacion_pareada" in o:
+        cp = o["comparacion_pareada"]
+        L += ["", "## Comparación pareada (misma semilla, distinta estrategia)", "",
+              "Diferencia media por semilla e intervalo de confianza del 95 %. Si el intervalo cruza el cero, no hay diferencia demostrable.", "",
+              "| Comparación | Δ fantasmas por día | Δ % de conteos con error |", "|---|---|---|"]
+        for clave, v in cp.items():
+            a_, b_ = clave.split("-")
+            fa, pr = v["fantasmas_promedio"], v["precision_conteo"]
+            L.append(f"| {nombres[a_]} − {nombres[b_]} | {fa['media']:+.1f} ({fa['ic95'][0]:+.1f} a {fa['ic95'][1]:+.1f}) | "
+                     f"{100 * pr['media']:+.1f} ({100 * pr['ic95'][0]:+.1f} a {100 * pr['ic95'][1]:+.1f}) |")
     L += ["", "## Cómo leer esta comparación", "",
           "- **Es circular a propósito y hay que decirlo.** El mundo sintético genera los errores con las mismas señales que usa el modelo "
           "(movimiento tecleado, acomodo nocturno, espera larga). El experimento muestra que, *si* esas señales anticipan los errores, "
