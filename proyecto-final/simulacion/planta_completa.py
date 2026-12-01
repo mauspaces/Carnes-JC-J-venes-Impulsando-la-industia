@@ -39,6 +39,8 @@ SUP = dict(
     p_fantasma=0.15, busqueda_media_min=10, p_no_encontrada=0.15,                      # sup (el personal confirmó que ocurre)
     cumpl_doble_escaneo=0.90, cumpl_rfid=0.97, lectura_rfid=0.80,                      # sup
     escaneo_s=15, escaneo_rfid_s=3,                                                    # sup
+    salida_por_caducidad=True,  # diseño UbicaJC: surtir la que caduca primero (FEFO) aunque esté lejos; hoy se supone la más cercana
+    acomodo_caducidad=("cong", "fresco"),  # diseño: dónde se acomoda por caducidad (lejos lo que caduca después); el resto, al hueco más cercano
     horas_dia=16, dias=8, calentamiento=2,
 )
 ESCENARIOS = ("S0", "S1", "S2", "S3")
@@ -148,7 +150,7 @@ def planta(esc, semilla, log=None, **cambios):
                 with c["pasillo"].request() as a:
                     yield a
                     caduca = env.now / dia_s + rng.uniform(0.5, 1.0) * p["vida_dias"][tipo]
-                    if ubica:
+                    if ubica and tipo in p["acomodo_caducidad"]:
                         med = st.median(v[1] for v in c["stock"].values()) if c["stock"] else caduca
                         sg = 1 if caduca < med else -1
                     else:
@@ -175,7 +177,7 @@ def planta(esc, semilla, log=None, **cambios):
             t_mc = env.now
             cand = [(n, x) for n, c in cams.items() if c["tipo"] == tipo for x, v in c["stock"].items() if v[0] == sku]
             if cand:
-                if ubica:
+                if ubica and p["salida_por_caducidad"]:
                     cand.sort(key=lambda nx: cams[nx[0]]["stock"][nx[1]][1])
                 else:
                     cand.sort(key=lambda nx: (p["transito_s"][nx[0]] + d(nx[1]), nx[1][1]))
@@ -269,6 +271,9 @@ if __name__ == "__main__":
                base={e: replicas(e, 60) for e in ESCENARIOS}, sens_fantasma=[], sens_kg=[], sens_bolsas=[])
     for pg in (0.05, 0.08, 0.10, 0.12, 0.15, 0.20, 0.30):  # puntos densos alrededor del equilibrio de la carga de camión
         out["sens_fantasma"].append(dict(p=pg, **{e: replicas(e, 30, p_fantasma=pg) for e in ESCENARIOS}))
+    # Separar lo que cuesta ubicar y escanear de lo que cuesta surtir por caducidad (FEFO): hoy se supone la más cercana.
+    out["descomposicion"] = [dict(p=pg, **{f"{e}_sin_fefo": replicas(e, 30, p_fantasma=pg, salida_por_caducidad=False) for e in ("S2", "S3")})
+                             for pg in (0.05, 0.15)]
     for kg in (500, 800, 1000):
         out["sens_kg"].append(dict(kg=kg, **{e: replicas(e, 30, kg_tarima=kg) for e in ("S0", "S3")}))
     for b in (16, 24, 32, 40):

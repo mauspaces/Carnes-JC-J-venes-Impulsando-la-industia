@@ -41,5 +41,10 @@ class VerificacionPlanta(unittest.TestCase):
         self.assertGreater(b["S2"], b["S3"])
 
 
+    def test_el_costo_de_tiempo_viene_de_surtir_por_caducidad(self):
+        mc = lambda **k: replicas("S3", 6, **k)["uso_montacargas_pct"][0]
+        self.assertGreater(mc(), mc(salida_por_caducidad=False) + 1)       # FEFO en la salida cuesta montacargas
+        self.assertEqual(planta("S0", 3), planta("S0", 3, salida_por_caducidad=False))   # hoy no usa FEFO: no cambia
+
 if __name__ == "__main__":
     unittest.main()
