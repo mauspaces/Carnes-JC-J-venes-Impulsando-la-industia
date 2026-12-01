@@ -215,3 +215,41 @@ test('aprendizaje interactivo: retroalimentación y ayuda contextual sin alterar
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('operación: orden activa no se sustituye, ausencia reportable sin práctica',async()=>{
+ const {context,page,errors}=await open('demo.html');
+ try{
+  await page.waitForFunction(()=>!!localStorage.getItem('ubicajc-demo'));
+  await page.locator('#tb-out').click();
+  await page.locator('form[data-form=out-new] button[type=submit]').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ubicajc-demo')).ui.out?.lines.length>0);
+  const first=(await state(page)).ui.out;
+  await page.locator('form[data-form=out-new] button[type=submit]').click();
+  assert.equal((await state(page)).ui.out.id,first.id);
+  await page.locator('[data-act=out-missing-ask]').click();
+  await page.getByRole('button',{name:'Reportar No encontrado',exact:true}).last().click();
+  await page.waitForFunction(m=>JSON.parse(localStorage.getItem('ubicajc-demo')).tasks.some(t=>t.m===m&&t.st==='open'),first.lines[0].m);
+  assert.equal((await state(page)).ui.out.id,first.id);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+test('rendimiento local: búsqueda exacta y tiempos de consulta con inventario sintético',async()=>{
+ const {context,page,errors}=await open('demo.html');
+ try {
+  await page.waitForFunction(()=>!!localStorage.getItem('ubicajc-demo'));
+  const times=[];
+  for(let i=0;i<20;i++){
+   const t=await page.evaluate(()=>{
+    const el=document.getElementById('home-q'),start=performance.now();el.value='MST-26-900001';el.form.requestSubmit();
+    return performance.now()-start;
+   });times.push(t);
+   assert.equal(await page.locator('.res-list .res').count(),1);
+   await page.locator('#tb-home').click();
+  }
+  times.sort((a,b)=>a-b);
+  console.log('BENCHMARK sintético consulta exacta 20 muestras (ms): mediana='+((times[9]+times[10])/2).toFixed(2)+' p90='+times[17].toFixed(2));
+  assert.ok(times[17]<1000,'regresión grave de interfaz en CI; no es SLA industrial');
+  await page.screenshot({path:'capturas-qa/operador-inicio-integral.png',fullPage:true});
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

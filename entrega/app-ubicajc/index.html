@@ -553,6 +553,9 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
 #tab-put .cols > .flow{grid-row:1}@media(min-width:900px){#tab-put .cols > .flow{grid-row:auto}}
 
 .task-help{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:0 16px;color:var(--ink)}.task-help summary{cursor:pointer;font-weight:700;min-height:48px;display:list-item;padding:13px 0;color:var(--accent)}.task-help[open]{padding-bottom:16px}.task-help ol{padding-left:24px;display:grid;gap:7px;margin:4px 0 12px}.task-help li{padding-left:3px}.lesson #lesson-body{display:grid;gap:12px;margin-top:12px}.lesson-options{display:grid;gap:8px}.lesson-option{justify-content:flex-start;text-align:left;white-space:normal;min-height:48px}.lesson-feedback{padding:12px;border-left:3px solid var(--accent);background:var(--sunken);border-radius:4px}.lesson-progress{height:5px;background:var(--sunken);border-radius:4px;overflow:hidden}.lesson-progress i{display:block;height:100%;background:var(--accent)}.lesson-success{font-weight:700;color:var(--ok)}
+
+.shift-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.shift-stat{min-height:74px;padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:9px;display:flex;align-items:center;gap:12px;text-align:left;color:var(--ink)}.shift-stat:hover{border-color:var(--accent)}.shift-stat strong{font-size:1.85rem;letter-spacing:-.045em;color:var(--accent);font-variant-numeric:tabular-nums}.shift-stat span{font-size:.84rem;font-weight:600}.operation-card:focus-visible,.shift-stat:focus-visible{outline:3px solid var(--accent);outline-offset:3px}#storage-warning[hidden]{display:none!important}.operation-card .operation-go{border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:620px){.shift-overview{gap:6px}.shift-stat{flex-direction:column;align-items:flex-start;gap:2px;padding:9px}.shift-stat strong{font-size:1.4rem}.shift-stat span{font-size:.72rem}}
 </style>
 
 <div class="app">
@@ -599,6 +602,7 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
     <section id="guide" class="guide" hidden aria-label="Guion de demostración"></section>
     <div id="offline" class="offline" hidden></div>
     <div id="portal" class="portal" role="status" aria-live="polite" hidden></div>
+    <div id="storage-warning" role="alert" class="msg msg-warn" hidden>No se pudo guardar la sesión en este navegador. Los cambios están solo en memoria.</div>
     <details id="task-help" class="task-help"><summary id="task-help-title">Cómo realizar esta tarea</summary><div id="task-help-body"></div></details>
     <section id="tab-home" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-home"></section>
     <section id="tab-map" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-map"></section>
@@ -950,10 +954,16 @@ function seed() {
    ========================================================= */
 let S = null;
 let saveT = 0;
-function save() {
+function persistNow() {
   clearTimeout(saveT);
-  saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* sin almacenamiento: la demo sigue en memoria */ } }, 250);
+  if (!S) return;
+  const warning = $('#storage-warning');
+  try { localStorage.setItem(KEY, JSON.stringify(S)); warning.hidden = true; }
+  catch (e) { warning.hidden = false; }
 }
+function save() { clearTimeout(saveT); saveT = setTimeout(persistNow, 250); }
+window.addEventListener('pagehide', persistNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistNow(); });
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
@@ -1279,6 +1289,7 @@ function renderTaskHelp(){
 }
 function renderHome() {
   const el = $('#tab-home');
+  const lessonWasOpen=!!$('#lesson',el)?.open;
   const open = openTasks().length, pend = S.pending.length;
   const remaining = S.ui.out ? S.ui.out.lines.filter(l => l.st === 'pend').length : 0;
   const cards = [
@@ -1291,12 +1302,15 @@ function renderHome() {
   ];
   el.innerHTML = '<div class="operator-intro"><div><p class="eyebrow">Operación de almacén</p><h2>¿Qué necesitas hacer?</h2><p class="muted">Elige una tarea. El sistema te indicará el siguiente paso.</p></div><span class="operator-user">'+icon('user')+' '+esc(S.user)+' · demo</span></div>' +
     '<section class="quick-search"><form data-form="home-find" autocomplete="off" role="search"><label for="home-q" class="fld-lab">Buscar o escanear una tarima</label><div class="scan">'+icon('scan')+'<input id="home-q" class="scan-in" type="search" spellcheck="false" placeholder="Etiqueta master, producto o ubicación"><button class="btn btn-pri" type="submit">Buscar</button></div></form></section>'+
+    '<div class="shift-overview" aria-label="Pendientes de la sesión"><button class="shift-stat" data-act="tab" data-tab="put"><strong>'+pend+'</strong><span>Por acomodar</span></button><button class="shift-stat" data-act="tab" data-tab="count"><strong>'+open+'</strong><span>Por verificar</span></button><button class="shift-stat" data-act="tab" data-tab="out"><strong>'+remaining+'</strong><span>Por surtir en orden activa</span></button></div>'+
     '<div class="operator-grid">'+cards.map(([id,ic,title,desc,action,badge])=>'<button type="button" class="operation-card" data-act="tab" data-tab="'+id+'"><span class="operation-icon">'+icon(ic)+'</span><span class="operation-body"><strong>'+title+'</strong><span>'+desc+'</span>'+(badge?'<small class="operation-badge">'+badge+'</small>':'')+'</span><span class="operation-go">'+action+' <span aria-hidden="true">→</span></span></button>').join('')+'</div>'+
     '<details class="task-help lesson" id="lesson"><summary>Aprende a usar UbicaJC · práctica interactiva</summary><p class="small muted">Cuatro situaciones de ejemplo. No modifica el inventario ni genera movimientos.</p><div id="lesson-body"></div></details>'+
     '<div class="operator-help"><span>'+icon('info')+' Si una tarima no aparece, selecciona <b>No encontrado</b>. No registres una ubicación sin comprobarla físicamente.</span><button class="btn" type="button" data-act="tab" data-tab="log">Ver historial</button></div>';
+  $('#lesson').open=lessonWasOpen;
   renderLesson();
 }
 function render() {
+  const t0=performance.now();
   const f = focusSig();
   hideTip();
   renderShell();
@@ -1306,8 +1320,10 @@ function render() {
   renderTaskHelp();
   document.body.classList.toggle('has-sheet', S.ui.tab === 'map' && !!S.ui.sel);
   restoreFocus(f);
-  save();
+  if (S.moves.length !== persistedMoveCount) { persistNow(); persistedMoveCount=S.moves.length; } else save();
+  lastRenderMs=performance.now()-t0;
 }
+let persistedMoveCount=-1,lastRenderMs=0;
 function renderShell() {
   $('#net-toggle').checked = !S.online;
   $('#user-sel').value = S.user;
@@ -1347,7 +1363,7 @@ function reveal(sel, block) {
 }
 function setTab(t) {
   if (!TAB_IDS.includes(t)) return;
-  if(S.ui.tab!==t) $('#task-help').open=false;
+  if(S.ui.tab!==t) { $('#task-help').open=false; if(t!=='find')findStart=0; }
   S.ui.tab = t;
   hideTip();
   render();
@@ -1813,7 +1829,7 @@ function putScanLoc(raw) {
 function registerPut(key, note) {
   const u = S.ui.put, p = u && u.m ? S.pallets[u.m] : null, pos = S.pos[key];
   if (!p || p.st !== 'por_acomodar') { S.ui.put = null; render(); return; }
-  if (!pos || pos.m || pos.chk) {
+  if (!pos || pos.m || pos.chk || CH[camOf(key)].type!==ptype(p.sku)) {
     u.msg = {at: 'loc', kind: 'bad', title: 'Posición ya no disponible', text: key + (pos && pos.chk ? ' está en verificación' : ' ya tiene una tarima registrada') + '. Escanea otra posición.'};
     render(); reveal('#put-msg-loc'); return;
   }
@@ -1852,12 +1868,15 @@ function newPending(fixedM, type) {
    ========================================================= */
 function runSearch(q) {
   const nq = norm(q).trim();
+  const exact = normMaster(q);
+  if (exact) { const p=S.pallets[exact]; return p&&p.st==='almacenada'?[p]:[]; }
+  const pk=parseKey(q);
+  if (pk && !pk.invalid) { const pos=S.pos[pk.key]; return pos&&pos.m?[S.pallets[pos.m]]:[]; }
   const items = storedPallets();
   let list;
   if (nq === 'por vencer') list = items.filter(p => { const s = posState(p.loc); return s === 'due' || s === 'blk'; });
   else {
-    const mm = normMaster(q);
-    const terms = mm ? [norm(mm)] : nq.split(/\s+/).filter(Boolean);
+    const terms = nq.split(/\s+/).filter(Boolean);
     list = items.filter(p => {
       const hay = norm(pname(p.sku) + ' ' + TYPE[ptype(p.sku)].one + ' ' + p.sku + ' ' + PROD[p.sku].code + ' ' + p.lot + ' ' + p.m + ' ' + p.loc);
       return terms.every(t => hay.includes(t));
@@ -1893,13 +1912,13 @@ function updateFind() {
   if (!meta || !res) return;
   const q = S.ui.q.trim();
   const se = S.searches, okS = se.filter(s => s.ok && s.secs != null);
-  const stats = '<span>Promedio hasta ubicar: <b class="mono">' + (okS.length ? (okS.reduce((a, s) => a + s.secs, 0) / okS.length).toFixed(1) : '–') + ' s</b> en ' + okS.length + ' búsquedas</span>';
+  const stats = '<span>Promedio consulta → mapa: <b class="mono">' + (okS.length ? (okS.reduce((a, s) => a + s.secs, 0) / okS.length).toFixed(1) : '–') + ' s</b> en ' + okS.length + ' búsquedas</span>';
   if (q.length < 2) { meta.innerHTML = '<span>Escribe al menos 2 caracteres o escanea una etiqueta.</span>' + stats; res.innerHTML = ''; lastFind = null; return; }
   const t0 = performance.now();
   const r = runSearch(q);
   const ms = performance.now() - t0;
   lastFind = {q, n: r.length};
-  meta.innerHTML = '<span><b class="mono">' + r.length + '</b> resultado' + (r.length === 1 ? '' : 's') + '</span><span>Consulta local: <b class="mono">' + ms.toFixed(1) + ' ms</b></span><span>Cronómetro hasta ubicar: <b class="mono" id="find-clock">' + (findStart ? ((performance.now() - findStart) / 1000).toFixed(1) : '0.0') + ' s</b></span>' + stats;
+  meta.innerHTML = '<span><b class="mono">' + r.length + '</b> resultado' + (r.length === 1 ? '' : 's') + '</span><span>Consulta local: <b class="mono">' + ms.toFixed(1) + ' ms</b></span><span>Tiempo consulta → mapa: <b class="mono" id="find-clock">' + (findStart ? ((performance.now() - findStart) / 1000).toFixed(1) : '0.0') + ' s</b></span>' + stats;
   if (!r.length) {
     const hist = Object.values(S.pallets).filter(p => p.st !== 'almacenada' && norm(pname(p.sku) + ' ' + p.lot + ' ' + p.m).includes(norm(q))).length;
     res.innerHTML = msgHTML({kind: 'warn', title: 'Sin tarimas en cámara para “' + q + '”', text: (hist ? 'Hay ' + hist + ' tarima' + (hist > 1 ? 's' : '') + ' con ese dato fuera de cámara (despachadas, por acomodar o dadas de baja); consúltalas en la bitácora. ' : '') + 'Presiona Buscar para registrarla como búsqueda fallida.'});
@@ -1913,10 +1932,12 @@ function updateFind() {
    4. Salida / surtido
    ========================================================= */
 function makeOrder(sku, qty, dock) {
+  if (S.ui.out && S.ui.out.lines.some(l=>l.st==='pend')) { toast('Ya hay una orden en curso. Termina o cancela la orden antes de crear otra.','warn'); return false; }
   const f = fefoCandidates(sku);
   S.seq.order = (S.seq.order || 0) + 1;
   S.ui.out = {id: 'OS-' + pad(S.seq.order, 4), sku, qty, dock, lines: f.ok.slice(0, qty).map(p => ({m: p.m, key: p.loc, st: 'pend'})), step: 'loc', msg: null, excl: f.excl, short: Math.max(0, qty - f.ok.length)};
   S.ui.outForm = {sku, qty, dock};
+  return true;
 }
 // Revalida las líneas pendientes: la tarima pudo reubicarse, surtirse, darse de baja
 // o quedar en verificación desde otra pantalla después de generar la orden.
@@ -1950,7 +1971,7 @@ function renderOut() {
   const el = $('#tab-out');
   checkOrder();
   const avail = {};
-  storedPallets().forEach(p => { if (!S.pos[p.loc].chk && daysLeft(p) >= 0) avail[p.sku] = (avail[p.sku] || 0) + 1; });
+  storedPallets().forEach(p => { if (!S.pos[p.loc].chk && daysLeft(p) >= 0 && !p.blocked) avail[p.sku] = (avail[p.sku] || 0) + 1; });
   const f = S.ui.outForm || {sku: 'RES-1101', qty: 2, dock: 'Cortina 1'};
   const o = S.ui.out;
   let order = '';
@@ -1969,10 +1990,10 @@ function renderOut() {
         '<p>' + esc(pfull(p.sku)) + ' · lote <span class="mono">' + p.lot + '</span> · <span class="mono">' + cur.m + '</span> · ' + p.boxes + ' cajas · ' + fmtKg(p.kg) + '</p>' +
         '<form data-form="out-scan" autocomplete="off"><label class="fld-lab" for="out-scan">' + (o.step === 'loc' ? 'Paso 1: escanea la etiqueta de la ubicación' : 'Paso 2: escanea la etiqueta master de la tarima') + '</label><div class="scan" id="scan-out">' + icon('scan') + '<input id="out-scan" class="scan-in" spellcheck="false" autocapitalize="characters" placeholder="' + (o.step === 'loc' ? cur.key : 'MST-26-000123') + '"><button type="submit" class="btn btn-pri">Validar</button></div></form>' +
         '<div class="btn-row"><button type="button" class="btn btn-sim" data-act="out-sim-ok" data-sim-primary="1">' + icon('scan') + (o.step === 'loc' ? 'Escanear ubicación correcta' : 'Escanear master de la tarima') + '</button><button type="button" class="btn btn-sim" data-act="out-sim-bad">' + icon('scan') + (o.step === 'loc' ? 'Escanear otra ubicación' : 'Escanear master equivocado') + '</button></div>' +
-        msgHTML(o.msg) + '</div>';
+        '<div class="btn-row"><button type="button" class="btn" data-act="out-missing-ask">'+icon('alert')+'No encontré la tarima</button></div>'+msgHTML(o.msg) + '</div>';
     } else if (o.lines.length) {
       const kg = done.reduce((a, l) => a + S.pallets[l.m].kg, 0);
-      order += msgHTML(o.msg && o.msg.kind !== 'ok' ? o.msg : null) + '<div class="msg msg-ok">' + icon('check') + '<div class="msg-x"><p class="msg-t">Orden completa</p><p>' + done.length + ' tarima' + (done.length === 1 ? '' : 's') + ' · ' + fmtKg(kg) + ' enviadas a ' + o.dock + '. Las posiciones quedaron libres y los movimientos en la bitácora.</p><div class="btn-row"><button type="button" class="btn" data-act="tab" data-tab="log">Ver bitácora</button></div></div></div>';
+      order += msgHTML(o.msg && o.msg.kind !== 'ok' ? o.msg : null) + '<div class="msg msg-' + (done.length===o.qty?'ok':'warn') + '">' + icon(done.length===o.qty?'check':'alert') + '<div class="msg-x"><p class="msg-t">' + (done.length===o.qty?'Orden completa':'Orden cerrada con faltantes: '+(o.qty-done.length)) + '</p><p>' + done.length + ' tarima' + (done.length === 1 ? '' : 's') + ' · ' + fmtKg(kg) + ' enviadas a ' + o.dock + '. Las posiciones quedaron libres y los movimientos en la bitácora.</p><div class="btn-row"><button type="button" class="btn" data-act="tab" data-tab="log">Ver bitácora</button></div></div></div>';
     } else order += msgHTML({kind: 'bad', title: 'Sin tarimas disponibles', text: 'No hay inventario surtible de este producto (puede estar vencido o en verificación).'});
     order += '</section>';
   }
@@ -2284,13 +2305,14 @@ function renderKpi() {
   const usedT = stats.reduce((a, s) => a + s.used, 0), capT = stats.reduce((a, s) => a + s.cap, 0);
   const tview = (id, head, rows) => '<details class="tview" data-tv="' + id + '"' + (TV_OPEN.has(id) ? ' open' : '') + '><summary>Ver como tabla</summary><div class="tbl-wrap"><table><thead><tr>' + head.map((h, i) => '<th' + (i ? ' class="r"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map((c, i) => '<td' + (i ? ' class="r mono"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></details>';
   el.innerHTML = secH('Indicadores', 'Tablero de la operación', 'Datos simulados del prototipo para mostrar cómo se medirá el piloto. La línea base real se toma en la semana 1 del proyecto (20 búsquedas cronometradas).') +
+    '<div class="msg msg-info"><div class="msg-x"><p class="msg-t">Indicadores de la sesión de demostración</p><p>La latencia de interfaz es independiente de la búsqueda física. Los conteos no constituyen una auditoría de planta.</p><p class="small">Última actualización de pantalla: '+lastRenderMs.toFixed(1)+' ms en este dispositivo (ejecución JS/DOM, no incluye pintura ni red).</p></div></div>'+
     '<div class="kpis">' +
       '<div class="kpi"><span class="kpi-l">Exactitud de ubicación</span><span class="kpi-v">' + (acc * 100).toFixed(1) + '<small>%</small></span><span class="kpi-s">' + S.counts.ok + ' de ' + S.counts.ver + ' conteos · meta ≥\u00a0' + Math.round(ACC_GOAL * 100) + '\u00a0%</span><div class="meter" aria-hidden="true"><i style="width:' + (acc * 100).toFixed(1) + '%"></i><b style="left:' + Math.round(ACC_GOAL * 100) + '%"></b></div></div>' +
       '<div class="kpi"><span class="kpi-l">Búsquedas fallidas</span><span class="kpi-v">' + fails + '</span><span class="kpi-s">de ' + se.length + ' búsquedas (' + pct(fails / Math.max(1, se.length), 1) + '), incluye “No encontrado” · meta ≤ 2 %</span></div>' +
-      '<div class="kpi"><span class="kpi-l">Tiempo promedio de búsqueda</span><span class="kpi-v">' + avg.toFixed(1) + '<small>s</small></span><span class="kpi-s">de la consulta a ubicar en mapa · ' + okS.length + ' búsquedas (simulado)</span></div>' +
+      '<div class="kpi"><span class="kpi-l">Tiempo promedio consulta → mapa</span><span class="kpi-v">' + avg.toFixed(1) + '<small>s</small></span><span class="kpi-s">de la consulta a abrir el mapa (no búsqueda física) · ' + okS.length + ' búsquedas (simulado)</span></div>' +
       '<div class="kpi"><span class="kpi-l">Tarimas por vencer</span><span class="kpi-v">' + dueT + '</span><span class="kpi-s">≤ 30 d congelado · ≤ 5 d fresco · ' + blkT + ' vencidas bloqueadas</span></div>' +
       '<div class="kpi"><span class="kpi-l">Movimientos del día</span><span class="kpi-v">' + mt.length + '</span><span class="kpi-s">desde las 00:00 · todos con usuario y hora</span></div>' +
-      '<div class="kpi"><span class="kpi-l">Cola pendiente con Odoo</span><span class="kpi-v" id="kpi-queue">' + q + '</span><span class="kpi-s">' + (S.online ? 'en línea · última sincronización ' + fmtT(S.lastSync) : 'sin internet · se envía al reconectar') + '</span></div>' +
+      '<div class="kpi"><span class="kpi-l">Cola de sincronización simulada</span><span class="kpi-v" id="kpi-queue">' + q + '</span><span class="kpi-s">' + (S.online ? 'en línea · última sincronización ' + fmtT(S.lastSync) : 'sin internet · se envía al reconectar') + '</span></div>' +
     '</div>' +
     '<div class="charts">' +
       '<section class="panel chart"><div class="panel-h"><h3>Ocupación por cámara</h3><span class="small muted">' + pct(usedT / capT) + ' total · línea: alerta 90\u00a0%</span></div><div class="hb">' +
@@ -2301,7 +2323,7 @@ function renderKpi() {
         stats.map(s => { const a = s.due / maxDue * 100, b = s.blk / maxDue * 100; return '<div class="hb-row" tabindex="0" data-tip="<b>' + s.c.id + '</b> · umbral ' + TYPE[s.c.type].due + ' d<br>' + s.due + ' por vencer · ' + s.blk + ' vencidas"><span class="hb-lab">' + s.c.id + '<small>≤ ' + TYPE[s.c.type].due + ' días</small></span><span class="hb-track">' + (s.due ? '<i class="hb-fill due" style="width:' + a.toFixed(1) + '%"></i>' : '') + (s.blk ? '<i class="hb-fill blk" style="left:calc(' + a.toFixed(1) + '% + ' + (s.due ? 2 : 0) + 'px);width:' + b.toFixed(1) + '%"></i>' : '') + '</span><span class="hb-val">' + (s.due + s.blk) + '</span></div>'; }).join('') +
         '<div class="hb-axis"><span></span><span><span>0</span><span>' + maxDue + ' tarimas</span></span><span></span></div></div>' +
         tview('due', ['Cámara', 'Por vencer', 'Vencidas'], stats.map(s => [s.c.id, s.due, s.blk])) + '</section>' +
-      '<section class="panel chart"><div class="panel-h"><h3>Tiempo hasta ubicar · últimas búsquedas</h3><span class="small muted">segundos por búsqueda exitosa</span></div><div id="chart-search"></div>' +
+      '<section class="panel chart"><div class="panel-h"><h3>Tiempo consulta → mapa · últimas búsquedas</h3><span class="small muted">segundos por búsqueda exitosa</span></div><div id="chart-search"></div>' +
         tview('srch', ['Búsqueda', 'Hora', 'Segundos'], okS.slice(-20).map((s, i) => [String(i + 1), fmtT(s.ts), s.secs.toFixed(1)])) + '</section>' +
       '<section class="panel chart"><div class="panel-h"><h3>Movimientos de hoy por tipo</h3><span class="small muted">' + mt.length + ' en total</span></div>' +
         (byType.length ? '<div class="hb wide">' + byType.map(x => '<div class="hb-row" tabindex="0" data-tip="<b>' + MT[x[0]].l + '</b><br>' + x[1] + ' movimiento' + (x[1] > 1 ? 's' : '') + ' hoy"><span class="hb-lab">' + MT[x[0]].l + '</span><span class="hb-track"><i class="hb-fill" style="width:' + (x[1] / maxMt * 100).toFixed(1) + '%"></i></span><span class="hb-val">' + x[1] + '</span></div>').join('') + '</div>' : '<p class="muted">Sin movimientos hoy.</p>') +
@@ -2486,9 +2508,9 @@ const ACT = {
   'find-q': d => { S.ui.q = d.q; findStart = performance.now(); keepFocus(renderFind); save(); },
   'find-locate': d => {
     const secs = findStart ? Math.round((performance.now() - findStart) / 100) / 10 : null;
-    S.searches.push({ts: Date.now(), secs: secs != null ? Math.max(0.3, secs) : null, ok: true, q: S.ui.q});
+    S.searches.push({ts: Date.now(), secs: secs != null ? Math.max(0, secs) : null, ok: true, q: S.ui.q});
     findStart = 0;
-    if (secs != null) toast('Ubicada en ' + Math.max(0.3, secs).toFixed(1) + ' s · ' + d.key, 'ok');
+    if (secs != null) toast('Ubicada en ' + Math.max(0, secs).toFixed(1) + ' s · ' + d.key, 'ok');
     locate(d.key);
   },
   // Surtido
@@ -2523,6 +2545,7 @@ const ACT = {
     const other = newer || pickRand(storedPallets().filter(p => p.m !== line.m));
     simScan('out-scan', other.m, () => outScan(other.m));
   },
+  'out-missing-ask': () => { const o=S.ui.out,l=o&&o.lines.find(x=>x.st==='pend');if(!l)return;toast('¿Confirmas que revisaste físicamente '+l.key+' y no encontraste '+l.m+'? Se abrirá una verificación.','warn',{sticky:true,actions:[{label:'Reportar No encontrado',cls:'btn-pri',fn:()=>{const now=S.ui.out&&S.ui.out.lines.find(x=>x.st==='pend');if(now&&now.m===l.m&&now.key===l.key)ACT['out-missing']();}},{label:'Cancelar'}]}); },
   'out-missing': () => {
     const o = S.ui.out; if (!o) return;
     const line = o.lines.find(l => l.st === 'pend'); if (!line) return;
@@ -2531,12 +2554,12 @@ const ACT = {
     const inOrder = new Set(o.lines.map(l => l.m));
     const repl = fefoCandidates(o.sku).ok.find(p => !inOrder.has(p.m));
     if (repl) { o.lines.push({m: repl.m, key: repl.loc, st: 'pend', repl: true}); o.msg = {kind: 'info', title: 'Sustituida por la siguiente FEFO', text: 'Se agregó ' + repl.loc + ' (lote ' + repl.lot + ', vence ' + fmtD(repl.exp) + '). La posición reportada quedó en verificación.'}; }
-    else o.msg = {kind: 'warn', title: 'Sin sustituto disponible', text: 'No hay más tarimas surtibles de este producto.'};
+    else { o.short=(o.short||0)+1; o.msg = {kind: 'warn', title: 'Sin sustituto disponible', text: 'No hay más tarimas surtibles de este producto.'}; }
     render();
     reveal('#out-target');
   },
   'out-retry': () => { if (S.ui.out) S.ui.out.msg = null; render(); const i = $('#out-scan'); if (i) i.focus(); },
-  'out-cancel': () => { S.ui.out = null; render(); },
+  'out-cancel': () => { const o=S.ui.out;if(o&&o.lines.some(l=>l.st==='pend')){toast('¿Cancelar las tarimas pendientes? Las salidas ya registradas se conservan.','warn',{sticky:true,actions:[{label:'Cancelar orden',cls:'btn-bad',fn:()=>{if(S.ui.out===o){S.ui.out=null;render();}}},{label:'Continuar surtido'}]});return;} S.ui.out = null; render(); },
   // Reubicar
   'mv-sel': () => { if (S.ui.sel) mvFrom(S.ui.sel); },
   'mv-sim-from': () => {
@@ -2806,6 +2829,13 @@ function portalPaso(e) {
   if (p.st === 'almacenada' && p.loc) { p.ghost = {real: null}; reportMissing(p.loc, 'portal RFID'); }
   return 'salida SIN SURTIDO ' + m;
 }
+function renderPortalUpdate() {
+  const a=document.activeElement, tab=S.ui.tab;
+  const draft=a&&a.id&&a.matches('input:not([type=checkbox])')?{id:a.id,value:a.value,start:a.selectionStart,end:a.selectionEnd,context:scanContext(a.id)}:null;
+  render();
+  if(draft&&tab===S.ui.tab&&draft.context===scanContext(draft.id)){const input=document.getElementById(draft.id);if(input&&!input.disabled){input.value=draft.value;input.focus({preventScroll:true});try{input.setSelectionRange(draft.start,draft.end)}catch{}}}
+}
+function scanContext(id){const u=S.ui;return JSON.stringify([u.tab,id,id==='out-scan'?[u.out?.id,u.out?.step,u.out?.lines.find(l=>l.st==='pend')?.m,u.out?.lines.find(l=>l.st==='pend')?.key]:id.startsWith('mv-')?[u.mv?.m,u.mv?.from,u.mv?.mOk]:id.startsWith('put-')?[u.put?.m,u.put?.sug]:id.startsWith('task-loc-')?[S.tasks.find(t=>'task-loc-'+t.id===id)?.st]:null]);}
 function portalConnect() {
   if (!window.EventSource || !location.pathname.startsWith('/prototipo/')) return;
   const es = new EventSource('/api/stream');
@@ -2829,7 +2859,7 @@ function portalConnect() {
       if (e.estado === 'cerrada' && e.abierta_s >= 60) toast('La cortina de ' + e.camara + ' estuvo abierta ' + e.abierta_s + ' s. Riesgo para la cadena de frío.', 'warn');
     } else if (e.tipo === 'paso') {
       PORTAL.feed = [{ts: Date.now(), txt: portalPaso(e)}].concat(PORTAL.feed).slice(0, 3);
-      save(); render();
+      save(); renderPortalUpdate();
     }
     renderPortal();
   });
