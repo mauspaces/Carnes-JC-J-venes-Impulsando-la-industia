@@ -8,6 +8,7 @@ from docx import Document
 from docx.shared import Inches,Pt,RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH,WD_TAB_ALIGNMENT,WD_TAB_LEADER
 from docx.enum.section import WD_SECTION_START
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT,WD_CELL_VERTICAL_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -66,7 +67,7 @@ s.top_margin=Inches(.78);s.bottom_margin=Inches(.72);s.left_margin=Inches(.82);s
 for k in ('cols','titlePg','pgNumType'):clear_tag(s._sectPr,k)
 s._sectPr.append(element('cols',{'num':1}));s._sectPr.append(element('pgNumType',{'start':1}))
 for name,size,color in [('Normal',10.5,INK),('Heading 1',18,RED),('Heading 2',12.5,RED),('Caption',9,MUTE)]:
- st=d.styles[name];st.font.name=FONT;st.font.size=Pt(size);st.font.color.rgb=rgb(color);st.font.bold=name.startswith('Heading')
+ st=d.styles[name] if name in d.styles else d.styles.add_style(name,WD_STYLE_TYPE.PARAGRAPH);st.font.name=FONT;st.font.size=Pt(size);st.font.color.rgb=rgb(color);st.font.bold=name.startswith('Heading')
 for h in (s.header,s.first_page_header):
  h.is_linked_to_previous=False
  for p in h.paragraphs[1:]:p._p.getparent().remove(p._p)
