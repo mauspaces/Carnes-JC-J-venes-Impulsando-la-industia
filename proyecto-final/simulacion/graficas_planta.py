@@ -9,7 +9,7 @@ B = d["base"]
 COL = {"S0": HOY, "S1": NEUTRO, "S2": UBICA_CLARO, "S3": UBICA}
 
 fig, ax = plt.subplots(1, 3, figsize=(11, 3.9))
-for a, (k, t, u, dec) in zip(ax, (("recepcion_min", "Recepción de un canal", "min en promedio", 0),
+for a, (k, t, u, dec) in zip(ax, (("recepcion_min", "Canal en recepción, con fila", "min desde que llega el camión", 0),
                                   ("busqueda_min_dia", "Búsqueda de tarimas", "min por día, toda la planta", 1),
                                   ("carga_camion_min", "Carga de un camión", "min en promedio", 0))):
     vals = [B[e][k][0] for e in ESCENARIOS]

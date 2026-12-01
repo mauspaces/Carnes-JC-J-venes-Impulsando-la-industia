@@ -45,6 +45,12 @@ Con un solo lector la dirección alternada es una hipótesis. Con dos zonas de l
 
 **Nota técnica.** El módulo de referencia para demostrar el contrato es de 13.56 MHz (HF) y solo lee a pocos centímetros. Para leer tarimas en la cortina se necesita un lector UHF (860 a 960 MHz), que se cotizará.
 
+Para explicar estas reglas preparamos una animación 3D del portal con cinco casos: entrada, salida, lectura en una sola zona, tarima que llega a la cortina y se regresa, y tarima esperando junto a la puerta. En cada caso se ve la bitácora de lecturas y la decisión, con la misma ventana de 2 s del firmware. También muestra por qué el lector de la demostración no sirve para la cortina: con un alcance de centímetros, una tarima que pasa no se lee.
+
+![Fig. A1. Animación del portal de dos zonas: la tarima pasa por la zona exterior (A) y luego por la interior (B), y el puente registra una entrada. La posición en el rack se confirma después con el escaneo (ilustración conceptual).](figuras3d/portal-entrada-3d.png)
+
+![Fig. A2. Puertas de C1 y C2 en la simulación de planta, escenario UbicaJC con portal RFID: zonas A y B en el piso y aviso de salida pendiente de confirmar con escaneo (simulado).](figuras3d/puertas-rfid-3d.png)
+
 ## Anexo B. Supuestos de la simulación
 
 **Tabla B1.** Valores principales y su origen. "Observado" es lo que vimos o nos informaron; "supuesto" es un valor propio sin medir.
