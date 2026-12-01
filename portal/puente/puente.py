@@ -65,9 +65,10 @@ def validar(ev):
 
     if tipo == "paso":
         tag = ev.get("tag")
-        if not isinstance(tag, str) or not (8 <= len(tag) <= 20) or len(tag) % 2 \
+        # 8-20: UID de tarjetas HF (RC522); hasta 64: EPC de etiquetas UHF (EPC-96 = 24 caracteres).
+        if not isinstance(tag, str) or not (8 <= len(tag) <= 64) or len(tag) % 2 \
                 or any(ch not in "0123456789ABCDEF" for ch in tag):
-            e.append("'tag' debe ser hexadecimal en MAYÚSCULAS, 8 a 20 caracteres, sin separadores")
+            e.append("'tag' debe ser hexadecimal en MAYÚSCULAS, 8 a 64 caracteres, sin separadores")
         if "dir" in ev and ev["dir"] not in DIRS:
             e.append(f"'dir' debe ser uno de {list(DIRS)}")
         if "antenas" in ev and ev["antenas"] not in (1, 2):

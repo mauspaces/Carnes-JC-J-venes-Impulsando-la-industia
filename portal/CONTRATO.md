@@ -49,7 +49,7 @@ no se confunde con un duplicado.
 ```
 
 - `tag` (obligatorio): UID del tag RFID en hexadecimal, **mayúsculas, sin espacios ni `:`**
-  (4 a 10 bytes, o sea 8 a 20 caracteres).
+  (4 a 32 bytes, o sea 8 a 64 caracteres: el UID de una tarjeta HF del RC522 tiene 8 a 20; el EPC de una etiqueta UHF, normalmente 24).
 - `antenas` (opcional): `1` o `2`, cuántos lectores tiene el portal. Con `2`, un paso `"desconocida"` significa que solo leyó una antena: el puente lo manda a revisión.
 - `dir` (opcional): `"entrada"`, `"salida"` o `"desconocida"`. Con un solo lector no se sabe
   la dirección, así que se manda `"desconocida"` (o se omite). El puente la deduce:

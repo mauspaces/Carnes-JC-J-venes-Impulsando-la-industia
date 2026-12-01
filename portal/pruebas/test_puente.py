@@ -27,6 +27,11 @@ class Validacion(unittest.TestCase):
         self.assertEqual(puente.validar(ev("temp", c=-17.8)), [])
         self.assertEqual(puente.validar(ev("latido", rssi=-61, cola=0)), [])
 
+    def test_acepta_epc_de_uhf(self):
+        self.assertEqual(puente.validar(ev("paso", tag="E2801191A5030061A1B2C3D4")), [])     # EPC-96: 24 hex
+        self.assertEqual(puente.validar(ev("paso", tag="E2" * 32)), [])                         # hasta 256 bits
+        self.assertNotEqual(puente.validar(ev("paso", tag="E2" * 33)), [])
+
     def test_rechaza_campos_malos(self):
         casos = [
             ev(camara="C9"),
