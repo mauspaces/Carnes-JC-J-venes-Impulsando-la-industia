@@ -112,6 +112,7 @@ A cada evento aceptado el puente le añade:
 | `GET /api/eventos?desde=N` | Eventos con número mayor que `N` (hasta 1000, en orden). Para que otro sistema (p. ej. la plataforma de Carnes JC) lea de forma incremental: guarda el último `n` y vuelve a pedir desde ahí; repetir la consulta no duplica nada |
 | `GET /api/estado` | Foto actual en JSON: placas (en línea o no), puertas, última temperatura, últimos 200 eventos |
 | `GET /api/tags` | El mapa de tag a master |
+| `POST /api/tags` | `{"tag": "E280…", "master": "MST-26-000123"}` vincula un tag (UID o EPC) con una tarima y lo guarda en `tags.json` (reemplazo atómico). Un tag, una tarima; una tarima, un tag: si choca, responde **409** con el motivo; formato inválido, **400**. Así todas las tabletas usan la misma asociación (hoy el módulo del navegador la guarda solo en ese navegador) |
 | `GET /monitor` | Página para ver los eventos llegar (para probar el ESP32) |
 | `GET /prototipo/demo.html` | El prototipo servido desde la laptop |
 

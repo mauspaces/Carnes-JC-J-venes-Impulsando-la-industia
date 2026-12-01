@@ -109,6 +109,20 @@ class EstadoPuente(unittest.TestCase):
             b.recibir(ev(seq=3))
             self.assertEqual(b.foto()["recientes"][-1]["n"], 3)
 
+    def test_asociar_tag_con_master_y_conflictos(self):
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / "tags.json"
+            e = puente.Estado({}, archivo_tags=ruta)
+            self.assertEqual(e.asociar("E2801191A5030061A1B2C3D4", "MST-26-000123"), (True, None))
+            self.assertEqual(e.asociar("e2801191a5030061a1b2c3d4", "MST-26-000123")[0], True)        # repetir es inofensivo
+            self.assertFalse(e.asociar("E2801191A5030061A1B2C3D4", "MST-26-000999")[0])            # el tag ya tiene otra tarima
+            self.assertFalse(e.asociar("AABBCCDD", "MST-26-000123")[0])                            # la tarima ya tiene otro tag
+            self.assertFalse(e.asociar("XYZ", "MST-26-000001")[0])
+            self.assertFalse(e.asociar("AABBCCDD", "tarima 5")[0])
+            self.assertEqual(json.loads(ruta.read_text(encoding="utf-8"))["E2801191A5030061A1B2C3D4"], "MST-26-000123")
+            e.recibir(ev("paso", seq=1, tag="E2801191A5030061A1B2C3D4"))
+            self.assertEqual(e.foto()["recientes"][-1]["master"], "MST-26-000123")
+
     def test_duplicado_por_reintento_se_ignora(self):
         r1 = self.e.recibir(ev(seq=5))
         r2 = self.e.recibir(ev(seq=5))
@@ -301,6 +315,17 @@ class Http(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as c:
             self.get("/api/eventos?desde=abc")
         self.assertEqual(c.exception.code, 400)
+
+    def test_ruta_para_asociar_tags(self):
+        cuerpo = json.dumps({"tag": "11223344", "master": "MST-26-000555"}).encode()
+        req = urllib.request.Request(self.base + "/api/tags", method="POST", data=cuerpo, headers={"Content-Type": "application/json"})
+        self.assertEqual(json.loads(urllib.request.urlopen(req, timeout=3).read())["ok"], True)
+        self.assertEqual(json.loads(self.get("/api/tags")[2])["11223344"], "MST-26-000555")
+        req = urllib.request.Request(self.base + "/api/tags", method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"tag": "11223344", "master": "MST-26-000556"}).encode())
+        with self.assertRaises(urllib.error.HTTPError) as c:
+            urllib.request.urlopen(req, timeout=3)
+        self.assertEqual(c.exception.code, 409)
 
     def test_ruta_del_gateway_uhf(self):
         req = urllib.request.Request(self.base + "/api/lecturas", method="POST", headers={"Content-Type": "application/json"},

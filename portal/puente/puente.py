@@ -8,6 +8,8 @@ Solo usa la biblioteca estándar de Python (3.9+). Contrato: portal/CONTRATO.md
 
 import argparse
 import json
+import os
+import re
 import queue
 import socket
 import sqlite3
@@ -92,6 +94,17 @@ def validar(ev):
     return e
 
 
+MASTER = re.compile(r"^MST-\d{2}-\d{6}$")
+
+
+def formato_asociacion(tag, master):
+    if not isinstance(tag, str) or not (8 <= len(tag) <= 64) or len(tag) % 2 or any(c not in "0123456789ABCDEFabcdef" for c in tag):
+        return "'tag' debe ser hexadecimal de 8 a 64 caracteres"
+    if not isinstance(master, str) or not MASTER.match(master):
+        return "'master' debe tener el formato MST-26-000123"
+    return None
+
+
 def ahora_iso():
     return datetime.now().astimezone().isoformat(timespec="milliseconds")
 
@@ -101,8 +114,9 @@ def ahora_iso():
 class Estado:
     """Todo lo que sabe el puente. Seguro para varios hilos."""
 
-    def __init__(self, tags=None, bitacora=None, reloj=time.monotonic, antenas=None):
+    def __init__(self, tags=None, bitacora=None, reloj=time.monotonic, antenas=None, archivo_tags=None):
         self.tags = {k.upper(): v for k, v in (tags or {}).items()}
+        self.archivo_tags = archivo_tags  # Path de tags.json; si hay, las asociaciones nuevas se guardan ahí
         self.bitacora = bitacora  # Path de carpeta para .jsonl, o None
         self.reloj = reloj
         self._lock = threading.Lock()
@@ -275,6 +289,31 @@ class Estado:
                 self._dentro[tag] = cam
             elif self._dentro.get(tag) == cam:
                 del self._dentro[tag]
+
+    # -- asociación tag -> master (una sola fuente para todos los dispositivos)
+    def asociar(self, tag, master):
+        """Vincula un tag (UID o EPC) con una etiqueta master. Devuelve (ok, error).
+        Mismas reglas que el módulo del navegador: un tag, una tarima; una tarima, un tag."""
+        error = formato_asociacion(tag, master)
+        if error:
+            return False, error
+        tag = tag.upper()
+        with self._lock:
+            if self.tags.get(tag) not in (None, master):
+                return False, f"el tag ya está vinculado a {self.tags[tag]}"
+            otro = next((t for t, m in self.tags.items() if m == master and t != tag), None)
+            if otro:
+                return False, f"la tarima {master} ya tiene el tag {otro}"
+            self.tags[tag] = master
+            if self.archivo_tags:
+                datos = {}
+                if self.archivo_tags.exists():
+                    datos = {k: v for k, v in json.loads(self.archivo_tags.read_text(encoding="utf-8")).items() if k.startswith("_")}
+                datos.update(self.tags)
+                tmp = self.archivo_tags.with_suffix(".tmp")
+                tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+                os.replace(tmp, self.archivo_tags)  # reemplazo atómico: nunca queda un tags.json a medias
+        return True, None
 
     # -- gateway UHF (entrega/app-ubicajc/RFID-GATEWAY.md): mensajes del lector traducidos al contrato
     def _gw(self, tipo, cam, **extra):
@@ -450,7 +489,7 @@ def crear_manejador(estado):
 
         def do_POST(self):
             ruta = urlparse(self.path).path
-            if ruta not in ("/api/eventos", "/api/lecturas"):
+            if ruta not in ("/api/eventos", "/api/lecturas", "/api/tags"):
                 return self._json(404, {"ok": False, "errores": ["ruta no encontrada"]})
             try:
                 largo = int(self.headers.get("Content-Length", "0"))
@@ -463,6 +502,12 @@ def crear_manejador(estado):
                 cuerpo = json.loads(crudo.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as err:
                 return self._json(400, {"ok": False, "errores": [f"JSON inválido: {err}"]})
+            if ruta == "/api/tags":
+                c = cuerpo if isinstance(cuerpo, dict) else {}
+                if formato_asociacion(c.get("tag"), c.get("master")):
+                    return self._json(400, {"ok": False, "errores": [formato_asociacion(c.get("tag"), c.get("master"))]})
+                ok, error = estado.asociar(c["tag"], c["master"])
+                return self._json(200 if ok else 409, {"ok": ok, "errores": [error] if error else []})
             r = estado.recibir_lecturas(cuerpo) if ruta == "/api/lecturas" else estado.recibir(cuerpo)
             for e in r["errores"]:
                 print(f"[rechazado] {self.client_address[0]} evento {e['i']}: {e['error']}")
@@ -586,7 +631,8 @@ def main():
     ap.add_argument("--sin-bitacora", action="store_true", help="no guardar eventos en datos/")
     a = ap.parse_args()
 
-    estado = Estado(cargar_tags(a.tags), None if a.sin_bitacora else AQUI / "datos", antenas=cargar_tags(a.antenas))
+    estado = Estado(cargar_tags(a.tags), None if a.sin_bitacora else AQUI / "datos", antenas=cargar_tags(a.antenas),
+                    archivo_tags=Path(a.tags))
     srv = crear_servidor(estado, a.host, a.puerto)
 
     def vigilante():
