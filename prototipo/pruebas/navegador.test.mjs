@@ -115,3 +115,49 @@ test('centro ejecutivo: offline, casos RFID, sensibilidad, tema y recorrido', as
     assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   }finally{await context.close()}
 });
+
+test('operador: inicio por tareas, búsqueda directa y práctica separada', async () => {
+  const {context,page,errors}=await open('demo.html',390,844);
+  try {
+    await page.waitForFunction(()=>!!localStorage.getItem('ubicajc-demo'));
+    assert.ok(await page.locator('#tab-home').isVisible());
+    assert.equal(await page.locator('.operation-card').count(),6);
+    await page.fill('#home-q','MST-26-900001');
+    await page.locator('#home-q').press('Enter');
+    assert.ok(await page.locator('#tab-find').isVisible());
+    assert.equal(await page.locator('#q').inputValue(),'MST-26-900001');
+    await page.locator('#tb-put').click();
+    assert.equal(await page.locator('[data-act=put-sim-master]').isVisible(),false);
+    await page.locator('.operator-settings summary').click();
+    await page.locator('#training-btn').click();
+    assert.ok(await page.locator('[data-act=put-sim-master]').isVisible());
+    await page.locator('#training-btn').click();
+    assert.equal(await page.locator('[data-act=put-sim-master]').isVisible(),false);
+    await page.locator('.operator-settings summary').click();
+    await page.locator('#tb-home').click();
+    assert.ok(await page.locator('#tab-home').isVisible());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'desbordamiento móvil');
+    await page.screenshot({path:'capturas-qa/operador-movil.png',fullPage:true});
+    await page.setViewportSize({width:1440,height:900});
+    await page.screenshot({path:'capturas-qa/operador-escritorio.png',fullPage:true});
+    assert.deepEqual(errors,[]);
+  } finally {await context.close()}
+});
+test('operador: una baja exige confirmación y conserva inventario al cancelar', async () => {
+  const {context,page,errors}=await open('demo.html');
+  try {
+    await page.waitForFunction(()=>!!localStorage.getItem('ubicajc-demo'));
+    await page.selectOption('#user-sel','Supervisor');
+    await page.locator('#tb-count').click();
+    const action=page.locator('[data-act=task-missing]').first();
+    assert.ok(await action.isVisible());
+    const id=await action.getAttribute('data-id');
+    const before=(await state(page)).tasks.find(t=>t.id===id);
+    await action.click();
+    await page.getByRole('button',{name:'Cancelar',exact:true}).last().click();
+    const after=await state(page);
+    assert.equal(after.tasks.find(t=>t.id===id).st,'open');
+    assert.equal(after.pos[before.key].m,before.m);
+    assert.deepEqual(errors,[]);
+  }finally{await context.close()}
+});
