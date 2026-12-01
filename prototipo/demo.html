@@ -662,7 +662,7 @@ const icon = (n, cls = '') => '<svg class="ic ' + cls + '" viewBox="0 0 24 24" a
 /* =========================================================
    Configuración (todo es simulado / ilustrativo)
    ========================================================= */
-const VER = 6;
+const VER = 7; // Nueva configuración del plano; reinicia únicamente el inventario sintético v6.
 const KEY = 'ubicajc-demo';
 const USERS = ['Montacarguista 1', 'Almacenista', 'Supervisor'];
 const DOCKS = ['Cortina 1', 'Cortina 2', 'Cortina 3', 'Cortina 4'];
@@ -672,12 +672,12 @@ const TYPE = {
   F: {name: 'Frescos', one: 'fresco', range: '0 a 4\u00a0°C', due: 5}
 };
 const CHAMBERS = [
-  {id: 'C1', type: 'C', racks: 32, occ: .71, base: -18.4},
-  {id: 'C2', type: 'F', racks: 32, occ: .63, base: 2.2},
-  {id: 'C3A', type: 'C', racks: 16, occ: .74, base: -18.9},
-  {id: 'C3B', type: 'C', racks: 16, occ: .66, base: -18.1},
+  {id: 'C1', type: 'C', racks: 16, occ: .71, base: -18.4},
+  {id: 'C2', type: 'F', racks: 16, occ: .63, base: 2.2},
+  {id: 'C3A', type: 'C', racks: 32, occ: .74, base: -18.9},
+  {id: 'C3B', type: 'C', racks: 32, occ: .66, base: -18.1},
   {id: 'C4', type: 'C', racks: 32, occ: .69, base: -18.6},
-  {id: 'C5', type: 'F', racks: 32, occ: .58, base: 1.7}
+  {id: 'C5', type: 'F', racks: 16, occ: .58, base: 1.7}
 ];
 const CH = Object.fromEntries(CHAMBERS.map(c => [c.id, c]));
 const CATALOG = [
@@ -874,6 +874,8 @@ function seed() {
     const nums = list.map(d => d.m).sort();
     list.sort((a, b) => a.p.prod - b.p.prod).forEach((d, i) => { d.m = d.p.m = nums[i]; });
   });
+  // Masters de prueba del puente (datos sintéticos, no registros de Carnes JC).
+  drafts.filter(d => d.k.startsWith('C3A-') && !d.ghost && !d.verif).slice(0, 4).forEach((d, i) => { d.m = d.p.m = 'MST-26-90000' + (i + 1); });
   all.forEach(d => {
     st.pallets[d.p.m] = d.p;
     if (d.kind === 'stored') st.pos[d.k].m = d.p.m;
@@ -2290,7 +2292,7 @@ function aiHTML() {
       (c.length ? '<div class="tbl-wrap"><table><thead><tr><th>Posición</th><th>Producto</th><th class="r">Riesgo</th><th>Por qué</th><th></th></tr></thead><tbody>' +
         c.map(x => '<tr><td class="mono">' + x.k + '</td><td>' + esc(pname(x.p.sku)) + '</td><td class="r">' + x.score + '</td><td class="small" style="white-space:normal;min-width:14em">' + esc(x.why.join(' · ')) + '</td><td><button type="button" class="btn" data-act="ai-count" data-key="' + x.k + '">Contar</button></td></tr>').join('') +
         '</tbody></table></div>' : '<p class="muted">Ninguna posición con señales de riesgo.</p>') +
-      '<p class="small muted">En un experimento independiente con Isolation Forest y datos sintéticos, el promedio de ubicaciones fantasma bajó de 43.3 a 28.5 y a 21.2 con la regla RFID. Este panel no reproduce ese modelo.</p></section>' +
+      '<p class="small muted">En 30 corridas sintéticas, el conteo al azar dejó 47.1 ubicaciones fantasma/día; regla + portal, 18.5; Isolation Forest + portal, 20.5. La regla fue mejor en este experimento circular. El modelo debe validarse con datos reales; este panel usa una heurística.</p></section>' +
     '<section class="panel"><div class="panel-h"><h3>Pronóstico simplificado · lotes en riesgo</h3><span class="small muted">' + r.length + ' tarima' + (r.length === 1 ? '' : 's') + ' · ' + fmtKg(kg) + ' · $' + fmtInt(kg * PRECIO_KG) + ' a </span></div>' +
       (r.length ? '<div class="tbl-wrap"><table><thead><tr><th>Tarima</th><th>Producto · lote</th><th>Ubicación</th><th class="r">Caduca en</th><th class="r">Saldría en</th></tr></thead><tbody>' +
         r.slice(0, 8).map(x => '<tr><td class="mono">' + x.p.m + '</td><td>' + esc(pname(x.p.sku)) + ' · <span class="mono">' + x.p.lot + '</span></td><td class="mono">' + x.p.loc + '</td><td class="r">' + x.d + ' d</td><td class="r">~' + x.need + ' d</td></tr>').join('') +
@@ -2679,7 +2681,7 @@ setInterval(() => { if (S.ui.tab === 'count' && !(document.activeElement && docu
    Portal RFID en vivo (solo cuando la página la sirve portal/puente/puente.py)
    Contrato de eventos: portal/CONTRATO.md
    ========================================================= */
-const PORTAL = {on: false, seen: false, door: {}, temp: {}, feed: []};
+const PORTAL = {on: false, seen: false, door: {}, temp: {}, feed: [], ids: new Set()};
 function renderPortal() {
   const el = $('#portal');
   el.hidden = !PORTAL.seen;
@@ -2697,10 +2699,22 @@ function portalPaso(e) {
   const cam = e.camara, m = e.master, who = 'Portal RFID ' + cam;
   if (!m) { toast('Portal ' + cam + ': el tag ' + e.tag + ' no tiene etiqueta master dada de alta. Revisar la tarima en la cortina.', 'bad'); return 'tag sin alta ' + e.tag; }
   let p = S.pallets[m];
-  // Con un solo lector la dirección la deduce el puente; el inventario del prototipo sabe más.
-  const salida = e.dir_inferida || !e.dir || e.dir === 'desconocida' ? !!p && p.st !== 'por_acomodar' : e.dir === 'salida';
+  // Una lectura ambigua jamás crea ni mueve inventario. La posición se verifica físicamente.
+  const revision = e.revision ? String(e.revision) : '';
+  if (e.dir_inferida || !['entrada', 'salida'].includes(e.dir) || e.antenas !== 2) {
+    const note = 'Dirección sin confirmar; verificar físicamente. ' + revision;
+    addMove({type:'PORTAL', m, user:who, from:cam, to:'Revisión', note});
+    toast(note, 'warn'); return 'Revisar ' + m + ': ' + note;
+  }
+  if (p && p.st === 'almacenada' && p.loc && camOf(p.loc) !== cam) {
+    const note = 'Cámara distinta a la registrada; verificar ambas ubicaciones. ' + revision;
+    addMove({type:'PORTAL', m, user:who, from:p.loc, to:cam, note});
+    reportMissing(p.loc, 'discrepancia RFID'); toast(note, 'warn'); return 'Revisar ' + m + ': ' + note;
+  }
+  if (revision) toast('Portal: ' + revision, 'warn');
+  const salida = e.dir === 'salida';
   if (!salida) {
-    if (!p) { newPending(m, CH[cam] && CH[cam].type); p = S.pallets[m]; }
+    if (!p) { const note = 'Master sin registro de inventario; confirmar con recepción antes de dar de alta.'; addMove({type:'PORTAL', m, user:who, from:cam, to:'Revisión', note}); toast(note, 'warn'); return 'Revisar ' + m + ': ' + note; }
     if (p.st !== 'por_acomodar') { addMove({type: 'PORTAL', m, user: who, from: 'Cortina ' + cam, to: cam, note: 'Entrada detectada, pero la tarima figuraba como ' + p.st}); toast(m + ' entró a ' + cam + ', pero el sistema la tenía como ' + p.st + '. Revisar.', 'warn'); return 'entrada ' + m + ' (revisar)'; }
     p.portal = {cam, ts: Date.now()};
     addMove({type: 'PORTAL', m, user: who, from: 'Cortina ' + cam, to: 'Por acomodar', note: 'Entrada detectada por RFID; falta confirmar la posición con doble escaneo'});
@@ -2731,6 +2745,8 @@ function portalConnect() {
   });
   es.addEventListener('portal', ev => {
     const e = JSON.parse(ev.data);
+    if (e.id && PORTAL.ids.has(e.id)) return;
+    if (e.id) { PORTAL.ids.add(e.id); if (PORTAL.ids.size > 2000) PORTAL.ids.delete(PORTAL.ids.values().next().value); }
     if (e.tipo === 'temp') {
       const prev = PORTAL.temp[e.camara], warm = CH[e.camara] && CH[e.camara].type === 'C' ? -15 : 5;
       if (e.c > warm && !(prev > warm)) toast('Temperatura de ' + e.camara + ': ' + e.c.toFixed(1) + ' °C, fuera de rango.', 'bad');
