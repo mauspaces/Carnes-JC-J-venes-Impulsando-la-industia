@@ -108,6 +108,7 @@ class Estado:
         self._dentro = {}           # tag -> camara donde entró (si está dentro)
         self._recientes = deque(maxlen=RECIENTES)
         self._clientes = set()
+        self._n = 0                 # número consecutivo de evento aceptado (id de SSE)
         self._restaurar_bitacora()
 
     def _restaurar_bitacora(self):
@@ -128,6 +129,7 @@ class Estado:
                     if ev["seq"] in vistos:
                         continue
                     vistos.add(ev["seq"])
+                    self._n = max(self._n + 1, ev.get("n", 0))
                     if ev["tipo"] == "paso":
                         tag, cam = ev["tag"], ev["camara"]
                         if ev.get("dir") == "entrada":
@@ -180,6 +182,8 @@ class Estado:
             if seq in vistos:
                 return False
             vistos.add(seq)
+            self._n += 1
+            ev["n"] = self._n
             ev["id"] = f"{disp}:{arr}:{seq}"
             ev["recibido"] = ahora_iso()
             self._actualizar(ev)
@@ -207,11 +211,19 @@ class Estado:
             ev["master"] = self.tags.get(tag)
             ev["tag_conocido"] = ev["master"] is not None
             d = ev.get("dir", "desconocida")
+            antes = self._dentro.get(tag)
             if d == "desconocida":
-                d = "salida" if self._dentro.get(tag) == cam else "entrada"
+                d = "salida" if antes == cam else "entrada"
                 ev["dir"], ev["dir_inferida"] = d, True
             else:
                 ev["dir_inferida"] = False
+            # Lo que no cuadra no se corrige en silencio: se marca para verificación física.
+            if antes and antes != cam:
+                ev["revision"] = f"figuraba dentro de {antes}; su salida de {antes} no se leyó"
+            elif d == "salida" and antes != cam:
+                ev["revision"] = f"salida de {cam} sin entrada registrada"
+            elif d == "entrada" and not ev["dir_inferida"] and antes == cam:
+                ev["revision"] = f"segunda entrada a {cam}; una salida no se leyó"
             if d == "entrada":
                 self._dentro[tag] = cam
             elif self._dentro.get(tag) == cam:
@@ -229,6 +241,11 @@ class Estado:
     @staticmethod
     def _publica(placa):
         return {k: v for k, v in placa.items() if not k.startswith("_")}
+
+    def desde(self, n):
+        """Eventos aceptados con número mayor que n que siguen en memoria (para reconexiones SSE)."""
+        with self._lock:
+            return [ev for ev in self._recientes if ev["n"] > n]
 
     def foto(self):
         with self._lock:
@@ -351,10 +368,21 @@ def crear_manejador(estado):
             self.end_headers()
             q = estado.suscribir()
             try:
+                ultimo = int(self.headers.get("Last-Event-ID", ""))
+            except ValueError:
+                ultimo = None
+            try:
                 self._sse("estado", estado.foto())
+                if ultimo is not None:  # el navegador se reconectó: reenviar lo que se perdió
+                    for ev in estado.desde(ultimo):
+                        self._sse("portal", ev)
+                        ultimo = ev["n"]
                 while True:
                     try:
                         msg = q.get(timeout=15)
+                        n = msg["datos"].get("n") if msg["evento"] == "portal" else None
+                        if n is not None and ultimo is not None and n <= ultimo:
+                            continue  # ya enviado en el reenvío
                         self._sse(msg["evento"], msg["datos"])
                     except queue.Empty:
                         self.wfile.write(b": sigo aqui\n\n")  # evita que se cierre por inactividad
@@ -367,7 +395,8 @@ def crear_manejador(estado):
 
         def _sse(self, evento, datos):
             linea = json.dumps(datos, ensure_ascii=False)
-            self.wfile.write(f"event: {evento}\ndata: {linea}\n\n".encode("utf-8"))
+            ident = f"id: {datos['n']}\n" if evento == "portal" else ""
+            self.wfile.write(f"{ident}event: {evento}\ndata: {linea}\n\n".encode("utf-8"))
             self.wfile.flush()
 
     return Manejador

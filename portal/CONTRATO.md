@@ -97,12 +97,16 @@ A cada evento aceptado el puente le añade:
 | `master` | `"MST-26-000123"` o `null` | Solo en `paso`, sale de `portal/puente/tags.json` |
 | `tag_conocido` | `true` | Solo en `paso`. `false` = tarima sin alta, se manda igual (posible alerta) |
 | `dir_inferida` | `true` | Solo en `paso`, cuando el puente dedujo la dirección |
+| `n` | `118` | Número consecutivo de evento aceptado; continúa tras reiniciar el puente. Es el `id` del SSE |
+| `revision` | `"figuraba dentro de C1; su salida de C1 no se leyó"` | Solo en `paso`, cuando el paso no cuadra con lo registrado: la tarima aparece en otra cámara, sale sin haber entrado o entra dos veces. **Pide verificación física; el puente no corrige el inventario por su cuenta** |
+
+**Límite de la dirección inferida.** Con un solo lector, el puente alterna entrada/salida por tarima. Si una lectura se pierde, la alternancia queda invertida en esa misma cámara y el puente no lo puede notar (solo lo nota si la tarima aparece en otra cámara). Por eso un `paso` con `dir_inferida: true` es una hipótesis: el inventario oficial solo cambia con el escaneo de posición. La dirección confiable requiere dos antenas (exterior e interior) y el orden de lectura; ver `portal/analisis/`.
 
 ## Qué ofrece el puente (para el prototipo, el monitor y Unity)
 
 | Ruta | Qué da |
 |---|---|
-| `GET /api/stream` | Eventos en vivo (Server-Sent Events). Al conectarse llega un `estado` inicial |
+| `GET /api/stream` | Eventos en vivo (Server-Sent Events). Al conectarse llega un `estado` inicial. Cada `portal` lleva `id: n`; si el navegador se reconecta, `EventSource` manda `Last-Event-ID` y el puente reenvía lo que se perdió (de los últimos 200 eventos en memoria) |
 | `GET /api/estado` | Foto actual en JSON: placas (en línea o no), puertas, última temperatura, últimos 200 eventos |
 | `GET /api/tags` | El mapa de tag a master |
 | `GET /monitor` | Página para ver los eventos llegar (para probar el ESP32) |

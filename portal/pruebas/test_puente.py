@@ -53,6 +53,39 @@ class EstadoPuente(unittest.TestCase):
         self.reloj = [0.0]
         self.e = puente.Estado({"04A1B2C3": "MST-26-900001"}, reloj=lambda: self.reloj[0])
 
+    def test_tarima_que_aparece_en_otra_camara_pide_revision(self):
+        self.e.recibir(ev("paso", seq=1, tag="04A1B2C3", camara="C1"))           # entra a C1
+        self.e.recibir(ev("paso", seq=2, tag="04A1B2C3", camara="C2"))           # su salida de C1 no se leyó
+        paso = self.e.foto()["recientes"][-1]
+        self.assertEqual((paso["dir"], paso["camara"]), ("entrada", "C2"))
+        self.assertIn("C1", paso["revision"])
+        self.assertEqual(self.e.foto()["dentro"], {"04A1B2C3": "C2"})
+
+    def test_salida_explicita_sin_entrada_pide_revision(self):
+        self.e.recibir(ev("paso", seq=1, tag="04A1B2C3", dir="salida"))
+        self.assertIn("revision", self.e.foto()["recientes"][-1])
+
+    def test_paso_coherente_no_pide_revision(self):
+        self.e.recibir(ev("paso", seq=1, tag="04A1B2C3"))
+        self.e.recibir(ev("paso", seq=2, tag="04A1B2C3"))
+        self.assertTrue(all("revision" not in p for p in self.e.foto()["recientes"]))
+
+    def test_eventos_numerados_para_recuperar_lo_perdido(self):
+        for s in range(1, 4):
+            self.e.recibir(ev(seq=s))
+        self.e.recibir(ev(seq=3))                                                   # duplicado: no consume número
+        self.assertEqual([x["n"] for x in self.e.foto()["recientes"]], [1, 2, 3])
+        self.assertEqual([x["n"] for x in self.e.desde(1)], [2, 3])
+        self.assertEqual(self.e.desde(3), [])
+
+    def test_numeracion_continua_tras_reinicio(self):
+        with tempfile.TemporaryDirectory() as d:
+            a = puente.Estado({}, bitacora=Path(d))
+            a.recibir([ev(seq=1), ev(seq=2)])
+            b = puente.Estado({}, bitacora=Path(d))
+            b.recibir(ev(seq=3))
+            self.assertEqual(b.foto()["recientes"][-1]["n"], 3)
+
     def test_duplicado_por_reintento_se_ignora(self):
         r1 = self.e.recibir(ev(seq=5))
         r2 = self.e.recibir(ev(seq=5))
@@ -203,6 +236,20 @@ class Http(unittest.TestCase):
         portal = dict(recibidos)["portal"]
         self.assertEqual((portal["master"], portal["dir"]), ("MST-26-900001", "entrada"))
         resp.close()
+
+    def test_reconexion_con_last_event_id_reenvia_lo_perdido(self):
+        self.post([ev("latido", seq=s, dispositivo="http-c") for s in range(1, 4)])
+        ultimo = self.get("/api/estado")[2]
+        n = [x["n"] for x in json.loads(ultimo)["recientes"]][-3:]
+        req = urllib.request.Request(self.base + "/api/stream", headers={"Last-Event-ID": str(n[0])})
+        resp = urllib.request.urlopen(req, timeout=5)
+        ids, evento = [], None
+        while len(ids) < 2:
+            linea = resp.readline().decode("utf-8").rstrip("\n")
+            if linea.startswith("id: "):
+                ids.append(int(linea[4:]))
+        resp.close()
+        self.assertEqual(ids, n[1:])
 
     def test_sirve_monitor_y_prototipo(self):
         st, h, _ = self.get("/monitor")
