@@ -98,17 +98,22 @@ Maquetas diseñadas por el equipo para mostrar cómo se vería UbicaJC en uso. *
 
 ## Anexo H. Fuentes y su nivel de confianza
 
-**Tabla H1.** Fuentes en las que se apoya el reporte. Las referencias principales se contrastaron con registros editoriales, resúmenes y documentación del fabricante. Se distingue su relevancia de la posibilidad de extrapolar los resultados a Carnes JC.
+**Tabla H1.** Relación entre investigación documental y decisiones de ingeniería. Se consultaron registros editoriales y resúmenes, fichas oficiales de normas y documentación técnica disponible. No se afirma haber auditado los textos completos de normas de pago ni haber realizado una revisión sistemática.
 
-| Fuente | Qué aporta | Tipo | Confianza |
+| Área | Referencias | Decisión que fundamentan | Límite de transferencia |
 |---|---|---|---|
-| Eskimo Cold Storage (RFID Journal, 2014) | El caso más parecido: almacén de congelados con lectores RFID en 20 pasillos; costo y ahorro de unos 100,000 USD en cuatro meses | Prensa especializada; cifras de la empresa | Media |
-| DeHoratius y Raman (2008) | 65% de ~370,000 registros de inventario inexactos | Artículo revisado, comercio minorista | Alta |
-| Laniel y Émond (2010) | Lectura RFID a 915 MHz en contenedor refrigerado: 97.6% con vegetales enlatados, 61.9% con carne fresca y 57.1% con pan congelado | Artículo revisado | Alta |
-| Odoo 19, documentación | Lotes con caducidad, FEFO, ubicaciones y paquetes | Documentación del fabricante | Alta |
-| Liu, Ting y Zhou (2008) | Fundamento de Isolation Forest | Congreso IEEE | Alta para el método, no para eficacia local |
+| Exactitud y operación de almacenes | [1], [8], [9], [29] | Verificación física, conteo dirigido y comparación de políticas de surtido | Los porcentajes externos no representan Carnes JC |
+| Caso industrial comparable | [2] | Complementar el WMS con evidencia RFID | Beneficio declarado por otra empresa |
+| Trazabilidad alimentaria | [10], [11], [12], [13] | Identificador logístico, eventos y vínculo con lote | No certifica cumplimiento del prototipo |
+| RFID y cadena fría | [5], [14], [15], [16] | Separar demostración HF de piloto UHF; medir orientación y cobertura | Los estudios en contenedores no validan la cortina real |
+| ERP e interoperabilidad | [3], [4], [7], [26], [27] | Fuente de verdad, permisos e integración por eventos | Versión y módulos de planta no verificados |
+| Persistencia y seguridad | [17], [18] | Registro transaccional, segmentación y controles de acceso | Requisitos industriales aún pendientes |
+| Analítica y pronóstico | [6], [22] | Comparar IA contra regla y evaluar cronológicamente | Experimento sintético, sin eficacia industrial demostrada |
+| Simulación y madurez | [19], [20], [21], [28] | Ley de Little, verificación, eventos discretos y evolución hacia gemelo | Modelo no calibrado con datos reales |
+| Muestreo y sostenimiento | [23], [24], [25] | Incertidumbre de proporciones, PDCA y 8D | Metas de aceptación propuestas |
 
-La evidencia de Eskimo procede de declaraciones de la empresa; el estudio de Laniel y Émond evalúa un contenedor refrigerado, no una cortina de Carnes JC. Ninguna tasa ni ahorro publicado sustituye las mediciones del piloto.
+Se distingue la evidencia experimental de la documentación normativa y comercial. La evidencia de Eskimo procede de declaraciones de la empresa; los estudios de Laniel evalúan contenedores refrigerados, no una cortina de Carnes JC. Ninguna tasa ni ahorro publicado sustituye las mediciones del piloto.
+
 '''
 ia = leer("ia", "resultados.md")
 ia = ia[ia.index("\n") + 1:].replace("## ", "### ").replace("Supuestos: ver `supuestos` en `resultados.json`. ", "")
@@ -140,5 +145,21 @@ uhf = uhf[uhf.index("## Requisitos del portal UHF"):].replace("## ", "### ")
 uhf = "\n## Anexo K. Requisitos de implantación y ensayo RFID\n\n" + uhf
 final = rep + A + C + "\n" + anx.rstrip() + "\n" + G + I + ia + odoo + uhf
 final = final.replace("Seguimiento semanal con PPC y PAER (`anexos.md`)", "Seguimiento semanal con PPC y PAER")
+# IEEE: numerar por la primera aparición en el texto, manteniendo las claves
+# estables en los archivos fuente y las referencias de los anexos.
+principal, resto = final.split("\n## Referencias\n", 1)
+bibliografia, anexos = resto.split("\n## Anexo A.", 1)
+entradas = dict(re.findall(r"(?m)^\[(\d+)\]\s+([^\n]+)", bibliografia))
+orden = list(dict.fromkeys(re.findall(r"\[(\d+)\]", principal + anexos)))
+faltantes = [n for n in orden if n not in entradas]
+sin_citar = [n for n in entradas if n not in orden]
+if faltantes or sin_citar:
+    raise ValueError(f"Referencias inconsistentes: faltantes={faltantes}; sin citar={sin_citar}")
+numeros = {n: str(i + 1) for i, n in enumerate(orden)}
+renumerar = lambda t: re.sub(r"\[(\d+)\]", lambda m: "[" + numeros[m.group(1)] + "]", t)
+final = (renumerar(principal) + "\n## Referencias\n\n" +
+         "\n\n".join("[" + numeros[n] + "] " + entradas[n] for n in orden) +
+         "\n\n## Anexo A." + renumerar(anexos))
 open(os.path.join(raiz, "reporte-pdf.md"), "w", encoding="utf-8").write(final)
+print(f"Referencias IEEE: {len(orden)}; todas citadas.")
 print(len(final.split()), "palabras")
