@@ -1,0 +1,43 @@
+# Portal RFID: de la demostración al piloto industrial
+
+Este documento separa lo que **ya está probado**, lo que **solo está diseñado** y lo que **hay que medir**. No hay ensayo físico todavía.
+
+## Qué está probado y qué no
+
+| Pieza | Estado | Evidencia |
+|---|---|---|
+| Contrato de eventos y puente | Probado en software | 41 pruebas automáticas (`portal/pruebas`) |
+| Firmware ESP32 (uno o dos lectores) | Compila para ESP32 Dev Module | Workflow "Firmware ESP32 UbicaJC" en GitHub Actions; prueba de host que valida cada JSON contra el puente |
+| Gateway UHF → puente | Probado con mensajes simulados | Pruebas `GatewayUHF` (pasadas, dirección por antenas, puerta, temperatura) |
+| Lectura RFID en la cortina, en frío, con carne | **No probado** | Solo literatura; se mide en el piloto |
+| Dirección con dos antenas en planta | **No probado** | Análisis Monte Carlo (`portal/analisis/`), no medición |
+
+## Por qué el RC522 es solo para la demostración
+
+El RC522 trabaja en HF (13.56 MHz, ISO 14443) y lee a unos centímetros: sirve para mostrar el flujo de eventos acercando una tarjeta, no para detectar tarimas que cruzan una cortina. El portal real es **UHF**: EPC Gen2 (ISO 18000-63), banda de 902 a 928 MHz en México, lector fijo con antenas de polarización circular.
+
+## Requisitos del portal UHF (para cotizar)
+
+- **Dos antenas por cortina** (exterior e interior) o dos zonas de lectura: la dirección sale del orden de lectura. Con una sola antena, si se lee el 90 % de los cruces, una cuarta parte de los pasos quedaría con la dirección al revés sin aviso (análisis Monte Carlo); con dos, ninguno, y lo dudoso va a revisión.
+- **Etiquetas para frío** (operación a −25 °C o menos y ciclos de condensación) pegadas por fuera del emplaye de la tarima, lejos de la carne: el agua absorbe la señal UHF. En carga refrigerada se ha reportado 97.6 % de lectura en enlatado contra 61.9 % en carne fresca [Laniel y Émond, 2010].
+- **Etiquetas para metal** si quedan sobre partes metálicas de la tarima o del rack.
+- **Antenas y lector para ambiente frío y húmedo** (IP65 o mejor; verificar rango de temperatura del fabricante) y alimentación por PoE para no llevar contactos a la cortina.
+- **Gateway** que hable el SDK del lector y publique `rfid.read` al puente (`POST /api/lecturas`, ver `CONTRATO.md`), con el mapa de antenas en `portal/puente/antenas.json`.
+- **Respaldo:** la etiqueta master con código de barras sigue siendo el registro oficial; el portal agrega evidencia, no reemplaza el escaneo de posición.
+
+## Ensayo de aceptación propuesto (antes de comprar para todas las cámaras)
+
+En una cortina, con el lector y las etiquetas candidatos, operando en paralelo al proceso actual.
+
+| Variable | Cómo se mide | Criterio de aceptación propuesto |
+|---|---|---|
+| Lectura por pasada | Pasadas leídas ÷ pasadas reales (verdad: hoja de registro o video) | ≥ 99 % con dos antenas |
+| Dirección correcta | Pasos con dirección correcta ÷ pasos leídos | ≥ 95 %; 0 % al revés sin marca de revisión |
+| A revisión | Pasos `desconocida` ÷ pasos leídos | ≤ 5 % (es carga de trabajo del supervisor) |
+| Lecturas falsas | Pasos de etiquetas que no cruzaron (p. ej. tarimas en espera junto a la cortina) | ≤ 1 % |
+| Latencia | Del cruce al evento en el monitor | < 3 s |
+| Eventos perdidos | Campo `perdidos` del puente | 0 en operación normal |
+
+Muestra: 200 pasadas por condición (congelado, fresco y tarima vacía; etiqueta en dos posiciones). Con 200 pasadas, una tasa del 97 % se estima con un margen de ±2.4 puntos (IC 95 %). Si no se cumplen los criterios, se prueba otra posición de etiqueta o antena; si sigue sin cumplirse, el portal no se instala y se queda la parte sin hardware (doble escaneo y conteos dirigidos).
+
+Las cifras de este documento son requisitos propuestos, no resultados. Los precios se cotizan con proveedores.
