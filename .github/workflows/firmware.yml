@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# Una corrida nueva del mismo PR o rama cancela la anterior (el núcleo ESP32 tarda en instalarse).
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   esp32:
     runs-on: ubuntu-latest
