@@ -3,6 +3,8 @@
 Jóvenes Impulsando la Industria 2026 · Reto Carnes JC: Gestión y Administración de Inventarios
 Equipo: Héctor Rafael Esquer Camacho · Mauro Acuña Olivarria · Francisco Efraín Pazos Quintero · Asesor: Jesús Renato Montoya Morales
 
+**Expone: Héctor Rafael Esquer Camacho, en representación del equipo.** El guion habla en plural («nosotros») porque es trabajo de los tres.
+
 Idea que guía todo: **no partimos de una tecnología buscando un problema; partimos de un problema industrial buscando la tecnología adecuada.**
 
 ## 1. Manual rápido de presentación
@@ -42,7 +44,7 @@ Si el tiempo aprieta: acortar la demo a 45 s y decir solo la primera frase de «
 
 ## 3. Guion resumido (palabras clave, para exponer sin leer)
 
-1. Portada — nombres · reto de inventarios · UbicaJC.
+1. Portada — Héctor, en representación de Mauro y Francisco · asesor · reto de inventarios · UbicaJC.
 2. Pregunta — ¿de qué sirve saber cuánto, si no sabemos dónde? · confiabilidad, búsqueda, trazabilidad.
 3. Proceso (video) — canaleras · gancho · escáner en recepción · corte azul · vacío · embalaje rojo · 2 etiquetadores · tarima con master · la diferencia nace al mover sin registrar.
 4. Problema — «no está» · búsqueda a −18 °C · lote equivocado · trazabilidad rota.
@@ -62,11 +64,11 @@ Si el tiempo aprieta: acortar la demo a 45 s y decir solo la primera frase de «
 
 ### 1. Portada  ·  0:15
 
-**Objetivo:** Presentarnos y nombrar el reto.  
+**Objetivo:** Presentarse en representación del equipo y nombrar el reto.  
 **Señalar:** Nombre UbicaJC y lema.  
 **Transición:** “Empezamos con una pregunta.”
 
-Buenas tardes. Somos Héctor, Mauro y Francisco, del Tecnológico de Hermosillo, con nuestro asesor Jesús Renato Montoya. Les presentamos UbicaJC, nuestra propuesta para el reto de gestión de inventarios de Carnes JC.
+Buenas tardes. Mi nombre es Héctor Esquer y presento en representación de mi equipo, Mauro Acuña y Francisco Pazos, y de nuestro asesor, Jesús Renato Montoya, del Tecnológico de Hermosillo. Les presentamos UbicaJC, nuestra propuesta para el reto de gestión de inventarios de Carnes JC.
 
 ### 2. ¿De qué sirve saber cuánto hay si no sabemos dónde está?  ·  0:25
 
