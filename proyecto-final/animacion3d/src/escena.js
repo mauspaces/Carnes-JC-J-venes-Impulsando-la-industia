@@ -5,6 +5,7 @@ export const COLORES = {
   rojo: 0xab1a2d, vino: 0x7a1121, hielo: 0xcfe0ee, fresco: 0xd9e8d3, azul: 0x1e6fb8,
   suelo: 0xf2efea, nave: 0xf1ede7, anden: 0xefe5d4, muro: 0xfbfaf8, tinta: 0x1f1b1a,
   acero: 0x7d8a97, viga: 0x9aa6b2, inox: 0xc3cad0, carton: 0xd6bf98, tarima: 0xb08a5a, canal: 0xc98b84,
+  antracita: 0x34383e, gris: 0x8d8a86, ambar: 0xc59b39, panel: 0xf5f6f6, pvc: 0xb9d0de,
 };
 
 // Según el plano: cada cámara es un pasillo con una línea de racks a cada lado (8 o 16 racks por lado);
@@ -100,9 +101,9 @@ export function crearPlanta(THREE, { camaras, rfid = false }) {
   // Cámaras C1..C5 en fila al sur del pasillo; cuartos R1-R3 junto a C1 (como en el plano)
   for (let k = 0; k < 3; k++) { const z0 = Z_CAM + k * 5.4; rect(50.3, 55.7, z0, z0 + 5.4); piso(COLORES.hielo, 50.3, 55.7, z0, z0 + 5.4, 0.03); }
   etiquetas.push({ texto: 'R1 · R2 · R3', pos: [53, 3.5, Z_CAM + 8], zona: 'cuartos' });
-  const postesP = [], vigasP = [];
+  const postesP = [], vigasFrente = [], vigasFondo = [], diagonales = [], placas = [], guardas = [];
   let x = 56;
-  const inicioRack = {};
+  const inicioRack = {}, cortinas = [];
   for (const [cam, { racks, tipo }] of Object.entries(camaras)) {
     const porLado = racks / 2, largoL = porLado * PASO;
     const [x0, x1, z1] = [x, x + ANCHO_CAM, Z_RACK + largoL + 0.6];
@@ -110,6 +111,7 @@ export function crearPlanta(THREE, { camaras, rfid = false }) {
     piso(tipo === 'cong' ? COLORES.hielo : COLORES.fresco, x0, x1, Z_CAM, z1, 0.03);
     const cx = (x0 + x1) / 2;
     rect(x0, x1, Z_CAM, z1, CORTE, [[cx - 1.6, cx + 1.6]]);
+    cortinas.push(cx);
     bloque(tipo === 'cong' ? 0x2c5a80 : 0x3f6b36, cx - 1.8, cx + 1.8, 3.9, 4.3, Z_CAM, Z_CAM + 0.3); // dintel
     bloque(COLORES.muro, cx - 2.0, cx - 1.6, 0, 4.3, Z_CAM, Z_CAM + 0.3); bloque(COLORES.muro, cx + 1.6, cx + 2.0, 0, 4.3, Z_CAM, Z_CAM + 0.3);
     puertas.set(cam, new THREE.Vector3(cx, 0, 54.5));
@@ -137,8 +139,15 @@ export function crearPlanta(THREE, { camaras, rfid = false }) {
     }
     inicioRack[cam] = { x0, cx, porLado, lineas };
     for (const lx of lineas) {
-      for (let k = 0; k <= porLado; k++) for (let j = 0; j <= 3; j++) postesP.push([lx + j * SLOT, Z_RACK + k * PASO]);
-      for (let n = 0; n < 5; n++) for (let j = 0; j <= 3; j++) vigasP.push([lx + j * SLOT, n * NIVEL + 0.15, largoL]);
+      const jPasillo = lx < cx ? 3 : 0; // poste del lado del pasillo central
+      for (let k = 0; k <= porLado; k++) {
+        const z = Z_RACK + k * PASO;
+        for (let j = 0; j <= 3; j++) { postesP.push([lx + j * SLOT, z]); placas.push([lx + j * SLOT, z]); }
+        guardas.push([lx + jPasillo * SLOT, z]);
+        // Marco: diagonales en zigzag entre postes consecutivos (solo visual; no cambia posiciones ni capacidad).
+        for (let j = 0; j < 3; j++) for (let d = 0; d < 5; d++) diagonales.push([lx + j * SLOT, z, d]);
+      }
+      for (let n = 0; n < 5; n++) for (let j = 0; j <= 3; j++) (j === jPasillo ? vigasFrente : vigasFondo).push([lx + j * SLOT, n * NIVEL + 0.15, largoL]);
     }
     etiquetas.push({ texto: cam, pos: [cx, 9.4, Z_CAM + 2], zona: cam, clase: tipo });
     x = x1 + 0.3;
@@ -155,12 +164,31 @@ export function crearPlanta(THREE, { camaras, rfid = false }) {
     malla.receiveShadow = true;
     grupo.add(malla);
   }
-  const acero = mat(COLORES.acero, { roughness: 0.6, metalness: 0.3 });
-  const postes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, ALTO_RACK, 0.09).translate(0, ALTO_RACK / 2, 0), acero, postesP.length);
-  postesP.forEach(([px, pz], i) => postes.setMatrixAt(i, m4.makeTranslation(px, 0, pz)));
-  const vigas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.12, 1).translate(0, 0, 0.5), mat(COLORES.viga, { roughness: 0.6, metalness: 0.3 }), vigasP.length);
-  vigasP.forEach(([px, py, l], i) => vigas.setMatrixAt(i, m4.makeScale(1, 1, l).setPosition(px, py, Z_RACK)));
-  for (const m of [postes, vigas]) { m.castShadow = true; m.receiveShadow = true; grupo.add(m); }
+  // Racks: postes antracita, larguero del pasillo en vino (lectura rápida de cada línea), interiores gris cálido.
+  const metal = (c) => mat(c, { roughness: 0.48, metalness: 0.55 });
+  const instancias = (geo, material, lista, poner, sombra = true) => {
+    const m = new THREE.InstancedMesh(geo, material, lista.length);
+    lista.forEach((d, i) => m.setMatrixAt(i, poner(d)));
+    m.castShadow = sombra; m.receiveShadow = true; grupo.add(m); return m;
+  };
+  instancias(new THREE.BoxGeometry(0.09, ALTO_RACK, 0.09).translate(0, ALTO_RACK / 2, 0), metal(COLORES.antracita), postesP, ([px, pz]) => m4.makeTranslation(px, 0, pz));
+  const viga = new THREE.BoxGeometry(0.07, 0.13, 1).translate(0, 0, 0.5);
+  instancias(viga, metal(COLORES.vino), vigasFrente, ([px, py, l]) => m4.makeScale(1, 1, l).setPosition(px, py, Z_RACK));
+  instancias(viga, metal(COLORES.gris), vigasFondo, ([px, py, l]) => m4.makeScale(1, 1, l).setPosition(px, py, Z_RACK));
+  const tramo = ALTO_RACK / 5, largoDiag = Math.hypot(SLOT, tramo), angDiag = Math.atan2(tramo, SLOT);
+  const rz = new THREE.Matrix4();
+  instancias(new THREE.BoxGeometry(1, 0.035, 0.035).translate(0.5, 0, 0), metal(COLORES.antracita), diagonales, ([px, pz, d]) => {
+    const sube = d % 2 === 0;
+    rz.makeRotationZ(sube ? angDiag : -angDiag).scale(new THREE.Vector3(largoDiag, 1, 1));
+    return m4.makeTranslation(px, d * tramo + (sube ? 0.2 : tramo), pz).multiply(rz);
+  }, false);
+  instancias(new THREE.BoxGeometry(0.2, 0.025, 0.2), mat(0x2a2c30), placas, ([px, pz]) => m4.makeTranslation(px, 0.04, pz), false);
+  instancias(new THREE.BoxGeometry(0.24, 0.45, 0.24).translate(0, 0.225, 0), mat(COLORES.ambar, { roughness: 0.55 }), guardas, ([px, pz]) => m4.makeTranslation(px, 0, pz));
+  // Cortina de tiras de PVC en cada puerta de cámara (traslúcida: el montacargas se ve al cruzar).
+  const tiras = [];
+  for (const cx of cortinas) for (let k = 0; k < 12; k++) tiras.push(cx - 1.5 + k * 0.273);
+  const pvc = new THREE.MeshStandardMaterial({ color: COLORES.pvc, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+  instancias(new THREE.BoxGeometry(0.3, 3.7, 0.012).translate(0, 0.15 + 1.85, Z_CAM + 0.15), pvc, tiras, (tx) => m4.makeTranslation(tx, 0, 0), false);
 
   // rack r: lado izquierdo si r < porLado; slot 0 es la tarima junto al pasillo, 2 la del fondo
   const posicionRack = (cam, rack, nivel, slot) => {

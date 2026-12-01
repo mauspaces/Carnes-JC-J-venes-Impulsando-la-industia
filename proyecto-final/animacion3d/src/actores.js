@@ -8,6 +8,7 @@ const ESTACIONES = [[53.6, 35.5], [53.6, 41.5]]; // embalaje
 const ESPERA = [57.5, 49.5];
 const ESTACIONAMIENTO = [[64, 53.2], [69, 53.2]];
 const Z_PASILLO = 54.2;
+const ZONA_A = 1.1, ZONA_B = 1.7;  // centro de cada zona de lectura respecto al umbral (m); visual
 
 // Tarima de madera con su carga de cajas master envuelta en película (textura dibujada aquí mismo).
 export function geometriaTarima(THREE, mergeGeometries) {
@@ -105,28 +106,40 @@ export function crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid 
       puntos: [...rutaRack(s.cam, t.p).reverse(), [carril, Z_PASILLO], [carril, 50.5 - Math.floor(k / 4) * 1.5]] });
   });
   const asignados = asignarViajes(viajes, 2);
+  const cruces = [];
+  // Minuto en que la tarima pisa la zona A (afuera) y la B (adentro) de su cámara, muestreando la ruta.
+  const Z_A = planta.Z_CAM - ZONA_A, Z_B = planta.Z_CAM + ZONA_B;
+  if (rfid) for (const vj of asignados) {
+    const d = planta.puertas.get(vj.cam); let tA = null, tB = null;
+    for (let f = 0; f <= 1; f += 0.0025) {
+      const [x, z] = enRuta(vj.puntos, f);
+      if (Math.abs(x - d.x) > 1.6) continue;
+      const t = vj.ini + f * (vj.fin - vj.ini);
+      if (tA === null && Math.abs(z - Z_A) < 0.62) tA = t;
+      if (tB === null && Math.abs(z - Z_B) < 0.62) tB = t;
+    }
+    if (tA !== null && tB !== null) cruces.push({ cam: vj.cam, tA, tB, dir: tA < tB ? 'entrada' : 'salida' });
+  }
 
   // ---- Montacargas ----
-  const montacargas = [0, 1].map(() => {
-    const g = new THREE.Group();
-    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.25, 1.9).translate(0, 0.75, -0.25), new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.55 }));
-    const techo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 1.2).translate(0, 2.2, -0.1), new THREE.MeshStandardMaterial({ color: COLORES.vino, roughness: 0.5 }));
-    const mastil = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.6, 0.12).translate(0, 1.3, 0.75), cuerpo.material);
-    // Ruedas, protección de cabina y horquillas: geometría combinada para no multiplicar draw calls.
-    const ruedas = [];
-    for (const x of [-.60,.60]) for (const z of [-.82,.52]) ruedas.push(new THREE.CylinderGeometry(.34,.34,.18,16).rotateZ(Math.PI/2).translate(x,.34,z));
-    const tren = new THREE.Mesh(mergeGeometries(ruedas), new THREE.MeshStandardMaterial({color:0x252524,roughness:.93}));
-    const perfiles = [];
-    for (const x of [-.46,.46]) {
-      perfiles.push(new THREE.BoxGeometry(.075,1.15,.075).translate(x,1.59,.4));
-      perfiles.push(new THREE.BoxGeometry(.075,1.15,.075).translate(x,1.59,-.57));
-      perfiles.push(new THREE.BoxGeometry(.11,.07,1.12).translate(x,.18,1.25));
-    }
-    const guardas = new THREE.Mesh(mergeGeometries(perfiles), new THREE.MeshStandardMaterial({color:0x747c83,metalness:.35,roughness:.58}));
-    for (const m of [cuerpo, techo, mastil, tren, guardas]) g.add(m);
-    grupo.add(g);
-    return g;
+  const montacargas = [0, 1].map(() => crearMontacargas(THREE, mergeGeometries, rfid));
+  montacargas.forEach((m) => grupo.add(m.grupo));
+
+  // Ruta del viaje en curso, punteada sobre el piso (vino = referencia, azul = UbicaJC).
+  const rutas = [0, 1].map(() => {
+    const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: rfid ? COLORES.azul : COLORES.vino, dashSize: 0.7, gapSize: 0.45, transparent: true, opacity: 0.85 }));
+    l.frustumCulled = false; l.visible = false; grupo.add(l); return l;
   });
+  const fijarRuta = (k, vj) => {
+    const l = rutas[k];
+    if (!vj) { l.visible = false; l.userData.vj = null; return; }
+    l.visible = true;
+    if (l.userData.vj === vj) return;
+    l.userData.vj = vj;
+    l.geometry.dispose();
+    l.geometry = new THREE.BufferGeometry().setFromPoints(vj.puntos.map(([x, z]) => new THREE.Vector3(x, 0.09, z)));
+    l.computeLineDistances();
+  };
 
   // ---- Canales (120) ----
   const canales = new Map();
@@ -147,19 +160,19 @@ export function crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid 
   huellas.count = 0; grupo.add(huellas);
 
   const camarasL = Object.keys(datos.camaras);
-  let portales = null, ondas = null;
+  // Portal de dos zonas (solo UbicaJC + RFID): A afuera, B adentro. La dirección sale del orden de lectura
+  // (firmware y puente: A→B entrada, B→A salida). El cruce es evidencia: la posición se confirma escaneando el rack.
+  let zonasRFID = null;
   if (rfid) {
-    const arco = [new THREE.BoxGeometry(0.22, 4.6, 0.22).translate(-2.3, 2.3, 0), new THREE.BoxGeometry(0.22, 4.6, 0.22).translate(2.3, 2.3, 0),
-      new THREE.BoxGeometry(4.82, 0.26, 0.26).translate(0, 4.6, 0)];
-    portales = new THREE.InstancedMesh(mergeGeometries(arco), new THREE.MeshBasicMaterial({ color: 0xffffff }), camarasL.length);
-    ondas = new THREE.InstancedMesh(new THREE.RingGeometry(0.92, 1, 64).rotateX(-Math.PI / 2).translate(0, 0.07, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), camarasL.length);
-    grupo.add(portales, ondas);
+    zonasRFID = ['A', 'B'].map((letra) => {
+      const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.1, 1.25).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: texturaZona(THREE, letra), transparent: true, depthWrite: false }), camarasL.length);
+      m.renderOrder = 2; grupo.add(m); return m;
+    });
   }
-  const dim = new THREE.Color(0x8fb4d6), vivo = new THREE.Color(COLORES.azul), piso = new THREE.Color(0xe9e6e0);
+  const vivo = new THREE.Color(COLORES.azul), ambar = new THREE.Color(COLORES.ambar), piso = new THREE.Color(0xe9e6e0);
 
   // ---- Estado en tMin ----
   const acostado = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, Math.PI / 2, 'XYZ'));
-  const lecturas = Object.fromEntries(camarasL.map((c) => [c, 0]));
   function actualizar(tMin) {
     const alertas = [];
     // canales: descarga (recepción→corte), cola colgada en canaleras, mesa de corte (11 min) y vacío
@@ -180,7 +193,7 @@ export function crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid 
     // captura en recepción: Hoy es triple, con UbicaJC es una lectura con escáner
     if (listaC.some((c) => tMin >= c.recepcion && tMin < c.corte + 20)) alertas.push(rfid
       ? { texto: 'Una captura con escáner', pos: [11, 6.5, 26], clase: 'rfid' }
-      : { texto: 'Captura en Odoo, hoja y Excel', pos: [11, 6.5, 26], clase: 'alerta' });
+      : { texto: 'Referencia: 3 capturas por canal (supuesto)', pos: [11, 6.5, 26], clase: 'alerta' });
     // tarimas del día
     deHoy.forEach((c, i) => {
       const { embalaje, espera } = porId.get(c.id);
@@ -200,32 +213,34 @@ export function crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid 
       if (vj.tipo === 'sale' && tMin > vj.fin) { if (tMin > vj.fin + 45) esconder(inv, vj.inv); else { const [x, z] = vj.puntos.at(-1); poner(inv, vj.inv, x, 0, z); } }
       if (vj.tipo === 'entra' && tMin < vj.ini && tMin >= porId.get(deHoy[vj.i].id).espera.t) poner(hoy, vj.i, ESPERA[0], 0, ESPERA[1]);
     }
-    montacargas.forEach((g, k) => {
+    montacargas.forEach(({ grupo: g, alzar }, k) => {
       const vj = ocupado[k];
-      if (!vj) { g.position.set(ESTACIONAMIENTO[k][0], 0, ESTACIONAMIENTO[k][1]); g.rotation.y = Math.PI; return; }
+      fijarRuta(k, vj);
+      if (!vj) { g.position.set(ESTACIONAMIENTO[k][0], 0, ESTACIONAMIENTO[k][1]); g.rotation.y = Math.PI; alzar(0); return; }
       const f = (tMin - vj.ini) / Math.max(vj.fin - vj.ini, 0.01);
       const [x, z, ang] = enRuta(vj.puntos, f);
       const final = vj.tipo === 'entra' ? vj.y : 0, inicial = vj.tipo === 'sale' ? vj.y0 : 0;
       const y = vj.tipo === 'entra' ? (f > 0.88 ? final * Math.min(1, (f - 0.88) / 0.1) : 0) : (f < 0.1 ? inicial * (1 - f / 0.1) : 0);
-      g.position.set(x - Math.sin(ang) * 1.45, 0, z - Math.cos(ang) * 1.45); g.rotation.y = ang;
+      g.position.set(x - Math.sin(ang) * 1.45, 0, z - Math.cos(ang) * 1.45); g.rotation.y = ang; alzar(y);
       if (vj.tipo === 'entra') poner(hoy, vj.i, x, y + 0.12, z, ang); else poner(inv, vj.inv, x, y + 0.12, z, ang);
-      // portal RFID: lectura al cruzar la puerta
-      const d = planta.puertas.get(vj.cam);
-      const cerca = Math.hypot(x - d.x, z - (planta.Z_CAM + 0.2));
-      if (portales && cerca < 2.5) lecturas[vj.cam] = Math.max(lecturas[vj.cam], 1);
     });
     hoy.instanceMatrix.needsUpdate = true; inv.instanceMatrix.needsUpdate = true;
 
-    if (portales) camarasL.forEach((cam, i) => {
-      const d = planta.puertas.get(cam), a = lecturas[cam];
-      poner(portales, i, d.x, 0, planta.Z_CAM + 0.15);
-      portales.setColorAt(i, color.copy(dim).lerp(vivo, a));
-      poner(ondas, i, d.x, 0, planta.Z_CAM + 2, 0, v.clone().setScalar(1.2 + (1 - a) * 5));
-      ondas.setColorAt(i, color.copy(vivo).lerp(piso, 1 - a));
-      if (a > 0.3) alertas.push({ texto: 'Leída en puerta', pos: [d.x, 6.2, planta.Z_CAM], clase: 'rfid' });
-      lecturas[cam] *= 0.9;
-    });
-    if (portales) { for (const m of [portales, ondas]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+    if (zonasRFID) {
+      const brillo = (t) => (t === null || tMin < t ? 0 : Math.max(0, 1 - (tMin - t) / 2.5));
+      camarasL.forEach((cam, i) => {
+        const d = planta.puertas.get(cam);
+        const ult = cruces.filter((c) => c.cam === cam && Math.min(c.tA, c.tB) <= tMin).at(-1) ?? null;
+        const [a, b] = ult ? [brillo(ult.tA), brillo(ult.tB)] : [0, 0];
+        poner(zonasRFID[0], i, d.x, 0.075, planta.Z_CAM - ZONA_A);
+        poner(zonasRFID[1], i, d.x, 0.075, planta.Z_CAM + ZONA_B);
+        zonasRFID[0].setColorAt(i, color.copy(ambar).lerp(piso, 0.55 * (1 - a)));
+        zonasRFID[1].setColorAt(i, color.copy(vivo).lerp(piso, 0.55 * (1 - b)));
+        const fin = ult && Math.max(ult.tA, ult.tB);
+        if (ult && tMin - fin < 7) alertas.push({ texto: tMin < fin ? `Zona ${ult.tA < ult.tB ? 'A' : 'B'} leyó · esperando la otra` : `${ult.dir === 'entrada' ? 'Entrada A→B' : 'Salida B→A'} · confirmar con escaneo`, pos: [d.x, 4.9, planta.Z_CAM], clase: 'rfid', clave: `rf${cam}` });
+      });
+      for (const m of zonasRFID) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+    }
 
     // búsqueda por ubicación fantasma
     const b = ev.find((e) => e.tipo === 'busqueda' && tMin >= e.t && tMin < e.t + e.min);
@@ -243,5 +258,48 @@ export function crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid 
     } else huellas.count = 0;
     return alertas;
   }
-  return { grupo, actualizar };
+  return { grupo, actualizar, cruces };
+}
+
+// Zona de lectura del portal: recuadro con su letra (A afuera, B adentro); el color lo da cada instancia.
+function texturaZona(THREE, letra) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 104;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, 256, 104);
+  g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(4, 4, 248, 96);
+  g.fillStyle = '#fff'; g.font = '800 68px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letra, 128, 56);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+// Montacargas contrabalanceado: chasís vino, contrapeso y mástil antracita, guarda superior, horquillas y
+// baliza. El carro con las horquillas sube con la tarima (alzar). Pocas mallas: geometría combinada por material.
+function crearMontacargas(THREE, mergeGeometries, rfid) {
+  const g = new THREE.Group();
+  const caja = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const malla = (geos, color, extra = {}) => {
+    const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.15, ...extra }));
+    m.castShadow = true; g.add(m); return m;
+  };
+  malla([caja(1.12, 0.62, 1.55, 0, 0.62, -0.2), caja(1.0, 0.1, 0.5, 0, 1.1, -0.55)], COLORES.vino);                  // chasís y capó
+  malla([caja(1.16, 0.75, 0.42, 0, 0.72, -1.12), caja(0.36, 0.42, 0.42, 0, 1.06, -0.62),                          // contrapeso y asiento
+    caja(0.12, 0.55, 0.12, 0, 1.2, 0.18), ...[[-.5, .3], [.5, .3], [-.5, -.95], [.5, -.95]].map(([x, z]) => caja(0.07, 1.25, 0.07, x, 1.55, z)),
+    caja(1.08, 0.06, 1.35, 0, 2.18, -0.33)], COLORES.antracita, { metalness: 0.45 });                            // volante, guarda superior
+  const ruedas = [];
+  for (const x of [-0.56, 0.56]) for (const z of [-0.85, 0.42]) ruedas.push(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 18).rotateZ(Math.PI / 2).translate(x, 0.3, z));
+  malla(ruedas, 0x1f1f1f, { roughness: 0.9, metalness: 0 });
+  malla([caja(0.1, 2.5, 0.12, -0.38, 1.3, 0.72), caja(0.1, 2.5, 0.12, 0.38, 1.3, 0.72), caja(0.86, 0.08, 0.1, 0, 2.5, 0.72)], 0x2b2e33, { metalness: 0.5 }); // mástil fijo
+  const baliza = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 12).translate(0, 2.27, -0.8), new THREE.MeshBasicMaterial({ color: 0xf0a53a }));
+  g.add(baliza);
+  // Luz azul de seguridad proyectada al frente (práctica común en montacargas; ayuda a seguirlo en la vista)
+  const punto = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20).rotateX(-Math.PI / 2).translate(0, 0.06, 3.1), new THREE.MeshBasicMaterial({ color: rfid ? COLORES.azul : 0x4a7fb5, transparent: true, opacity: 0.55, depthWrite: false }));
+  g.add(punto);
+  const carro = new THREE.Group();
+  const horq = new THREE.Mesh(mergeGeometries([caja(0.9, 0.55, 0.06, 0, 0.42, 0.8), caja(0.12, 0.045, 1.1, -0.28, 0.12, 1.35), caja(0.12, 0.045, 1.1, 0.28, 0.12, 1.35)]),
+    new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.45, metalness: 0.6 }));
+  horq.castShadow = true; carro.add(horq);
+  const interior = new THREE.Mesh(caja(0.62, 2.4, 0.08, 0, 1.2, 0.76), horq.material); // mástil interior (se extiende)
+  g.add(carro, interior);
+  const alzar = (y) => { carro.position.y = y; interior.position.y = Math.max(0, y - 1.2); };
+  return { grupo: g, alzar };
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { cargarDatos, tarimasEn, equilibrio } from './datos.js';
 import { crearPlanta } from './escena.js';
 import { crearActores } from './actores.js';
@@ -24,12 +25,15 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.NeutralToneMapping;
 document.body.prepend(renderer.domElement);
+// Entorno neutro (sin archivos externos) para que el acero de racks y montacargas tenga reflejos suaves.
+const entorno = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
 function crearMundo(esc, rfid) {
   const escena = new THREE.Scene();
   escena.background = new THREE.Color(0xf6f3ef); // tras el tone mapping queda en #F3F0EB, el papel del HUD
   escena.fog = new THREE.Fog(0xf6f3ef, 220, 480);
-  escena.add(new THREE.HemisphereLight(0xffffff, 0xe2ddd5, 1.75));
+  escena.environment = entorno; escena.environmentIntensity = 0.35;
+  escena.add(new THREE.HemisphereLight(0xffffff, 0xe2ddd5, 1.45));
   const sol = new THREE.DirectionalLight(0xffffff, 2.4);
   sol.position.set(-10, 120, 90); sol.target.position.set(65, 0, 45);
   sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096);
@@ -122,13 +126,17 @@ function etiquetasVista(mundo, x0, ancho, alto, conZonas, sufijo) {
   lista.forEach((e, i) => {
     proy.fromArray(e.pos).project(cam);
     const ok = proy.z < 1 && Math.abs(proy.x) < 0.96 && Math.abs(proy.y) < 0.9;
-    etiqueta(`${sufijo}${e.clase === 'alerta' || e.clase === 'rfid' ? e.clase + e.pos[0].toFixed(0) : i}`, e.texto, e.clase, x0 + (proy.x + 1) / 2 * ancho, (1 - proy.y) / 2 * alto, ok);
+    etiqueta(`${sufijo}${e.clave ?? (e.clase === 'alerta' || e.clase === 'rfid' ? e.clase + e.pos[0].toFixed(0) : i)}`, e.texto, e.clase, x0 + (proy.x + 1) / 2 * ancho, (1 - proy.y) / 2 * alto, ok);
+    const el = pool.get(`${sufijo}${e.clave ?? i}`);
+    if (el && datos.camaras[e.zona]) el.dataset.zona = e.zona;
   });
 }
 
 // ---------- Estado y render ----------
 let foto = null;
 let s = 0, reproduciendo = true, libre = false, tLibre = 300, ultimo = performance.now();
+let velocidad = 1, vistaLibre = 'dividida', vuelo = null;
+const VELOCIDADES = [0.5, 1, 2, 4];
 // Las sombras son de la planta (estática): se calculan una vez por mundo.
 function dibujar(m) {
   renderer.shadowMap.needsUpdate = !m.sombraLista; m.sombraLista = true;
@@ -136,14 +144,22 @@ function dibujar(m) {
 }
 function render() {
   const w = innerWidth, h = innerHeight;
-  const e = foto ? { modo: foto.modo || 'una', tMin: foto.tMin, zonas: foto.zonas } : libre ? { modo: 'dividida', tMin: tLibre } : escenaEn(s, K, datos.supuestos);
+  const e = foto ? { modo: foto.modo || 'una', tMin: foto.tMin, zonas: foto.zonas, mundo: foto.mundo ?? 0 }
+    : libre ? { modo: vistaLibre === 'dividida' ? 'dividida' : 'una', mundo: vistaLibre === 'S3' ? 1 : 0, tMin: tLibre, zonas: true }
+      : escenaEn(s, K, datos.supuestos);
   const tMin = e.tMin;
   for (const m of mundos) m.alertas = m.actores.actualizar(tMin);
   resalte.visible = pines.visible = (e.modo === 'dividida' || libre) && tMin >= T_CONTEO;
   if (resalte.visible) mundos[1].alertas.push({ texto: `Contar hoy: ${enRack.length} posiciones (lista del modelo, simulada)`, pos: [enRack[0][0], enRack[0][1] + 3, enRack[0][2]], clase: 'rfid' });
   if (foto) { cam.position.fromArray(foto.pos); cam.lookAt(...foto.mira); }
   else if (!libre) { const c = camaraEn(s); cam.position.fromArray(c.pos); cam.lookAt(...c.mira); controles.target.fromArray(c.mira); }
-  else controles.update();
+  else if (vuelo) {
+    const u = Math.min(1, (performance.now() - vuelo.t0) / vuelo.dur), k = u * u * (3 - 2 * u);
+    cam.position.lerpVectors(vuelo.desde.pos, vuelo.hasta.pos, k);
+    controles.target.lerpVectors(vuelo.desde.mira, vuelo.hasta.mira, k);
+    cam.lookAt(controles.target);
+    if (u >= 1) vuelo = null;
+  } else controles.update();
   pool.forEach((el) => { el.dataset.usada = ''; });
   const dividida = e.modo === 'dividida';
   renderer.setScissorTest(dividida);
@@ -157,7 +173,7 @@ function render() {
   } else {
     cam.aspect = w / h; cam.updateProjectionMatrix();
     renderer.setViewport(0, 0, w, h);
-    const m = mundos[foto?.mundo ?? 0];
+    const m = mundos[e.mundo ?? 0];
     dibujar(m);
     etiquetasVista(m, 0, w, h, e.zonas, 'm0');
   }
@@ -172,6 +188,8 @@ function render() {
   if (dividida) { pintarKpis('kpisIzq', 'S0', tMin); pintarKpis('kpisDer', 'S3', tMin); }
   $('reloj').firstChild.textContent = reloj(tMin);
   $('avance').style.width = `${(libre ? tLibre / datos.diaMin : s / DURACION) * 100}%`;
+  $('pista').setAttribute('aria-valuenow', Math.round(libre ? tLibre : s));
+  document.body.classList.toggle('explorando', libre); document.body.classList.toggle('dividida', dividida);
   const r = $('relato'), or = e.relato && !libre ? Math.min(entra(local - 0.3), entra(resta)) : 0;
   r.style.opacity = or; r.style.transform = `translateY(${(1 - or) * 14}px)`;
   if (e.relato) { r.querySelector('h3').textContent = e.relato[0]; r.querySelector('p').textContent = e.relato[1]; }
@@ -181,28 +199,79 @@ function render() {
 function cuadro(ahora) {
   const dt = Math.min((ahora - ultimo) / 1000, 0.1); ultimo = ahora;
   if (reproduciendo) {
-    if (libre) tLibre = (tLibre + dt * 12) % datos.diaMin;
-    else s = (s + dt) % DURACION;
+    if (libre) tLibre = (tLibre + dt * 12 * velocidad) % datos.diaMin;
+    else s = (s + dt * velocidad) % DURACION;
   }
   render();
   requestAnimationFrame(cuadro);
 }
 
 // Controles
-const btnPlay = $('btnPlay'), btnVista = $('btnVista');
-const alternar = () => { reproduciendo = !reproduciendo; btnPlay.textContent = reproduciendo ? 'Pausa' : 'Reproducir'; };
+const btnPlay = $('btnPlay'), btnVista = $('btnVista'), btnVel = $('btnVel');
+const alternar = () => { reproduciendo = !reproduciendo; btnPlay.textContent = reproduciendo ? 'Pausa' : 'Reproducir'; btnPlay.setAttribute('aria-pressed', String(!reproduciendo)); };
 btnPlay.onclick = alternar;
-btnVista.textContent = 'Explorar';
-btnVista.onclick = () => { libre = !libre; controles.enabled = libre; btnVista.textContent = libre ? 'Recorrido' : 'Explorar'; };
-$('pista').onclick = (ev) => {
-  const f = ev.offsetX / ev.currentTarget.clientWidth;
-  if (libre) tLibre = f * datos.diaMin; else s = f * DURACION;
+btnVel.onclick = () => { velocidad = VELOCIDADES[(VELOCIDADES.indexOf(velocidad) + 1) % VELOCIDADES.length]; btnVel.textContent = `${velocidad}×`; };
+
+// Vistas predefinidas (modo Explorar) y vuelo suave entre ellas.
+const VISTAS = {
+  planta: [[-20, 150, 205], [66, 0, 38]], recepcion: [[-8, 58, 72], [18, 0, 20]], procesos: [[44, 50, 96], [52, 0, 40]],
+  camaras: [[89, 120, 150], [89, 0, 64]], puertas: [[56, 33, 37], [66.5, 0, 58.5]],
 };
+function volar(pos, mira, dur = 1200) {
+  vuelo = { desde: { pos: cam.position.clone(), mira: controles.target.clone() }, hasta: { pos: new THREE.Vector3(...pos), mira: new THREE.Vector3(...mira) }, t0: performance.now(), dur };
+}
+const NOMBRE_CAM = { C1: 'Congelado nacional', C2: 'Fresco nacional', C3A: 'Conservación de congelado', C3B: 'Conservación de congelado', C4: 'Conservación de congelado', C5: 'Conservación de fresco' };
+function ficha(zona) {
+  const el = $('ficha');
+  if (!zona) {
+    const racks = Object.values(datos.camaras).reduce((a, c) => a + c.racks, 0);
+    el.innerHTML = `<h4>Capacidad interpretada del plano</h4><p><b>6</b> cámaras · <b>${racks}</b> racks · <b>${racks * 5}</b> niveles · <b>${(racks * 15).toLocaleString('es-MX')}</b> plazas teóricas (3 tarimas por nivel).</p>
+      <p class="mini">El demostrador web identifica rack y nivel (${racks * 5}); esta vista dibuja las 3 plazas. Ocupación dibujada: ilustrativa (ley de Little del modelo). Capacidad efectiva y dimensiones: por confirmar con Carnes JC.</p>`;
+    return;
+  }
+  const c = datos.camaras[zona];
+  el.innerHTML = `<h4>${zona} · ${NOMBRE_CAM[zona] ?? ''}</h4><p><b>${c.racks}</b> racks (${c.racks / 2} por lado) · <b>${c.racks * 5}</b> niveles · <b>${c.racks * 15}</b> plazas teóricas</p>
+    <p class="mini">Distribución interpretada del plano; pendiente de confirmación. Puerta con cortina de tiras${vistaLibre !== 'S0' ? ' y, en UbicaJC, portal de dos zonas (A afuera, B adentro)' : ''}.</p>`;
+}
+function volarCamara(zona) {
+  const z = mundos[0].planta.zonas.get(zona); if (!z) return;
+  const cx = (z.min.x + z.max.x) / 2, largo = z.max.z - z.min.z;
+  volar([cx + 14, 30 + largo * 0.6, z.min.z - 22 - largo * 0.3], [cx, 1.5, z.min.z + largo * 0.45]);
+  ficha(zona);
+}
+function fijarVista(v) {
+  vistaLibre = v;
+  document.querySelectorAll('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v)));
+  ficha(null);
+}
+function explorar(on) {
+  libre = on; controles.enabled = libre; btnVista.textContent = libre ? 'Recorrido guiado' : 'Explorar';
+  document.body.classList.toggle('explorando', libre);
+  if (libre) { tLibre = Math.max(300, Math.round(escenaEn(s).tMin)); fijarVista(vistaLibre); volar(...VISTAS.camaras); }
+}
+btnVista.textContent = 'Explorar';
+btnVista.onclick = () => explorar(!libre);
+document.querySelectorAll('[data-vista]').forEach((b) => { b.onclick = () => fijarVista(b.dataset.vista); });
+document.querySelectorAll('[data-toma]').forEach((b) => { b.onclick = () => { ficha(null); volar(...VISTAS[b.dataset.toma]); }; });
+capa.addEventListener('click', (ev) => { const z = ev.target.closest('[data-zona]'); if (z && libre) volarCamara(z.dataset.zona); });
+
+// Línea de tiempo: clic o arrastre; teclado con flechas.
+const pista = $('pista');
+const irA = (clientX) => {
+  const r = pista.getBoundingClientRect(), f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+  if (libre) tLibre = f * datos.diaMin; else s = Math.min(DURACION - 0.01, f * DURACION);
+  if (!reproduciendo) render();
+};
+pista.addEventListener('pointerdown', (ev) => { pista.setPointerCapture(ev.pointerId); irA(ev.clientX); });
+pista.addEventListener('pointermove', (ev) => { if (pista.hasPointerCapture(ev.pointerId)) irA(ev.clientX); });
+const paso = (d) => { if (libre) tLibre = Math.min(datos.diaMin - 1, Math.max(0, tLibre + d * 6)); else s = Math.min(DURACION - 0.01, Math.max(0, s + d)); if (!reproduciendo) render(); };
 addEventListener('keydown', (ev) => {
+  if (ev.target.closest && ev.target.closest('button') && (ev.key === ' ' || ev.key === 'Enter')) return;
   if (ev.key === ' ') { ev.preventDefault(); alternar(); }
-  if (ev.key === 'ArrowRight') s = Math.min(DURACION - 0.01, s + 5);
-  if (ev.key === 'ArrowLeft') s = Math.max(0, s - 5);
-  if (ev.key.toLowerCase() === 'r') s = 0;
+  if (ev.key === 'ArrowRight') paso(5);
+  if (ev.key === 'ArrowLeft') paso(-5);
+  if (ev.key.toLowerCase() === 'r') { s = 0; tLibre = 0; }
+  if (ev.key.toLowerCase() === 'e') explorar(!libre);
 });
 addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
 
@@ -211,6 +280,8 @@ window.__ubica = {
   // Render limpio para portadas y figuras: foto({pos, mira, tMin, mundo, modo, hud, etiquetas})
   foto(cfg) { foto = cfg; document.body.classList.add('foto'); $('hud').style.display = cfg.hud ? '' : 'none'; capa.style.display = cfg.etiquetas ? '' : 'none'; render(); },
   datos, escenas: ESCENAS, duracion: DURACION,
+  estado: () => ({ s, libre, vista: vistaLibre, velocidad, reproduciendo, tMin: libre ? tLibre : escenaEn(s).tMin, volando: !!vuelo }),
+  cruces: () => mundos[1].actores.cruces,
   setTime(x) { s = x; }, renderOnce: render, play() { reproduciendo = true; }, pause() { reproduciendo = false; },
   drawCalls: () => renderer.info.render.calls,
   conteo: () => ({ posiciones: resalte.count, visible: resalte.visible, origen: IA.origen_datos }),
