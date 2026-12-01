@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { cargarDatos, tarimasEn } from './datos.js';
+import { cargarDatos, tarimasEn, equilibrio } from './datos.js';
 import { crearPlanta } from './escena.js';
 import { crearActores } from './actores.js';
 import { minutosBuscando } from './ruta.js';
@@ -88,6 +88,7 @@ function pintarKpis(id, esc, tMin) {
 }
 function pintarFinal() {
   const raw = leer('datos-kpi').base;
+  const eq = equilibrio(leer('datos-kpi').sens_fantasma, 'S3', 'carga_camion_min');
   const fila = (t, k, d = 1) => {
     const [a, b] = [raw.S0[k], raw.S3[k]];
     const fmt = ([m, h]) => `${m.toFixed(d)}${h >= 0.05 ? `<small> ± ${h.toFixed(1)}</small>` : ''}`;
@@ -99,6 +100,7 @@ function pintarFinal() {
     ${fila('Recepción por canal (min)', 'recepcion_min')}
     ${fila('Capturas a mano por canal', 'capturas_por_canal', 0)}
     ${fila('Carga de un camión de salida (min)', 'carga_camion_min')}</div>
+    ${eq ? `<p class="cuando"><b>Cuándo conviene:</b> cuando más de ${eq[0]} a ${eq[1]} % de las ubicaciones no coincide. Por debajo, el escaneo extra hace más lenta la carga de camiones; eso es lo primero que mide el piloto.</p>` : ''}
     <p class="nota">Resultados de una simulación de eventos discretos con supuestos declarados (Anexo B). Es un diseño para validar con un piloto en una cámara; no son mediciones de Carnes JC.</p></div>`;
 }
 pintarFinal();

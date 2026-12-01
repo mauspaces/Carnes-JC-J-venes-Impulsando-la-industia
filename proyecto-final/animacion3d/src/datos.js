@@ -27,3 +27,13 @@ export function busquedasActivas(eventos, tMin) {
     .filter((e) => e.tipo === 'busqueda' && e.t <= tMin && tMin < e.t + e.min)
     .map((e) => ({ cam: e.cam, inicio: e.t, dur: e.min }));
 }
+
+// Primer par de puntos simulados (en % de ubicaciones fantasma) entre los que el escenario deja de ser
+// peor que hoy en el indicador k (menor es mejor). null si no se cruzan en el rango simulado. No interpola.
+export function equilibrio(sens, esc, k) {
+  for (let i = 1; i < sens.length; i++) {
+    const [a, b] = [sens[i - 1], sens[i]];
+    if (a[esc][k][0] > a.S0[k][0] && b[esc][k][0] <= b.S0[k][0]) return [Math.round(a.p * 100), Math.round(b.p * 100)];
+  }
+  return null;
+}
