@@ -122,9 +122,9 @@ s = lamina("Un día en la planta: hoy contra UbicaJC", "Mostrar la animación en
 imagen(s, R("proyecto-final", "animacion", "capturas", "escritorio-1366x800-claro-busqueda.png"), 0.6, 1.3, 12.1, 5.6)
 
 # 8 Resultados
-s = lamina("Qué dice la simulación", "Honestidad: el promedio mejora poco y la cola mejora mucho. Conviene cuando las ubicaciones fantasma son frecuentes o cuestan tiempo; eso es lo que mediría el piloto.", simulado=True)
+s = lamina("Qué dice la simulación", "Con 15% de fantasmas: referencia 28.2 min/camión; RFID sin FEFO 18.9 y con FEFO 24.8. Los montacargas ocupan 227, 181 y 234 min/día respectivamente. No recomendar saltar FEFO; validar la política actual con Calidad.", simulado=True)
 imagen(s, R("proyecto-final", "simulacion", "figuras", "fig3_planta_escenarios.png"), 0.6, 1.3, 7.6, 3.5)
-for i, t in enumerate(("Búsqueda en cámaras: de ~40 a ~5 min por día con UbicaJC", "Captura en recepción: de 3 a 1 por canal", "El beneficio crece con las ubicaciones fantasma", "Si el problema es leve, el doble escaneo puede costar más de lo que ahorra")):
+for i, t in enumerate(("Búsqueda en cámaras: de ~40 a ~5 min por día con UbicaJC", "Captura en recepción: de 3 a 1 por canal", "El beneficio crece con las ubicaciones fantasma", "FEFO puede alargar la carga; Calidad debe valorar el costo")):
     txt(s, 8.5, 1.35 + i * 0.9, 4.4, 0.85, "•  " + t, 14)
 tarjeta(s, 0.6, 5.2, 12.1, 1.65, "Por eso proponemos medir antes de invertir", "Dos cifras deciden si el sistema se justifica: qué porcentaje de las salidas tiene ubicación errónea y cuánto cuesta cada búsqueda.", size=16)
 
