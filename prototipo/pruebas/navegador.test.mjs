@@ -291,3 +291,25 @@ test('supervisión: filtrado de discrepancias sin modificación del inventario',
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('maquetación: avisos de indicadores legibles en escritorio, tableta y móvil, ambos temas',async()=>{
+ const {context,page,errors}=await open('demo.html');
+ try{
+  await page.locator('#tb-kpi').click();
+  for(const theme of ['light','dark']){
+   await page.evaluate(t=>document.documentElement.setAttribute('data-theme',t),theme);
+   for(const width of [1440,768,390]){
+    await page.setViewportSize({width,height:900});
+    const notice=await page.locator('#kpi-demo-notice').evaluate(n=>{
+     const box=n.getBoundingClientRect(),body=n.querySelector('.msg-x').getBoundingClientRect();
+     return {w:box.width,h:box.height,text:body.width};
+    });
+    assert.ok(notice.text>=notice.w-80,'Aviso comprimido: '+JSON.stringify({theme,width,...notice}));
+    assert.ok(notice.h<300,'Aviso excesivamente alto: '+JSON.stringify({theme,width,...notice}));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Desbordamiento: '+theme+' '+width);
+    await page.screenshot({path:'capturas-qa/indicadores-'+theme+'-'+width+'.png',fullPage:true});
+   }
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
