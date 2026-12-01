@@ -292,6 +292,16 @@ class Http(unittest.TestCase):
         self.assertTrue(any("no se leyó" in r for r in revisiones))
         self.assertTrue(any("una de las dos antenas" in r for r in revisiones))
 
+    def test_consulta_incremental_para_otros_sistemas(self):
+        self.post([ev("latido", seq=s, dispositivo="http-inc") for s in (1, 2)])
+        todos = json.loads(self.get("/api/eventos?desde=0")[2])["eventos"]
+        ultimo = todos[-1]["n"]
+        self.assertEqual(json.loads(self.get(f"/api/eventos?desde={ultimo}")[2])["eventos"], [])
+        self.assertEqual([e["n"] for e in json.loads(self.get(f"/api/eventos?desde={ultimo - 1}")[2])["eventos"]], [ultimo])
+        with self.assertRaises(urllib.error.HTTPError) as c:
+            self.get("/api/eventos?desde=abc")
+        self.assertEqual(c.exception.code, 400)
+
     def test_ruta_del_gateway_uhf(self):
         req = urllib.request.Request(self.base + "/api/lecturas", method="POST", headers={"Content-Type": "application/json"},
                                      data=json.dumps([{"type": "sensor.temperature", "camera": "C2", "celsius": 3.5}]).encode())

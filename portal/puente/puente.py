@@ -18,7 +18,7 @@ from datetime import datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 VERSION = 1
 CAMARAS = ("C1", "C2", "C3A", "C3B", "C4", "C5")
@@ -474,6 +474,12 @@ def crear_manejador(estado):
                 return self._json(200, estado.foto())
             if ruta == "/api/tags":
                 return self._json(200, estado.tags)
+            if ruta == "/api/eventos":  # lectura incremental para otros sistemas: pedir desde el último n recibido
+                try:
+                    desde = int(parse_qs(urlparse(self.path).query).get("desde", ["0"])[0])
+                except ValueError:
+                    return self._json(400, {"ok": False, "errores": ["'desde' debe ser entero"]})
+                return self._json(200, {"eventos": estado.desde(desde)})
             if ruta == "/api/stream":
                 return self._stream()
             if ruta in ESTATICOS:

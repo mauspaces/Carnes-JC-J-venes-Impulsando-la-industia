@@ -109,6 +109,7 @@ A cada evento aceptado el puente le añade:
 | Ruta | Qué da |
 |---|---|
 | `GET /api/stream` | Eventos en vivo (Server-Sent Events). Al conectarse llega un `estado` inicial. Cada `portal` lleva `id: n`; si el navegador se reconecta, `EventSource` manda `Last-Event-ID` y el puente reenvía lo que se perdió (de los últimos 200 eventos en memoria) |
+| `GET /api/eventos?desde=N` | Eventos con número mayor que `N` (hasta 1000, en orden). Para que otro sistema (p. ej. la plataforma de Carnes JC) lea de forma incremental: guarda el último `n` y vuelve a pedir desde ahí; repetir la consulta no duplica nada |
 | `GET /api/estado` | Foto actual en JSON: placas (en línea o no), puertas, última temperatura, últimos 200 eventos |
 | `GET /api/tags` | El mapa de tag a master |
 | `GET /monitor` | Página para ver los eventos llegar (para probar el ESP32) |
