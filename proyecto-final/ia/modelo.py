@@ -73,6 +73,17 @@ VARIABLES = ["dias_quieta_rel", "fefo_saltada", "captura_manual", "nocturno",
              "espera_h", "reportes_rack_7d", "reportes_posicion_14d"]
 
 
+def variables_desde_filas(filas):
+    """Filas crudas del sistema -> las 7 variables del modelo. La usan el experimento sintético y el piloto."""
+    quieta = {}
+    for f in filas.values():
+        quieta.setdefault(f["sku"], []).append(f["dias_sin_mover"])
+    med = {s: max(1.0, statistics.median(v)) for s, v in quieta.items()}
+    return {k: [math.log1p(f["dias_sin_mover"] / med[f["sku"]]), float(f["fefo_saltada"]), float(f["captura_manual"]),
+                float(f["nocturno"]), float(f["espera_h"]), float(f["reportes_rack_7d"]), float(f["reportes_posicion_14d"])]
+            for k, f in filas.items()}
+
+
 def poisson(rng, lam):
     if lam <= 0:
         return 0
@@ -316,14 +327,9 @@ class Mundo:
         return True
 
     # --- lo que ve el modelo: solo datos del sistema, nunca la verdad física
-    def variables(self):
-        hoy, filas = self.dia, {}
-        quieta = {}
-        for k, i in self.sis.items():
-            t = self.tar[i]
-            quieta.setdefault(t["sku"], []).append(hoy - t["ult_mov"])
-        med = {s: max(1.0, statistics.median(v)) for s, v in quieta.items()}
-        rep_rack, rep_pos = {}, {}
+    def filas(self):
+        """Lo que exportaría el sistema de inventario cada día, por posición ocupada (contrato: CONTRATO-PILOTO.md)."""
+        hoy, rep_rack, rep_pos = self.dia, {}, {}
         for d, k in self.reportes:
             cam, r = rack_de(k)
             if hoy - d <= 7:
@@ -331,12 +337,17 @@ class Mundo:
                     rep_rack[(cam, rr)] = rep_rack.get((cam, rr), 0) + 1
             if hoy - d <= 14:
                 rep_pos[k] = rep_pos.get(k, 0) + 1
+        filas = {}
         for k, i in self.sis.items():
             t = self.tar[i]
-            saltada = sum(1 for d, cad in self.salidas_reg[t["sku"]] if d >= t["guardada"] and cad > t["cad"])
-            filas[k] = [math.log1p((hoy - t["ult_mov"]) / med[t["sku"]]), float(saltada), float(t["manual"]),
-                        float(t["nocturno"]), t["espera"], float(rep_rack.get(rack_de(k), 0)), float(rep_pos.get(k, 0))]
+            filas[k] = {"sku": t["sku"], "dias_sin_mover": hoy - t["ult_mov"],
+                        "fefo_saltada": sum(1 for d, cad in self.salidas_reg[t["sku"]] if d >= t["guardada"] and cad > t["cad"]),
+                        "captura_manual": int(t["manual"]), "nocturno": int(t["nocturno"]), "espera_h": t["espera"],
+                        "reportes_rack_7d": rep_rack.get(rack_de(k), 0), "reportes_posicion_14d": rep_pos.get(k, 0)}
         return filas
+
+    def variables(self):
+        return variables_desde_filas(self.filas())
 
     def riesgo_caducidad(self):
         """Modelo B: tarimas que, al ritmo pronosticado de salidas, no alcanzan a salir antes de caducar."""
@@ -454,6 +465,27 @@ def razones(x, p90):
     return [nombres[v] for j, v in enumerate(VARIABLES) if x[j] > 0 and x[j] >= p90[j]] or ["combinación poco común de variables"]
 
 
+def lista_de_conteo(X, bosque, regla_portal, n):
+    """Lista recomendada (regla del portal y luego regla de supervisor) y 3 sugerencias del Isolation Forest."""
+    p90 = [sorted(f[j] for f in X.values())[int(0.9 * (len(X) - 1))] for j in range(len(VARIABLES))]
+    puntajes = {k: bosque.puntaje(x) for k, x in X.items()}
+    orden_if = sorted(X, key=lambda k: -puntajes[k])
+    rango_if = {k: i for i, k in enumerate(orden_if)}
+    regla = [k for k in regla_portal if k in X]
+    elegidas = list(dict.fromkeys(regla + sorted(X, key=lambda k: regla_supervisor(X[k]))))[:n]
+
+    def ficha(k, metodo, explicacion):
+        cam, rack = rack_de(k)
+        return {"posicion": k, "camara": cam, "rack": rack, "nivel": int(k.split("-N")[1]), "metodo": metodo,
+                "puntaje_anomalia": round(puntajes[k], 3), "percentil_anomalia": round(100 * (1 - rango_if[k] / len(orden_if)), 1),
+                "factores": {v: round(X[k][j], 2) for j, v in enumerate(VARIABLES)}, "explicacion": explicacion}
+
+    hoy = [ficha(k, "regla_portal" if k in regla else "regla_supervisor",
+                 (["el portal vio salir esta tarima sin orden de surtido"] if k in regla else []) + razones(X[k], p90)) for k in elegidas]
+    ia = [ficha(k, "isolation_forest", razones(X[k], p90)) for k in orden_if if k not in elegidas][:3]
+    return hoy, ia
+
+
 def version_modelo(sup=SUPUESTOS):
     """Cambia si cambian los supuestos, las variables o el método: la interfaz sabe qué modelo produjo la lista."""
     firma = json.dumps({"sup": sup, "vars": VARIABLES, "camaras": CAMARAS, "metodo": "regla_portal+regla_supervisor;isolation_forest"}, sort_keys=True)
@@ -465,24 +497,9 @@ def salida_ui(semilla=1, sup=SUPUESTOS, max_lotes=20):
     Contrato: proyecto-final/ia/CONTRATO-UI.md. No incluye la verdad sintética (si era fantasma)."""
     ult = correr(semilla, sup)["_ultimo_dia"]
     w, bosque = ult["mundo"], ult["bosque"]
-    X = w.variables()
-    p90 = [sorted(f[j] for f in X.values())[int(0.9 * (len(X) - 1))] for j in range(len(VARIABLES))]
-    puntajes = {k: bosque.puntaje(x) for k, x in X.items()}
-    orden_if = sorted(X, key=lambda k: -puntajes[k])
-    rango_if = {k: i for i, k in enumerate(orden_if)}
     regla = [w.tar[i]["sis"] for i in sorted(w.alerta_portal) if w.tar[i]["sis"]]
-    # Recomendado: regla del portal y luego regla de supervisor (la mejor estrategia en resultados.md).
-    elegidas = list(dict.fromkeys(regla + sorted(X, key=lambda k: regla_supervisor(X[k]))))[:sup["conteos_dia"]]
-
-    def ficha(k, metodo, explicacion):
-        cam, rack = rack_de(k)
-        return {"posicion": k, "camara": cam, "rack": rack, "nivel": int(k.split("-N")[1]), "metodo": metodo,
-                "puntaje_anomalia": round(puntajes[k], 3), "percentil_anomalia": round(100 * (1 - rango_if[k] / len(orden_if)), 1),
-                "factores": {v: round(X[k][j], 2) for j, v in enumerate(VARIABLES)}, "explicacion": explicacion}
-
-    hoy = [ficha(k, "regla_portal" if k in regla else "regla_supervisor",
-                 (["el portal vio salir esta tarima sin orden de surtido"] if k in regla else []) + razones(X[k], p90)) for k in elegidas]
-    ia = [ficha(k, "isolation_forest", razones(X[k], p90)) for k in orden_if if k not in elegidas][:3]
+    X = w.variables()
+    hoy, ia = lista_de_conteo(X, bosque, regla, sup["conteos_dia"])
     lotes = []
     for i in w.riesgo_caducidad():
         t = w.tar[i]
