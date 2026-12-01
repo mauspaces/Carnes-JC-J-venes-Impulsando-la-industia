@@ -16,7 +16,7 @@ Jóvenes Impulsando la Industria 2026 | Reto Carnes JC
 ![ESP32](https://img.shields.io/badge/ESP32-IoT-E7352C)
 ![Three.js](https://img.shields.io/badge/Three.js-3D-black)
 
-**[Abrir UbicaJC — Demo interactiva](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/ccr-bc79c691-0nmbnx/prototipo/demo.html)** · **[Explorar la planta en 3D](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/ccr-bc79c691-0nmbnx/proyecto-final/animacion3d/index.html)**
+**[Abrir UbicaJC — Demo interactiva](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/mejoras/estabilidad-y-validacion/prototipo/demo.html)** · **[Explorar la planta en 3D](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/mejoras/estabilidad-y-validacion/proyecto-final/animacion3d/index.html)**
 
 <img src="prototipo/capturas/mapa-escritorio.png" alt="Interfaz de gestión de inventarios UbicaJC" width="950">
 
@@ -58,7 +58,7 @@ flowchart TD
     C[Sensor de puerta] --> D
     D -->|HTTP JSON| E[Puente local Python]
     F[Simulador de eventos] --> E
-    E --> G[Bitácora JSONL]
+    E --> G[SQLite WAL y JSONL]
     E -->|SSE| H[Aplicación UbicaJC]
     H --> I[Inventario y FEFO]
     H --> J[Alertas heurísticas]
@@ -68,15 +68,15 @@ flowchart TD
     N[Simulación SimPy] --> O[Visualización 3D de planta]
 ```
 
-El puente local recibe, valida y distribuye eventos de los dispositivos. La aplicación web procesa los movimientos y mantiene el estado de demostración en el navegador. El modelo experimental de IA y la simulación logística se ejecutan por separado; la conexión real con Odoo y la persistencia centralizada forman parte de la evolución propuesta.
+El puente local recibe, valida y distribuye eventos de los dispositivos. La aplicación web procesa los movimientos y mantiene el estado de demostración en el navegador. El modelo experimental de IA y la simulación logística se ejecutan por separado; la conexión real con Odoo y la persistencia centralizada del inventario forman parte de la evolución propuesta. El puente sí persiste los eventos RFID en SQLite.
 
 ## Demostraciones
 
 | Recurso | Acceso |
 | --- | --- |
-| Aplicación principal | [Abrir demo](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/ccr-bc79c691-0nmbnx/prototipo/demo.html) |
-| Visualización tridimensional | [Explorar planta 3D](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/ccr-bc79c691-0nmbnx/proyecto-final/animacion3d/index.html) |
-| Simulación interactiva | [Ver escenarios](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/ccr-bc79c691-0nmbnx/proyecto-final/animacion/index.html) |
+| Aplicación principal | [Abrir demo](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/mejoras/estabilidad-y-validacion/prototipo/demo.html) |
+| Visualización tridimensional | [Explorar planta 3D](https://raw.githack.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia/mejoras/estabilidad-y-validacion/proyecto-final/animacion3d/index.html) |
+| Laboratorio de decisiones | [Ver escenarios](prototipo/decisiones.html) |
 | Código fuente | [Repositorio GitHub](https://github.com/mauspaces/Carnes-JC-J-venes-Impulsando-la-industia) |
 
 Las demos web utilizan un visor externo de archivos HTML (RawGitHack). También pueden ejecutarse descargando los archivos y abriéndolos localmente. La comunicación RFID en vivo requiere el puente local.
@@ -90,15 +90,15 @@ Las demos web utilizan un visor externo de archivos HTML (RawGitHack). También 
 
 Investigamos el uso de Isolation Forest para detectar posiciones con comportamiento anómalo sin requerir etiquetas previas de error. Complementamos este análisis con un pronóstico de caducidad basado en el ritmo de salida de productos y las prioridades FEFO.
 
-El experimento utiliza 90 días de datos sintéticos (30 de entrenamiento y 60 de prueba), cinco semillas y diez conteos diarios por estrategia.
+El experimento utiliza 90 días sintéticos (30 de entrenamiento y 60 de prueba), 30 semillas y diez conteos diarios por estrategia.
 
-| Indicador simulado | Conteo aleatorio | IA | IA + RFID |
-| --- | ---: | ---: | ---: |
-| Ubicaciones fantasma promedio diario | 43.3 | 28.5 | 21.2 |
-| Búsquedas fallidas en 60 días | 2,070 | 670 | 441 |
-| Conteos que detectan un error | 8.8% | 14.4% | 18.4% |
+| Indicador simulado | Azar | Regla | Regla + RFID | IA | IA + RFID |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ubicaciones fantasma promedio diario | 47.1 | 28.1 | 18.5 | 30.2 | 20.5 |
+| Búsquedas fallidas en 60 días | 2,320 | 579 | 271 | 743 | 415 |
+| Conteos que detectan un error | 8.6% | 16.8% | 18.8% | 16.2% | 18.3% |
 
-En este escenario, la combinación de IA y la regla del portal reduce aproximadamente 51% las ubicaciones fantasma y 79% las búsquedas fallidas respecto al conteo aleatorio. **No son resultados medidos en Carnes JC ni beneficios garantizados.** El panel web emplea reglas heurísticas inspiradas en las variables del modelo; todavía no ejecuta Isolation Forest directamente.
+La regla + RFID supera al modelo + RFID en esta evaluación circular con datos sintéticos. Se propone iniciar con la regla y validar el valor incremental de IA con datos del piloto. **No son resultados medidos ni beneficios garantizados.** El panel web utiliza una heurística, no ejecuta Isolation Forest. La simulación también distingue la reducción de búsquedas del costo de surtir por caducidad (FEFO); no se garantiza reducir horas de montacargas.
 
 La simulación de eventos discretos permite comparar alternativas de mejora desde recepción hasta despacho. Consulta los [resultados de IA](proyecto-final/ia/resultados.md) y los [resultados de simulación de planta](proyecto-final/simulacion/resultados_planta.md).
 
@@ -129,7 +129,7 @@ Abre `prototipo/demo.html` en un navegador moderno. No requiere instalación par
 Con Python 3.9 o superior, ejecuta:
 
 ```bash
-python portal/puente/puente.py
+python portal/puente/puente.py --host 127.0.0.1
 ```
 
 Abre [UbicaJC local](http://localhost:8080/prototipo/demo.html) o el [monitor de eventos](http://localhost:8080/monitor).
