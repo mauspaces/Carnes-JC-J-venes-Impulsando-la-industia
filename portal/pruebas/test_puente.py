@@ -12,6 +12,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "puente"))
 import puente  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "simulador"))
+import simulador  # noqa: E402
+
 
 def ev(tipo="latido", seq=0, **extra):
     base = {"v": 1, "tipo": tipo, "dispositivo": "portal-c3a", "camara": "C3A", "arranque": 7, "seq": seq}
@@ -279,6 +282,15 @@ class Http(unittest.TestCase):
         portal = dict(recibidos)["portal"]
         self.assertEqual((portal["master"], portal["dir"]), ("MST-26-900001", "entrada"))
         resp.close()
+
+    def test_casos_del_simulador_se_repiten_y_piden_revision(self):
+        for c in simulador.CASOS:
+            simulador.caso(simulador.Portal(self.base, "C3A", rapido=1000), c)
+        pasos = [x for x in json.loads(self.get("/api/estado")[2])["recientes"] if x["tipo"] == "paso"]
+        revisiones = [x["revision"] for x in pasos if "revision" in x]
+        self.assertTrue(any("sin entrada registrada" in r for r in revisiones))
+        self.assertTrue(any("no se leyó" in r for r in revisiones))
+        self.assertTrue(any("una de las dos antenas" in r for r in revisiones))
 
     def test_ruta_del_gateway_uhf(self):
         req = urllib.request.Request(self.base + "/api/lecturas", method="POST", headers={"Content-Type": "application/json"},

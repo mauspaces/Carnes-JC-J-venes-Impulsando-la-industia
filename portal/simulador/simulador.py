@@ -94,12 +94,12 @@ class Portal:
         self.temp += random.uniform(-0.15, 0.15)
         self.mandar("temp", c=round(self.temp, 1))
 
-    def cruce(self, tags, segundos_abierta):
+    def cruce(self, tags, segundos_abierta, dir="desconocida", antenas=1):
         self.mandar("puerta", estado="abierta")
         t = 0.0
         for tag in tags:
             self.esperar(2); t += 2
-            self.mandar("paso", tag=tag, dir="desconocida")
+            self.mandar("paso", tag=tag, dir=dir, antenas=antenas)
         while t < segundos_abierta:
             self.esperar(3); t += 3
             self.leer_temp(abierta=True)
@@ -124,6 +124,27 @@ def escenario_demo(p):
     p.cruce([], 45)
     p.leer_temp()
     print("Listo.")
+
+
+# Casos que la demostración debe poder repetir con un comando (ver portal/README.md).
+CASOS = {
+    "salida-irregular": "Sale una tarima almacenada sin orden de surtido (dos antenas: dirección confirmada)",
+    "lectura-perdida": "Una tarima entra a C1 y aparece en C2: su salida de C1 no se leyó",
+    "una-antena": "Con dos antenas, solo una lee la tarima: dirección sin confirmar, a revisión",
+}
+
+
+def caso(p, nombre):
+    print(CASOS[nombre])
+    tag = TAGS_PRUEBA[0]
+    if nombre == "salida-irregular":
+        p.cruce([tag], 6, dir="salida", antenas=2)
+    elif nombre == "lectura-perdida":
+        Portal(p.url[:-len("/api/eventos")], "C1", rapido=p.rapido).cruce([tag], 5)
+        Portal(p.url[:-len("/api/eventos")], "C2", rapido=p.rapido).cruce([tag], 5)
+    else:
+        p.cruce([tag], 5, dir="desconocida", antenas=2)
+    print("Listo. Ver el monitor (Revisar: …) y el prototipo.")
 
 
 def continuo(p):
@@ -154,11 +175,14 @@ def main():
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--continuo", action="store_true")
     g.add_argument("--paso", metavar="TAG", help="manda un solo paso de ese tag")
+    g.add_argument("--caso", choices=sorted(CASOS), help="repite un caso de la demostración")
     a = ap.parse_args()
 
     p = Portal(a.url, a.camara, a.dispositivo, a.rapido)
     print(f"Simulando {p.dispositivo} -> {p.url}")
-    if a.paso:
+    if a.caso:
+        caso(p, a.caso)
+    elif a.paso:
         p.cruce([a.paso.upper()], 5)
     elif a.continuo:
         continuo(p)
