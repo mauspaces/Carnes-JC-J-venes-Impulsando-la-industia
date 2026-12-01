@@ -92,6 +92,19 @@ class EstadoPuente(unittest.TestCase):
         self.e.recibir(ev("latido", seq=0, arranque=99))     # se reinició (otro arranque): esos 7 se perdieron
         self.assertEqual(self.e.foto()["placas"][0]["perdidos"], 7)
 
+    def test_metricas_para_el_ensayo_de_aceptacion(self):
+        self.e.recibir([ev("paso", seq=0, tag="04A1B2C3", dir="entrada", antenas=2),     # seq empieza en 0
+                        ev("paso", seq=1, tag="04D5E6F7", dir="desconocida", antenas=2),
+                        ev("puerta", seq=2, estado="abierta"), ev("puerta", seq=3, estado="cerrada", abierta_s=40),
+                        ev("temp", seq=4, c=-18.5), ev("temp", seq=6, c=-16.0)])          # seq 5 nunca llegó
+        m = self.e.metricas()
+        c = m["camaras"]["C3A"]
+        self.assertEqual((c["pasos"], c["dir_confirmada_pct"], c["a_revision_pct"]), (2, 50.0, 50.0))
+        self.assertEqual((c["aperturas"], c["abierta_max_s"], c["abierta_total_s"]), (1, 40, 40))
+        self.assertEqual((c["temp_min"], c["temp_max"]), (-18.5, -16.0))
+        self.assertEqual(m["perdidos"], 1)
+        self.assertEqual(m["eventos"], 6)
+
     def test_huecos_de_seq_cuentan_eventos_perdidos(self):
         self.e.recibir([ev(seq=0), ev(seq=1), ev(seq=4)])     # 2 y 3 nunca llegaron (cola llena en la placa)
         self.assertEqual(self.e.foto()["placas"][0]["perdidos"], 2)

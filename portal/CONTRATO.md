@@ -110,6 +110,7 @@ A cada evento aceptado el puente le añade:
 |---|---|
 | `GET /api/stream` | Eventos en vivo (Server-Sent Events). Al conectarse llega un `estado` inicial. Cada `portal` lleva `id: n`; si el navegador se reconecta, `EventSource` manda `Last-Event-ID` y el puente reenvía lo que se perdió (de los últimos 200 eventos en memoria) |
 | `GET /api/eventos?desde=N` | Eventos con número mayor que `N` (hasta 1000, en orden). Para que otro sistema (p. ej. la plataforma de Carnes JC) lea de forma incremental: guarda el último `n` y vuelve a pedir desde ahí; repetir la consulta no duplica nada |
+| `GET /api/metricas` | Indicadores del ensayo de aceptación (`portal/UHF-VALIDACION.md`) calculados de la bitácora: por cámara, pasos, % con dirección confirmada, % a revisión, aperturas y tiempo abierto, temperatura mínima y máxima; y eventos perdidos de las placas en línea |
 | `GET /api/estado` | Foto actual en JSON: placas (en línea o no), puertas, última temperatura, últimos 200 eventos |
 | `GET /api/tags` | El mapa de tag a master |
 | `POST /api/tags` | `{"tag": "E280…", "master": "MST-26-000123"}` vincula un tag (UID o EPC) con una tarima y lo guarda en `tags.json` (reemplazo atómico). Un tag, una tarima; una tarima, un tag: si choca, responde **409** con el motivo; formato inválido, **400**. Así todas las tabletas usan la misma asociación (hoy el módulo del navegador la guarda solo en ese navegador) |

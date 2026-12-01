@@ -38,6 +38,8 @@ En una cortina, con el lector y las etiquetas candidatos, operando en paralelo a
 | Latencia | Del cruce al evento en el monitor | < 3 s |
 | Eventos perdidos | Campo `perdidos` del puente | 0 en operación normal |
 
+El puente calcula estas variables solo, salvo la verdad de campo (pasadas reales y lecturas falsas): `GET /api/metricas`.
+
 Muestra: 200 pasadas por condición (congelado, fresco y tarima vacía; etiqueta en dos posiciones). Con 200 pasadas, una tasa del 97 % se estima con un margen de ±2.4 puntos (IC 95 %). Si no se cumplen los criterios, se prueba otra posición de etiqueta o antena; si sigue sin cumplirse, el portal no se instala y se queda la parte sin hardware (doble escaneo y conteos dirigidos).
 
 Las cifras de este documento son requisitos propuestos, no resultados. Los precios se cotizan con proveedores.

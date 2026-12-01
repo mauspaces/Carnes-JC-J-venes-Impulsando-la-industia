@@ -434,6 +434,32 @@ class Estado:
                 return [json.loads(f[0]) for f in filas]
             return [ev for ev in self._recientes if ev["n"] > n]
 
+    def metricas(self):
+        """Indicadores del ensayo de aceptación del portal (portal/UHF-VALIDACION.md), calculados de la bitácora."""
+        with self._lock:
+            evs = [json.loads(f[0]) for f in self._db.execute("SELECT evento FROM eventos ORDER BY n")] if self._db \
+                else list(self._recientes)
+            perdidos = sum(p.get("perdidos", 0) for p in self._placas.values())
+        cams = {}
+        for ev in evs:
+            c = cams.setdefault(ev["camara"], {"pasos": 0, "confirmada": 0, "revision": 0, "aperturas": 0,
+                                               "abierta": [], "temps": []})
+            if ev["tipo"] == "paso":
+                c["pasos"] += 1
+                c["confirmada"] += not ev.get("dir_inferida", False)
+                c["revision"] += "revision" in ev
+            elif ev["tipo"] == "puerta" and ev["estado"] == "abierta":
+                c["aperturas"] += 1
+            elif ev["tipo"] == "puerta":
+                c["abierta"].append(ev.get("abierta_s", 0))
+            elif ev["tipo"] == "temp":
+                c["temps"].append(ev["c"])
+        pct = lambda a, b: round(100 * a / b, 1) if b else None
+        return {"eventos": len(evs), "perdidos": perdidos, "camaras": {
+            k: {"pasos": c["pasos"], "dir_confirmada_pct": pct(c["confirmada"], c["pasos"]), "a_revision_pct": pct(c["revision"], c["pasos"]),
+                "aperturas": c["aperturas"], "abierta_max_s": max(c["abierta"], default=None), "abierta_total_s": sum(c["abierta"]),
+                "temp_min": min(c["temps"], default=None), "temp_max": max(c["temps"], default=None)} for k, c in sorted(cams.items())}}
+
     def foto(self):
         with self._lock:
             return {
@@ -531,6 +557,8 @@ def crear_manejador(estado):
                 return self._json(200, estado.foto())
             if ruta == "/api/tags":
                 return self._json(200, estado.tags)
+            if ruta == "/api/metricas":
+                return self._json(200, estado.metricas())
             if ruta == "/api/eventos":  # lectura incremental para otros sistemas: pedir desde el último n recibido
                 try:
                     desde = int(parse_qs(urlparse(self.path).query).get("desde", ["0"])[0])
