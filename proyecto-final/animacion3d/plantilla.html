@@ -91,14 +91,17 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 .oculto { opacity: 0 !important; }
 .foto .btn, .foto .pista { visibility: hidden; }
 .sinwebgl { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 2rem; font-size: 1.2rem; }
+
+/* Dirección corporativa: contraste cálido, controles consistentes, sin cambiar el reloj ni los eventos. */
+.kpi,.relato{border:1px solid var(--linea);border-radius:8px}.kpis{gap:5px}.sello,.btn{border-radius:6px}.lado>div{border-radius:6px}.final .caja{max-width:1180px}.tabla>div{padding-left:.55vw;padding-right:.55vw}.etq{border-radius:4px}.pista{height:9px;border-radius:3px}.pista i{border-radius:3px;background:var(--rojo)}
 </style>
 </head>
 <body>
 <div class="hud" id="hud">
-  <div class="marca"><b>UbicaJC</b><span>Gemelo digital de la planta · reto Carnes JC</span></div>
+  <div class="marca"><b>UbicaJC</b><span>Visualización 3D de la planta · reto Carnes JC</span></div>
   <div class="sello">Simulado<small>con supuestos (Anexo B)</small></div>
   <div class="divisor" id="divisor"></div>
-  <div class="lado izq" id="ladoIzq"><div><h2>Hoy</h2><p>Zorro, captura triple y ubicaciones que no coinciden</p></div></div>
+  <div class="lado izq" id="ladoIzq"><div><h2>Referencia simulada</h2><p>Capturas manuales y discrepancias: supuestos del modelo</p></div></div>
   <div class="lado der" id="ladoDer"><div><h2>UbicaJC + portal RFID</h2><p>Una captura, doble escaneo y lectura en la puerta</p></div></div>
   <div class="kpis izq" id="kpisIzq"></div>
   <div class="kpis der" id="kpisDer"></div>

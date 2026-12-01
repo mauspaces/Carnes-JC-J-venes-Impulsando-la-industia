@@ -1,0 +1,69 @@
+name: Compilar visualización industrial 3D
+on:
+  push:
+    branches: ['mejoras/estabilidad-y-validacion']
+    paths: ['proyecto-final/animacion3d/src/**','proyecto-final/animacion3d/plantilla.html','.github/workflows/visualizacion-industrial.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  modelo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compilar y probar geometría
+        working-directory: proyecto-final/animacion3d
+        run: |
+          npm ci
+          npm run build
+          node --test test/datos.test.mjs test/escena.test.mjs test/guion.test.mjs test/ruta.test.mjs
+      - name: Pruebas en navegador WebGL
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa3d" playwright@1.51.1
+          "$RUNNER_TEMP/qa3d/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/qa3d/node_modules" node --test proyecto-final/animacion3d/test/navegador.test.mjs
+      - name: Capturas reales del modelo
+        env:
+          NODE_PATH: ${{ runner.temp }}/qa3d/node_modules
+        run: |
+          mkdir -p revision-3d
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const {pathToFileURL}=require('url');
+          const {resolve}=require('path');
+          (async()=>{
+            const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const p=await b.newPage({viewport:{width:1920,height:1080}});
+            await p.goto(pathToFileURL(resolve('proyecto-final/animacion3d/index.html')).href+'?quieto');
+            await p.waitForFunction(()=>window.__ubica);
+            for(const [s,n] of [[5,'planta'],[30,'recepcion'],[50,'comparacion'],[60,'conteo']]){
+              await p.evaluate(x=>{window.__ubica.setTime(x);window.__ubica.renderOnce()},s);
+              await p.screenshot({path:'revision-3d/'+n+'.png'});
+            }
+            await b.close()
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UbicaJC-Visualizacion-Industrial
+          path: |
+            proyecto-final/animacion3d/index.html
+            revision-3d/
+      - name: Publicar HTML validado sin sobrescribir trabajo concurrente
+        if: github.ref == 'refs/heads/mejoras/estabilidad-y-validacion'
+        run: |
+          cp proyecto-final/animacion3d/index.html "$RUNNER_TEMP/modelo-validado.html"
+          git fetch origin mejoras/estabilidad-y-validacion
+          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- proyecto-final/animacion3d/src proyecto-final/animacion3d/plantilla.html proyecto-final/animacion3d/build.mjs proyecto-final/animacion3d/package-lock.json proyecto-final/simulacion/animacion_datos.json proyecto-final/simulacion/planta_completa_resultados.json proyecto-final/ia/salida_ui.json
+          git reset --hard FETCH_HEAD
+          cp "$RUNNER_TEMP/modelo-validado.html" proyecto-final/animacion3d/index.html
+          git config user.name "UbicaJC CI"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add proyecto-final/animacion3d/index.html
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "feat(3d): publicar modelo industrial validado"
+          git push origin HEAD:refs/heads/mejoras/estabilidad-y-validacion

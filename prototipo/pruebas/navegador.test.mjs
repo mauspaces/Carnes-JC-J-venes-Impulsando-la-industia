@@ -79,3 +79,39 @@ test('decisiones: 7 escenarios, retorno económico, exportación y vista móvil'
     assert.deepEqual(errors,[]);
   } finally { await context.close(); }
 });
+
+test('centro ejecutivo: offline, casos RFID, sensibilidad, tema y recorrido', async () => {
+  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
+  const page=await context.newPage(),errors=[],external=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))external.push(r.url())});
+  try{
+    const {pathToFileURL}=await import('node:url');
+    const {resolve}=await import('node:path');
+    await page.goto(pathToFileURL(resolve('entrega/inicio.html')).href);
+    await page.locator('#ghost').selectOption('5');
+    assert.match(await page.locator('#decision').innerText(),/aumentar el tiempo de carga/);
+    await page.locator('#ghost').selectOption('30');
+    assert.match(await page.locator('#decision').innerText(),/Menor tiempo de carga/);
+    await page.locator('[data-case=ambigua]').click();
+    await page.waitForFunction(()=>document.getElementById('event').textContent.includes('Dirección desconocida'));
+    assert.match(await page.locator('#event').innerText(),/No se autoriza/);
+    await page.locator('#theme').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+    await page.locator('#theme').click();
+    await page.locator('#tour-start').click();
+    assert.match(await page.locator('#tour-step').innerText(),/1 \/ 5/);
+    await page.locator('#tour-next').click();
+    assert.match(await page.locator('#tour-step').innerText(),/2 \/ 5/);
+    await page.locator('#tour-stop').click();
+    assert.equal(await page.locator('#tour').isVisible(),false);
+    await page.locator('#ghost').selectOption('15');
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.screenshot({path:'capturas-qa/centro-ejecutivo.png',fullPage:true});
+    assert.ok(await page.locator('#planta img').evaluate(img=>img.complete&&img.naturalWidth>0),'render 3D no cargó');
+    await page.setViewportSize({width:390,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'desbordamiento móvil');
+    await page.screenshot({path:'capturas-qa/centro-movil.png',fullPage:true});
+    assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+  }finally{await context.close()}
+});

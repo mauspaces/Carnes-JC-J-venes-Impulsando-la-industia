@@ -112,7 +112,18 @@ export function crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid 
     const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.25, 1.9).translate(0, 0.75, -0.25), new THREE.MeshStandardMaterial({ color: 0x24282e, roughness: 0.55 }));
     const techo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 1.2).translate(0, 2.2, -0.1), new THREE.MeshStandardMaterial({ color: COLORES.vino, roughness: 0.5 }));
     const mastil = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.6, 0.12).translate(0, 1.3, 0.75), cuerpo.material);
-    for (const m of [cuerpo, techo, mastil]) g.add(m);
+    // Ruedas, protección de cabina y horquillas: geometría combinada para no multiplicar draw calls.
+    const ruedas = [];
+    for (const x of [-.60,.60]) for (const z of [-.82,.52]) ruedas.push(new THREE.CylinderGeometry(.34,.34,.18,16).rotateZ(Math.PI/2).translate(x,.34,z));
+    const tren = new THREE.Mesh(mergeGeometries(ruedas), new THREE.MeshStandardMaterial({color:0x252524,roughness:.93}));
+    const perfiles = [];
+    for (const x of [-.46,.46]) {
+      perfiles.push(new THREE.BoxGeometry(.075,1.15,.075).translate(x,1.59,.4));
+      perfiles.push(new THREE.BoxGeometry(.075,1.15,.075).translate(x,1.59,-.57));
+      perfiles.push(new THREE.BoxGeometry(.11,.07,1.12).translate(x,.18,1.25));
+    }
+    const guardas = new THREE.Mesh(mergeGeometries(perfiles), new THREE.MeshStandardMaterial({color:0x747c83,metalness:.35,roughness:.58}));
+    for (const m of [cuerpo, techo, mastil, tren, guardas]) g.add(m);
     grupo.add(g);
     return g;
   });

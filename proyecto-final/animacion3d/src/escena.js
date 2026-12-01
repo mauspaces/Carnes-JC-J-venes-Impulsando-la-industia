@@ -14,7 +14,7 @@ const ANCHO_CAM = 2 * MURO + 2 * FONDO_LINEA + PASILLO;
 const Z_CAM = 56, FRENTE = 3, Z_RACK = Z_CAM + FRENTE;
 const SLOT = FONDO_LINEA / 3;
 
-export function crearPlanta(THREE, { camaras }) {
+export function crearPlanta(THREE, { camaras, rfid = false }) {
   const grupo = new THREE.Group();
   const zonas = new Map(), puertas = new Map(), etiquetas = [], layout = {};
   const caja = (x0, x1, y0, y1, z0, z1) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
@@ -85,6 +85,14 @@ export function crearPlanta(THREE, { camaras }) {
     bloque(0xf7f6f3, x - w / 2, x + w / 2, 1.1, 4.0, z - l, z);
     bloque(COLORES.vino, x - w / 2, x + w / 2, 0.5, 3.0, z - l - 2.6, z - l - 0.2);
     bloque(COLORES.tinta, x - w / 2 - 0.05, x + w / 2 + 0.05, 0, 1.0, z - l - 2.4, z - 1);
+    for (const lado of [-1,1]) {
+      const xx=x+lado*1.23;
+      for (const zz of [z-l-1.9,z-2.05,z-3.3]) {
+        bloque(COLORES.tinta, xx-.16, xx+.16, .05, .86, zz-.44, zz+.44);
+        bloque(COLORES.inox, xx-.18, xx+.18, .29, .61, zz-.19, zz+.19);
+      }
+    }
+    bloque(0x71848f,x-.94,x+.94,1.85,2.62,z-l-2.64,z-l-2.60);
   };
   camion(8, -1); camion(14, -1);
   for (const x of [98.5, 105.5, 119.5]) camion(x, 27.6);
@@ -105,8 +113,28 @@ export function crearPlanta(THREE, { camaras }) {
     bloque(tipo === 'cong' ? 0x2c5a80 : 0x3f6b36, cx - 1.8, cx + 1.8, 3.9, 4.3, Z_CAM, Z_CAM + 0.3); // dintel
     bloque(COLORES.muro, cx - 2.0, cx - 1.6, 0, 4.3, Z_CAM, Z_CAM + 0.3); bloque(COLORES.muro, cx + 1.6, cx + 2.0, 0, 4.3, Z_CAM, Z_CAM + 0.3);
     puertas.set(cam, new THREE.Vector3(cx, 0, 54.5));
+    // Detalle visual conceptual: defensas de puerta, umbral y zonas de lectura.
+    // No cambia rutas, dimensiones ni capacidad del modelo.
+    piso(0xc9b27f, cx - 1.65, cx + 1.65, Z_CAM - 0.16, Z_CAM + 0.16, 0.038);
+    for (const signo of [-1, 1]) {
+      const px = cx + signo * 2.08;
+      bloque(0xc59b39, px - .11, px + .11, 0, 1.05, Z_CAM - .48, Z_CAM - .26);
+      bloque(COLORES.tinta, px - .115, px + .115, .78, .94, Z_CAM - .49, Z_CAM - .25);
+    }
+    if (rfid) {
+      for (const [z, lado] of [[Z_CAM - .7, -1], [Z_CAM + .95, 1]]) {
+        const px = cx + lado * 1.54;
+        bloque(COLORES.acero, px-.05, px+.05, 0, 3.45, z-.05, z+.05);
+        bloque(COLORES.vino, px-.16, px+.16, 2.55, 2.95, z-.12, z+.12);
+        bloque(0xf1f1ed, px-.12, px+.12, 2.60, 2.90, z-.14, z-.12);
+      }
+    }
     // líneas: izquierda de x0+MURO a x0+MURO+FONDO_LINEA; derecha simétrica
     const lineas = [x0 + MURO, x1 - MURO - FONDO_LINEA];
+    // Marcas de circulación y separación de pasillo, solo representativas.
+    for (const lx of [cx - PASILLO / 2 + .12, cx + PASILLO / 2 - .12]) {
+      piso(0xbda15e, lx-.025, lx+.025, Z_RACK, z1-.35, .039);
+    }
     inicioRack[cam] = { x0, cx, porLado, lineas };
     for (const lx of lineas) {
       for (let k = 0; k <= porLado; k++) for (let j = 0; j <= 3; j++) postesP.push([lx + j * SLOT, Z_RACK + k * PASO]);

@@ -36,7 +36,7 @@ function crearMundo(esc, rfid) {
   Object.assign(sol.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 300 });
   sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.04;
   escena.add(sol, sol.target);
-  const planta = crearPlanta(THREE, { camaras: datos.camaras });
+  const planta = crearPlanta(THREE, { camaras: datos.camaras, rfid });
   const actores = crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid });
   escena.add(planta.grupo, actores.grupo);
   return { esc, escena, planta, actores, alertas: [] };

@@ -12,7 +12,7 @@ Las fechas, aprobaciones y avances históricos no comprobados se identifican com
 
 **Evidencia de programación de la visita 2.** Aviso del programa para los equipos de Fase 3: lunes 26 de octubre de 2026, llegada 13:45 h, recorrido de 14:00 a 15:00 h y reunión con el subdirector a partir de las 15:00 h. Se autorizó la participación de todos los integrantes; en la visita anterior solo podía asistir un representante por equipo. Se solicitó actualizar los formatos de acceso para el periodo del 26 de octubre al 8 de diciembre. El aviso acredita la programación, no la entrega efectiva de los formatos ni la duración real de las actividades. La asistencia indicada en la tabla corresponde al relato del equipo.
 
-La fecha exacta de la visita 1, posiblemente anterior a la entrega del anteproyecto, y la fecha de la visita 3 se mantienen pendientes de confirmación.
+La fecha exacta de la visita 1, posiblemente anterior a la entrega del anteproyecto, y la correspondencia de la visita 3 realizada con el rol del 12 de noviembre se mantienen pendientes de confirmación.
 
 El rol oficial asignó al equipo 21 una visita el jueves 12 de noviembre de 2026, de 14:40 a 15:10 h, y otra el jueves 26 de noviembre, de 14:40 a 15:10 h. Los roles enumeran integrantes y asesor, pero no certifican asistencia. La visita del 26 de noviembre queda como programada, asistencia no confirmada; no se contabiliza como actividad realizada. Las fotografías y el plano solo deben difundirse con autorización de la empresa.
 

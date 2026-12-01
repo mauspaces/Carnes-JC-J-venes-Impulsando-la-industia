@@ -2,7 +2,7 @@ name: QA navegador UbicaJC
 on:
   push:
     branches: ['mejoras/estabilidad-y-validacion']
-    paths: ['prototipo/**', 'portal/**', '.github/workflows/qa-frontend.yml']
+    paths: ['prototipo/**', 'portal/**', 'entrega/inicio.html', '.github/workflows/qa-frontend.yml']
   workflow_dispatch:
 permissions:
   contents: read
