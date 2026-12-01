@@ -273,3 +273,21 @@ test('acceso demo: credenciales, error, sesión por pestaña, recarga y cierre',
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('supervisión: filtrado de discrepancias sin modificación del inventario',async()=>{
+ const {context,page,errors}=await open('demo.html');
+ try{
+  await page.waitForFunction(()=>!!localStorage.getItem('ubicajc-demo'));
+  const initial=await state(page), t=initial.tasks.find(x=>x.st==='open');
+  assert.ok(t);
+  await page.locator('#tb-count').click();
+  await page.selectOption('#count-camera',t.key.split('-')[0]);
+  await page.fill('#count-query',t.m);
+  await page.locator('#count-query').press('Enter');
+  assert.equal(await page.locator('.task').count(),1);
+  assert.match(await page.locator('.task').innerText(),new RegExp(t.m));
+  const end=await state(page);assert.deepEqual(end.pos,initial.pos);assert.deepEqual(end.pallets,initial.pallets);
+  await page.screenshot({path:'capturas-qa/supervision-filtrada.png',fullPage:true});
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
