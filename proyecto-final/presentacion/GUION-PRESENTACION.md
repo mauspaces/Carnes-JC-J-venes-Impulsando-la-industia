@@ -11,10 +11,10 @@ Idea que guía todo: **no partimos de una tecnología buscando un problema; part
 2. Botón **Present** (o tecla F) para pantalla completa. Flechas ← → o barra espaciadora para avanzar.
 3. Los videos (láminas 3 y 8) **solo se reproducen en modo Present**: se inician al llegar a la lámina y se detienen al salir. En la vista de edición y en el PDF se ve la imagen fija.
 4. Los videos no tienen audio: narramos encima.
-5. Anexos: después de la lámina 15 («UbicaJC · Cada tarima en su lugar») está el índice de anexos. Para responder, avanzar con flechas; para volver, flecha ←.
-6. **Si falla internet:** usar el PDF exportado desde el menú de la presentación (Download → PDF) descargado ANTES del evento, y los MP4 de respaldo (`historia-proceso.mp4`, `historia-funcionamiento.mp4`, `portal-rfid.mp4`) en la carpeta de video.
+5. La presentación tiene 15 láminas; para preguntas usar la sección 5 de este guion.
+6. **Si falla internet:** usar el PowerPoint descargado, con `historia-proceso.mp4` (lámina 3) y `historia-funcionamiento.mp4` (lámina 8) insertados a mano.
 7. **Si falla la demo en vivo:** seguir con la lámina «Lo que ya funciona» y la animación de la lámina 8; no improvisar.
-8. Exportar a PowerPoint: menú Download → PPTX. Revisar que los videos queden incrustados; si no, insertar los MP4 de respaldo a mano en las láminas 3 y 8.
+8. Exportar a PowerPoint: menú Download → PPTX. La exportación no incrusta los videos: insertarlos a mano (Insertar → Video → Este dispositivo; Reproducción → Iniciar automáticamente).
 
 ## 2. Tiempos
 
@@ -197,7 +197,7 @@ Nuestra propuesta no consiste simplemente en incorporar RFID o inteligencia arti
 | ¿Sin electricidad? | El presupuesto del piloto incluye respaldo de energía para el servidor. Si cae toda la planta, se registra con escaneo al volver y se audita. |
 | ¿Cada cuánto se cambia el RFID? ¿Cuánto dura? | Las etiquetas pasivas no tienen batería; se cambian cuando se dañan. La vida útil la fija la ficha del modelo que se elija; no damos una cifra sin esa ficha. |
 | ¿Cuánto cuesta mantenerlo? | Etiquetas de reposición, limpieza e inspección de lectores y el tiempo de Sistemas. El costo real se mide en el piloto, con sus tarifas. |
-| ¿Costo real? ¿Recuperación? | Hablamos en porcentajes de su operación porque los pesos dependen de sus costos reales: −96 % de búsqueda en el modelo, −67 % de capturas, −14 % en la carga. El piloto es solo equipo básico de una cámara (desglose del anteproyecto en el anexo A9) y el portal UHF se compra después del ensayo. No damos retorno de inversión: Finanzas lo calcula con los porcentajes medidos en el piloto. |
+| ¿Costo real? ¿Recuperación? | Hablamos en porcentajes de su operación porque los pesos dependen de sus costos reales: −96 % de búsqueda en el modelo, −67 % de capturas, −14 % en la carga. El piloto es solo equipo básico de una cámara (el desglose en pesos del anteproyecto está en el reporte) y el portal UHF se compra después del ensayo. No damos retorno de inversión: Finanzas lo calcula con los porcentajes medidos en el piloto. |
 | ¿Qué hace la IA? ¿Por qué usarla si una regla funciona? | Prioriza qué posiciones contar. En nuestro experimento la regla de supervisor fue mejor, así que empezamos con la regla. La IA entra solo si demuestra valor con datos reales. |
 | ¿Si la IA se equivoca? | Solo sugiere qué contar; no mueve inventario. La regla sigue operando y una persona confirma. |
 | ¿Qué es real y qué es simulado? | Real: el software, sus pruebas automáticas y el firmware que compila. Simulado: los tiempos y la comparación de métodos. Propuesto: el portal UHF en planta y las metas del piloto. |
