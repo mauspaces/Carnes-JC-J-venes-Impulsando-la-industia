@@ -23,8 +23,14 @@ struct HTTPClient { void setTimeout(int) {} void begin(const char*) {} void addH
 struct SPIT { void begin() {} } SPI;
 struct Uid { uint8_t size; uint8_t uidByte[10]; };
 // Cada lector ve una sola vez la tarjeta 04A1B2C3 (como una tarima que cruza la cortina).
-struct MFRC522 { Uid uid; bool visto = false; MFRC522(int, int) {} void PCD_Init() {}
+// Con -DINTERIOR_PRIMERO, el lector exterior (el primero que se construye) ve la tarjeta después del interior: una salida.
+inline int siguiente_lector() { static int n = 0; return n++; }
+struct MFRC522 { Uid uid; bool visto = false; int idx = siguiente_lector(), consultas = 0; MFRC522(int, int) {} void PCD_Init() {}
+#ifdef INTERIOR_PRIMERO
+  bool PICC_IsNewCardPresent() { return !visto && (idx == 1 || ++consultas > 1); }
+#else
   bool PICC_IsNewCardPresent() { return !visto; }
+#endif
   bool PICC_ReadCardSerial() { visto = true; uid.size = 4; const uint8_t u[4] = {0x04, 0xA1, 0xB2, 0xC3}; std::memcpy(uid.uidByte, u, 4); return true; }
   void PICC_HaltA() {} };
 struct OneWire { OneWire(int) {} };
