@@ -33,7 +33,7 @@ Objetivo: **entre 9:00 y 9:30**. Total del guion: **9:20**.
 | 9 | Lo que ya funciona | 1:00 | 5:45 |
 | 10 | El día simulado, en números | 0:45 | 6:30 |
 | 11 | Primero la regla; la IA se gana su lugar | 0:35 | 7:05 |
-| 12 | Cuánto cuesta probarlo | 0:30 | 7:35 |
+| 12 | Viabilidad: se mide en proporción de su operación | 0:30 | 7:35 |
 | 13 | Cada pieza se mantiene o se cambia por separado | 0:30 | 8:05 |
 | 14 | Cuatro semanas en una cámara | 0:40 | 8:45 |
 | 15 | UbicaJC · Cada tarima en su lugar | 0:35 | 9:20 |
@@ -53,7 +53,7 @@ Si el tiempo aprieta: acortar la demo a 45 s y decir solo la primera frase de «
 9. Demo — simulación antes de comprar · buscar · doble escaneo · no encontrado → conteo · sin internet · siguiente paso: RFID en planta.
 10. Resultados — simulado · 60 réplicas · búsqueda 39.9 → 1.5 min · supuesto 90 % · con 50 % baja menos.
 11. IA — regla con portal 18.5 mejor que IA 20.5 · empezamos con la regla · la IA se gana su lugar.
-12. Costo — $6,600–15,700 piloto · portal UHF después del ensayo · horas = capacidad, no dinero.
+12. Viabilidad — en %: −96 % búsqueda (simulado) · −67 % capturas · −14 % carga · piloto con equipo básico · portal después del ensayo · Finanzas convierte a pesos.
 13. Mantenimiento — etiquetas sin batería · lector falla → doble escaneo · sin internet sigue · código y manuales.
 14. Piloto — 4 semanas · semana 1 mide · paralelo · decidir con números · metas propuestas.
 15. Cierre — no es poner RFID o IA · resolver un problema · simulación + prototipo · UbicaJC, cada tarima en su lugar.
@@ -148,13 +148,13 @@ En números, promediando 60 días simulados: la búsqueda de tarimas baja de cas
 
 También construimos un modelo de análisis para decidir qué posiciones contar cada día. Comparamos cinco formas con el mismo esfuerzo, diez posiciones diarias. Contando al azar quedan 47 ubicaciones fantasma por día. Un modelo de inteligencia artificial, Isolation Forest, baja a 30. Pero una regla sencilla de supervisor, como contar primero donde hubo reportes de no encontrado o capturas tecleadas, baja a 28, y con el portal baja a 18.5, mejor que la IA con portal. Podríamos haber vendido la IA como la estrella, pero los datos dicen otra cosa: empezamos con la regla, que cualquiera entiende, y la IA solo entra si con datos reales demuestra que agrega valor. Y lo decimos claro: el experimento es sintético y circular, sirve para elegir el método, no para prometer resultados.
 
-### 12. Cuánto cuesta probarlo  ·  0:30
+### 12. Viabilidad: se mide en proporción de su operación  ·  0:30
 
-**Objetivo:** Dar el costo del piloto, no de toda la planta.  
-**Señalar:** $6,600–15,700 y “el portal UHF se cotiza después del ensayo”.  
+**Objetivo:** Mostrar la viabilidad en proporción de su operación, sin pesos.  
+**Señalar:** −96 % y “Carnes JC convierte a pesos con sus costos”.  
 **Transición:** “¿Y quién lo mantiene?”
 
-¿Cuánto cuesta probarlo? Poco. El equipo básico del piloto, etiquetas, una mini PC y un respaldo de energía, cuesta entre 6,600 y 15,700 pesos, aprovechando los lectores que ya tienen si son compatibles. El portal UHF no lo compramos a ciegas: se cotiza después del ensayo. Para recuperar la inversión en un año basta un beneficio de unos 2,300 pesos al mes. Y en el modelo, la búsqueda que se ahorra equivale a unas 16 horas de montacargas al mes. Somos cuidadosos con eso: esas horas son capacidad disponible, no dinero, hasta que reduzcan un gasto real. Y no contamos como ahorro el precio de una tarima, solo la pérdida que realmente se evite; eso lo valida Finanzas.
+¿Es viable? Preferimos hablar en proporción de su operación, porque los pesos dependen de sus costos reales, que nosotros no conocemos. En el modelo, el tiempo de montacargas buscando tarimas baja 96 %, suponiendo que el escaneo se cumple el 90 % de las veces; si se cumple menos, el ahorro es menor, y por eso el piloto lo mide. Las capturas a mano por canal bajan 67 % y la carga de un camión 14 %. La inversión inicial es solo el equipo básico de una cámara, y el portal UHF no se compra hasta que el ensayo demuestre que funciona en frío. Carnes JC convierte esos porcentajes a pesos con sus propios costos; el piloto le da los porcentajes medidos.
 
 ### 13. Cada pieza se mantiene o se cambia por separado  ·  0:30
 
@@ -196,8 +196,8 @@ Nuestra propuesta no consiste simplemente en incorporar RFID o inteligencia arti
 | ¿Si se cae internet o falla un lector? | El servidor está en la planta: sigue funcionando sin internet y sincroniza al volver. Si falla un lector, la operación sigue con doble escaneo. |
 | ¿Sin electricidad? | El presupuesto del piloto incluye respaldo de energía para el servidor. Si cae toda la planta, se registra con escaneo al volver y se audita. |
 | ¿Cada cuánto se cambia el RFID? ¿Cuánto dura? | Las etiquetas pasivas no tienen batería; se cambian cuando se dañan. La vida útil la fija la ficha del modelo que se elija; no damos una cifra sin esa ficha. |
-| ¿Cuánto cuesta mantenerlo? | Etiquetas de reposición, limpieza e inspección de lectores y el tiempo de Sistemas. En el análisis usamos $1,000 al mes como supuesto; se ajusta con el piloto. |
-| ¿Costo real? ¿Recuperación? | Piloto: $6,600–15,700 MXN, del anteproyecto. El portal UHF se cotiza después del ensayo. No damos un retorno de inversión: decimos que para recuperar en un año bastan unos $2,300 al mes de beneficio real, y eso lo valida Finanzas. |
+| ¿Cuánto cuesta mantenerlo? | Etiquetas de reposición, limpieza e inspección de lectores y el tiempo de Sistemas. El costo real se mide en el piloto, con sus tarifas. |
+| ¿Costo real? ¿Recuperación? | Hablamos en porcentajes de su operación porque los pesos dependen de sus costos reales: −96 % de búsqueda en el modelo, −67 % de capturas, −14 % en la carga. El piloto es solo equipo básico de una cámara (desglose del anteproyecto en el anexo A9) y el portal UHF se compra después del ensayo. No damos retorno de inversión: Finanzas lo calcula con los porcentajes medidos en el piloto. |
 | ¿Qué hace la IA? ¿Por qué usarla si una regla funciona? | Prioriza qué posiciones contar. En nuestro experimento la regla de supervisor fue mejor, así que empezamos con la regla. La IA entra solo si demuestra valor con datos reales. |
 | ¿Si la IA se equivoca? | Solo sugiere qué contar; no mueve inventario. La regla sigue operando y una persona confirma. |
 | ¿Qué es real y qué es simulado? | Real: el software, sus pruebas automáticas y el firmware que compila. Simulado: los tiempos y la comparación de métodos. Propuesto: el portal UHF en planta y las metas del piloto. |
