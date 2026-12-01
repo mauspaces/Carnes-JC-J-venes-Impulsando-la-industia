@@ -107,6 +107,30 @@ for i,p in enumerate(orig):
   fmt(p);fonts(p)
   if p._p.xpath('.//w:tab') and re.match(r'^(?:•|\d+[.)])',t):
    p.paragraph_format.left_indent=Pt(17);p.paragraph_format.first_line_indent=Pt(-17);p.paragraph_format.tab_stops.clear_all();p.paragraph_format.tab_stops.add_tab_stop(Pt(17))
+# Place the two portrait mockups in one row; preserve both original captions.
+g5=next((p for p in d.paragraphs if txt(p).startswith('Fig. G5.')),None)
+g6=next((p for p in d.paragraphs if txt(p).startswith('Fig. G6.')),None)
+if g5 is not None and g6 is not None:
+ p5=Paragraph(g5._p.getprevious(),d._body);p6=Paragraph(g6._p.getprevious(),d._body)
+ if p5._p.xpath('.//wp:inline') and p6._p.xpath('.//wp:inline'):
+  for p in (p5,p6):
+   for e in p._p.xpath('.//wp:extent'):
+    w,h=int(e.get('cx')),int(e.get('cy'));scale=min(Inches(2.95)/w,Inches(4.45)/h);nw,nh=round(w*scale),round(h*scale);e.set('cx',str(nw));e.set('cy',str(nh))
+    for x in p._p.xpath('.//a:xfrm/a:ext'):x.set('cx',str(nw));x.set('cy',str(nh))
+  p5.add_run('    ')
+  for r in list(p6._p.xpath('./w:r')):
+   if r.xpath('.//w:drawing'):p5._p.append(r)
+  p6._p.getparent().remove(p6._p)
+  g5.paragraph_format.keep_with_next=True
+  g6.paragraph_format.keep_with_next=False
+  g5.paragraph_format.space_after=Pt(4)
+# Describe the illustrations for accessible reading.
+for p in d.paragraphs:
+ nxt=p._p.getnext()
+ if nxt is None:continue
+ desc=''.join(nxt.xpath('.//w:t/text()')) if nxt.tag==qn('w:p') else ''
+ for pr in p._p.xpath('.//wp:inline/wp:docPr'):
+  if desc.startswith(('Fig.','Figura ')):pr.set('descr',desc)
 def style_table(t,widths=None):
  n=len(t.columns);w=6.86
  if widths is None:
