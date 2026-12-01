@@ -41,6 +41,7 @@ python portal/simulador/simulador.py                  # escenario de demo (~2 mi
 python portal/simulador/simulador.py --rapido 10      # el mismo, 10 veces más rápido
 python portal/simulador/simulador.py --continuo       # tráfico al azar hasta Ctrl+C
 python portal/simulador/simulador.py --paso 04A1B2C3  # una sola tarima
+python portal/simulador/simulador.py --antenas 2          # el mismo escenario con portal de dos antenas (semáforo en verde)
 python portal/simulador/simulador.py --caso salida-irregular  # sale una tarima sin orden (dos antenas)
 python portal/simulador/simulador.py --caso lectura-perdida   # entra a C1 y aparece en C2 -> "Revisar"
 python portal/simulador/simulador.py --caso una-antena        # solo una antena leyó -> "Revisar"

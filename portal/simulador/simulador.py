@@ -106,19 +106,21 @@ class Portal:
         self.mandar("puerta", estado="cerrada", abierta_s=int(segundos_abierta))
 
 
-def escenario_demo(p):
+def escenario_demo(p, antenas=1):
+    """Con antenas=2 el portal manda la dirección real de cada cruce (orden de lectura); con 1, 'desconocida'."""
+    d = (lambda real: real) if antenas == 2 else (lambda real: "desconocida")
     print("1) La placa se conecta")
     p.mandar("latido", rssi=-58, cola=0)
     p.leer_temp()
     p.esperar(2)
     print("2) Entra la tarima de prueba (puerta abierta ~8 s)")
-    p.cruce([TAGS_PRUEBA[0]], 8)
+    p.cruce([TAGS_PRUEBA[0]], 8, dir=d("entrada"), antenas=antenas)
     p.esperar(2); p.leer_temp()
     print("3) Entran dos tarimas juntas y una de ellas no está dada de alta")
-    p.cruce([TAGS_PRUEBA[1], TAG_SIN_ALTA], 10)
+    p.cruce([TAGS_PRUEBA[1], TAG_SIN_ALTA], 10, dir=d("entrada"), antenas=antenas)
     p.esperar(2); p.leer_temp()
     print("4) Sale la tarima de prueba (el puente deduce 'salida')")
-    p.cruce([TAGS_PRUEBA[0]], 6)
+    p.cruce([TAGS_PRUEBA[0]], 6, dir=d("salida"), antenas=antenas)
     p.esperar(2)
     print("5) Alguien deja la puerta abierta 45 s (la temperatura sube)")
     p.cruce([], 45)
@@ -175,6 +177,7 @@ def main():
     g.add_argument("--continuo", action="store_true")
     g.add_argument("--paso", metavar="TAG", help="manda un solo paso de ese tag")
     g.add_argument("--caso", choices=sorted(CASOS), help="repite un caso de la demostración")
+    ap.add_argument("--antenas", type=int, choices=[1, 2], default=1, help="escenario de demo con 1 lector o con 2 antenas")
     a = ap.parse_args()
 
     p = Portal(a.url, a.camara, a.dispositivo, a.rapido)
@@ -186,7 +189,7 @@ def main():
     elif a.continuo:
         continuo(p)
     else:
-        escenario_demo(p)
+        escenario_demo(p, a.antenas)
 
 
 if __name__ == "__main__":

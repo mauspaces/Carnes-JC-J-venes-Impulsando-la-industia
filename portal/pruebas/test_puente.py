@@ -315,6 +315,14 @@ class Http(unittest.TestCase):
         self.assertEqual((portal["master"], portal["dir"]), ("MST-26-900001", "entrada"))
         resp.close()
 
+    def test_escenario_con_dos_antenas_confirma_todas_las_direcciones(self):
+        e = puente.Estado({})
+        p = simulador.Portal("http://no-usado", "C4", dispositivo="sim-dos", rapido=1e6)
+        p.vaciar = lambda: (e.recibir(list(p.cola)), p.cola.clear())  # sin red: directo al estado
+        simulador.escenario_demo(p, antenas=2)
+        c = e.metricas()["camaras"]["C4"]
+        self.assertEqual((c["dir_confirmada_pct"], c["a_revision_pct"]), (100.0, 0.0))
+
     def test_casos_del_simulador_se_repiten_y_piden_revision(self):
         for c in simulador.CASOS:
             simulador.caso(simulador.Portal(self.base, "C3A", rapido=1000), c, tag="0A0B0C0D")  # tag propio: no ensucia otras pruebas
