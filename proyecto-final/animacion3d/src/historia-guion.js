@@ -10,7 +10,7 @@ export const PASOS = [
   { t0: 23, t1: 33.4, n: 4, corto: 'Tarima', titulo: 'Se arma la tarima', texto: 'Ejemplo: 20 cajas en cinco camas, emplayadas. La etiqueta master lleva código de barras y un chip RFID.' },
   { t0: 33.4, t1: 45, n: 5, corto: 'Escaneo', titulo: 'El montacarguista escanea la tarima', texto: 'UbicaJC le dice a dónde va según la cámara, el espacio libre y la caducidad: C3A, rack 07, nivel 3. Sale por el pasillo de montacargas.' },
   { t0: 45, t1: 63.7, n: 6, corto: 'Portal RFID', titulo: 'El portal de C3A ve el cruce', texto: 'Lee la zona de afuera (A) y luego la de adentro (B): es una entrada. Todavía no cambia el inventario.' },
-  { t0: 63.7, t1: 76, n: 7, corto: 'Rack', titulo: 'Doble confirmación en el rack', texto: 'Acomoda la tarima en R07, nivel 3, y escanea la etiqueta de la posición. Tarima + posición = movimiento registrado.' },
+  { t0: 63.7, t1: 76, n: 7, corto: 'Rack', titulo: 'Doble confirmación en el rack', texto: 'Caben 3 tarimas por nivel: la acomoda al frente de R07, nivel 3, y escanea la etiqueta de la posición. Tarima + posición = movimiento registrado.' },
   { t0: 76, t1: 83.5, n: 8, corto: 'Sistema', titulo: 'Así lo ve el sistema', texto: 'La posición queda ocupada en el mapa de la cámara. Si alguien no encuentra una tarima, esa posición se manda a conteo.' },
   { t0: 83.5, t1: DURACION, n: 0, final: true },
 ];

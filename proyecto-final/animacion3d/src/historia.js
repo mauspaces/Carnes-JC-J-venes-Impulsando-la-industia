@@ -37,12 +37,12 @@ const CAMARAS = { C1: { racks: 16, tipo: 'cong' }, C2: { racks: 16, tipo: 'fresc
   C3B: { racks: 32, tipo: 'cong' }, C4: { racks: 32, tipo: 'cong' }, C5: { racks: 16, tipo: 'fresco' } };
 const planta = crearPlanta(THREE, { camaras: CAMARAS, rfid: true });
 escena.add(planta.grupo);
-// Inventario de fondo en las cámaras (ilustrativo); la plaza destino R07-N3 de C3A queda libre.
+// Inventario de fondo en las cámaras (ilustrativo). En R07-N3 de C3A ya hay 2 de las 3 tarimas; falta la del frente.
 {
   let semilla = 7; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
   const pos = [];
   for (const [cam, { racks }] of Object.entries(CAMARAS)) for (let r = 0; r < racks; r++) for (let n = 0; n < 5; n++) for (let s = 0; s < 3; s++) {
-    if (cam === 'C3A' && r === 6 && n === 2) continue;
+    if (cam === 'C3A' && r === 6 && n === 2) { if (s > 0) pos.push(planta.posicionRack(cam, r, n, s)); continue; } // 3 masters por nivel: llega la del frente
     if (azar() < 0.42) pos.push(planta.posicionRack(cam, r, n, s));
   }
   const m = new THREE.InstancedMesh(geometriaTarima(THREE, mergeGeometries), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, map: texturaMasters(THREE) }), pos.length);
