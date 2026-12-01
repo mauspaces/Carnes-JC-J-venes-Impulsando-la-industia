@@ -1,0 +1,4 @@
+{
+  "_nota": "Gateway UHF: qué antena de cada cortina está del lado exterior y cuál del interior. Los nombres los da la instalación (ver entrega/app-ubicajc/RFID-GATEWAY.md). Sin mapa, cada pasada se manda sin dirección.",
+  "C3A": {"ANT-01": "exterior", "ANT-02": "interior"}
+}

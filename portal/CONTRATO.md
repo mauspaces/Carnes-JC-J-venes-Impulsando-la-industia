@@ -113,3 +113,19 @@ A cada evento aceptado el puente le añade:
 | `GET /api/tags` | El mapa de tag a master |
 | `GET /monitor` | Página para ver los eventos llegar (para probar el ESP32) |
 | `GET /prototipo/demo.html` | El prototipo servido desde la laptop |
+
+## Gateway UHF (`POST /api/lecturas`)
+
+Un lector UHF industrial no habla este contrato: su gateway (ver `entrega/app-ubicajc/RFID-GATEWAY.md`) publica mensajes
+`rfid.read`, `sensor.temperature` y `sensor.environment`. El puente los recibe en `POST /api/lecturas` (uno o un lote) y los
+traduce a `paso`, `temp` y `puerta`, de modo que pasan por la misma deduplicación, revisión, bitácora y SSE que el ESP32.
+
+- **Pasadas:** un UHF lee la misma etiqueta muchas veces por segundo. Las lecturas del mismo EPC separadas por menos de 2 s
+  son una sola pasada y producen un solo `paso`.
+- **Dirección:** `portal/puente/antenas.json` dice qué antena de cada cortina está afuera y cuál adentro. Si la primera en
+  leer fue la exterior y luego leyó la interior, es `entrada`; al revés, `salida`. Si solo leyó una, el `paso` sale
+  `desconocida` con `antenas: 2` y el puente lo marca para revisión. Sin mapa, cada pasada sale sin dirección (`antenas: 1`).
+- **Puerta:** `sensor.environment` con `door` produce `puerta` solo cuando cambia; al cerrar se calcula `abierta_s`.
+- **Pendiente:** la humedad no tiene campo en el contrato v1 y se ignora hasta acordar límites con Calidad. El gateway
+  manda por HTTP (no WebSocket) hacia el puente; la conexión directa del navegador al gateway se salta la deduplicación y
+  la bitácora, por eso se recomienda pasar por el puente.

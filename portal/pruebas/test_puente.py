@@ -257,6 +257,13 @@ class Http(unittest.TestCase):
         self.assertEqual((portal["master"], portal["dir"]), ("MST-26-900001", "entrada"))
         resp.close()
 
+    def test_ruta_del_gateway_uhf(self):
+        req = urllib.request.Request(self.base + "/api/lecturas", method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps([{"type": "sensor.temperature", "camera": "C2", "celsius": 3.5}]).encode())
+        r = json.loads(urllib.request.urlopen(req, timeout=5).read())
+        self.assertEqual((r["aceptados"], r["errores"]), (1, []))
+        self.assertEqual(json.loads(self.get("/api/estado")[2])["temperaturas"]["C2"]["c"], 3.5)
+
     def test_reconexion_con_last_event_id_reenvia_lo_perdido(self):
         self.post([ev("latido", seq=s, dispositivo="http-c") for s in range(1, 4)])
         ultimo = self.get("/api/estado")[2]
@@ -290,3 +297,61 @@ class Http(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GatewayUHF(unittest.TestCase):
+    """Mensajes del gateway UHF (contrato de Francisco, entrega/app-ubicajc/RFID-GATEWAY.md) que entran al puente."""
+    EPC = "E2801191A5030061A1B2C3D4"
+
+    def setUp(self):
+        self.t = [0.0]
+        antenas = {"C1": {"ANT-01": "exterior", "ANT-02": "interior"}}
+        self.e = puente.Estado({self.EPC: "MST-26-000777"}, reloj=lambda: self.t[0], antenas=antenas)
+
+    def leer(self, ant, dt=0.1, cam="C1"):
+        self.t[0] += dt
+        return self.e.recibir_lecturas([{"type": "rfid.read", "epc": self.EPC, "camera": cam, "antenna": ant, "rssi": -50}])
+
+    def pasos(self):
+        return [x for x in self.e.foto()["recientes"] if x["tipo"] == "paso"]
+
+    def test_exterior_luego_interior_es_entrada_y_las_repeticiones_no_duplican(self):
+        for ant in ("ANT-01", "ANT-01", "ANT-02", "ANT-01", "ANT-02", "ANT-02"):
+            self.leer(ant)
+        self.t[0] += 5
+        self.e.revisar_senal()
+        p = self.pasos()
+        self.assertEqual([(x["dir"], x["dir_inferida"], x["master"], x["antenas"]) for x in p], [("entrada", False, "MST-26-000777", 2)])
+
+    def test_interior_luego_exterior_es_salida(self):
+        self.leer("ANT-01")
+        self.leer("ANT-02")
+        self.t[0] += 5
+        self.e.revisar_senal()
+        self.leer("ANT-02")
+        self.leer("ANT-01")
+        self.assertEqual([x["dir"] for x in self.pasos()], ["entrada", "salida"])
+
+    def test_una_sola_antena_va_a_revision_al_cerrar_la_ventana(self):
+        self.leer("ANT-01")
+        self.assertEqual(self.pasos(), [])
+        self.t[0] += 5
+        self.e.revisar_senal()
+        p = self.pasos()
+        self.assertEqual(len(p), 1)
+        self.assertIn("una de las dos antenas", p[0]["revision"])
+
+    def test_temperatura_y_puerta(self):
+        self.e.recibir_lecturas([{"type": "sensor.temperature", "camera": "C1", "sensor": "T1", "celsius": -18.3}])
+        self.e.recibir_lecturas([{"type": "sensor.environment", "camera": "C1", "door": "open", "humidityPct": 70}])
+        self.t[0] += 42
+        self.e.recibir_lecturas([{"type": "sensor.environment", "camera": "C1", "door": "closed", "humidityPct": 71}])
+        f = self.e.foto()
+        self.assertEqual(f["temperaturas"]["C1"]["c"], -18.3)
+        self.assertEqual((f["puertas"]["C1"]["estado"], f["puertas"]["C1"]["abierta_s"]), ("cerrada", 42))
+
+    def test_mensaje_malo_se_reporta_y_no_rompe_el_lote(self):
+        r = self.e.recibir_lecturas([{"type": "rfid.read", "epc": "xyz", "camera": "C1"},
+                                     {"type": "sensor.temperature", "camera": "C9", "celsius": 1},
+                                     {"type": "sensor.temperature", "camera": "C1", "celsius": 2}])
+        self.assertEqual((len(r["errores"]), r["aceptados"]), (2, 1))

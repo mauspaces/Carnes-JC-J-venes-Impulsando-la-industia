@@ -26,6 +26,7 @@ DIRS = ("entrada", "salida", "desconocida")
 MAX_LOTE = 100
 MAX_CUERPO = 64 * 1024
 SIN_SENAL_S = 30
+VENTANA_UHF_S = 2.0   # lecturas UHF del mismo EPC separadas por menos de esto son la misma pasada
 RECIENTES = 200
 
 AQUI = Path(__file__).resolve().parent
@@ -99,7 +100,7 @@ def ahora_iso():
 class Estado:
     """Todo lo que sabe el puente. Seguro para varios hilos."""
 
-    def __init__(self, tags=None, bitacora=None, reloj=time.monotonic):
+    def __init__(self, tags=None, bitacora=None, reloj=time.monotonic, antenas=None):
         self.tags = {k.upper(): v for k, v in (tags or {}).items()}
         self.bitacora = bitacora  # Path de carpeta para .jsonl, o None
         self.reloj = reloj
@@ -112,6 +113,12 @@ class Estado:
         self._recientes = deque(maxlen=RECIENTES)
         self._clientes = set()
         self._n = 0                 # número consecutivo de evento aceptado (id de SSE)
+        # Gateway UHF: {camara: {antena: "exterior"|"interior"}}; pasadas en curso por EPC
+        self.antenas = antenas or {}
+        self._gw_lock = threading.Lock()
+        self._pasadas = {}          # epc -> {cam, roles, primera, t_ult, emitido}
+        self._gw_seq, self._gw_arranque = 0, int(time.time())
+        self._gw_abierta = {}       # camara -> instante en que se abrió la puerta
         self._restaurar_bitacora()
 
     def _restaurar_bitacora(self):
@@ -236,8 +243,94 @@ class Estado:
             elif self._dentro.get(tag) == cam:
                 del self._dentro[tag]
 
+    # -- gateway UHF (entrega/app-ubicajc/RFID-GATEWAY.md): mensajes del lector traducidos al contrato
+    def _gw(self, tipo, cam, **extra):
+        self._gw_seq += 1
+        return {"v": VERSION, "tipo": tipo, "dispositivo": f"gateway-{cam.lower()}", "camara": cam,
+                "arranque": self._gw_arranque, "seq": self._gw_seq, **extra}
+
+    def recibir_lecturas(self, mensajes):
+        """Recibe un lote de mensajes del gateway. Agrupa las lecturas repetidas de una pasada y saca la
+        dirección del orden de las antenas (exterior -> interior = entrada). Devuelve {ok, aceptados, errores}."""
+        if not isinstance(mensajes, list):
+            mensajes = [mensajes]
+        errores, aceptados, eventos = [], 0, []
+        with self._gw_lock:
+            for i, m in enumerate(mensajes):
+                err = self._traducir(m, eventos) if isinstance(m, dict) else "el mensaje debe ser un objeto JSON"
+                if err:
+                    errores.append({"i": i, "error": err})
+                else:
+                    aceptados += 1
+        for ev in eventos:
+            self.recibir(ev)
+        return {"ok": True, "aceptados": aceptados, "errores": errores}
+
+    def _traducir(self, m, eventos):
+        cam, t = m.get("camera"), self.reloj()
+        if cam not in CAMARAS:
+            return f"'camera' debe ser una de {list(CAMARAS)}"
+        tipo = m.get("type")
+        if tipo == "sensor.temperature":
+            c = m.get("celsius")
+            if isinstance(c, bool) or not isinstance(c, (int, float)):
+                return "'celsius' debe ser número"
+            eventos.append(self._gw("temp", cam, c=c))
+        elif tipo == "sensor.environment":
+            puerta = {"open": "abierta", "closed": "cerrada"}.get(m.get("door"))
+            if puerta is None:
+                return "'door' debe ser 'open' o 'closed'"
+            abierta = cam in self._gw_abierta
+            if puerta == "abierta" and not abierta:
+                self._gw_abierta[cam] = t
+                eventos.append(self._gw("puerta", cam, estado="abierta"))
+            elif puerta == "cerrada" and abierta:
+                eventos.append(self._gw("puerta", cam, estado="cerrada", abierta_s=round(t - self._gw_abierta.pop(cam))))
+            # shortcut: la humedad no tiene campo en el contrato v1; se ignora hasta acordar límites con Calidad.
+        elif tipo == "rfid.read":
+            epc = m.get("epc")
+            if not isinstance(epc, str) or not (8 <= len(epc) <= 64) or len(epc) % 2 \
+                    or any(ch not in "0123456789ABCDEFabcdef" for ch in epc):
+                return "'epc' debe ser hexadecimal de 8 a 64 caracteres"
+            epc = epc.upper()
+            mapa = self.antenas.get(cam, {})
+            rol, dos = mapa.get(m.get("antenna")), len(set(mapa.values())) == 2
+            p = self._pasadas.get(epc)
+            if p and (p["cam"] != cam or t - p["t_ult"] > VENTANA_UHF_S):
+                self._cerrar(epc, eventos)
+                p = None
+            if p is None:
+                p = self._pasadas[epc] = {"cam": cam, "roles": set(), "primera": rol, "t_ult": t, "emitido": False, "dos": dos}
+                if not dos:  # sin mapa de antenas: un paso por pasada sin dirección, como un solo lector
+                    eventos.append(self._gw("paso", cam, tag=epc, dir="desconocida", antenas=1))
+                    p["emitido"] = True
+            p["t_ult"] = t
+            if rol:
+                p["roles"].add(rol)
+            if p["dos"] and not p["emitido"] and len(p["roles"]) == 2:
+                eventos.append(self._gw("paso", cam, tag=epc, dir="entrada" if p["primera"] == "exterior" else "salida", antenas=2))
+                p["emitido"] = True
+        else:
+            return "'type' debe ser rfid.read, sensor.temperature o sensor.environment"
+        return None
+
+    def _cerrar(self, epc, eventos):
+        p = self._pasadas.pop(epc)
+        if not p["emitido"]:  # solo leyó una antena: va sin dirección, el puente lo manda a revisión
+            eventos.append(self._gw("paso", p["cam"], tag=epc, dir="desconocida", antenas=2))
+
+    def cerrar_pasadas(self):
+        """Cierra las pasadas UHF sin lecturas en VENTANA_UHF_S. Lo llama revisar_senal."""
+        eventos, t = [], self.reloj()
+        with self._gw_lock:
+            for epc in [e for e, p in self._pasadas.items() if t - p["t_ult"] > VENTANA_UHF_S]:
+                self._cerrar(epc, eventos)
+        for ev in eventos:
+            self.recibir(ev)
+
     def revisar_senal(self):
-        """Marca desconectadas las placas sin noticias en SIN_SENAL_S. Llamar seguido."""
+        """Marca desconectadas las placas sin noticias en SIN_SENAL_S y cierra pasadas UHF. Llamar seguido."""
+        self.cerrar_pasadas()
         t = self.reloj()
         with self._lock:
             for placa in self._placas.values():
@@ -319,7 +412,8 @@ def crear_manejador(estado):
             self.end_headers()
 
         def do_POST(self):
-            if urlparse(self.path).path != "/api/eventos":
+            ruta = urlparse(self.path).path
+            if ruta not in ("/api/eventos", "/api/lecturas"):
                 return self._json(404, {"ok": False, "errores": ["ruta no encontrada"]})
             try:
                 largo = int(self.headers.get("Content-Length", "0"))
@@ -332,7 +426,7 @@ def crear_manejador(estado):
                 cuerpo = json.loads(crudo.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as err:
                 return self._json(400, {"ok": False, "errores": [f"JSON inválido: {err}"]})
-            r = estado.recibir(cuerpo)
+            r = estado.recibir_lecturas(cuerpo) if ruta == "/api/lecturas" else estado.recibir(cuerpo)
             for e in r["errores"]:
                 print(f"[rechazado] {self.client_address[0]} evento {e['i']}: {e['error']}")
             self._json(200 if r["ok"] else 400, r)
@@ -445,10 +539,11 @@ def main():
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--puerto", type=int, default=8080)
     ap.add_argument("--tags", default=str(AQUI / "tags.json"))
+    ap.add_argument("--antenas", default=str(AQUI / "antenas.json"), help="mapa de antenas del gateway UHF")
     ap.add_argument("--sin-bitacora", action="store_true", help="no guardar eventos en datos/")
     a = ap.parse_args()
 
-    estado = Estado(cargar_tags(a.tags), None if a.sin_bitacora else AQUI / "datos")
+    estado = Estado(cargar_tags(a.tags), None if a.sin_bitacora else AQUI / "datos", antenas=cargar_tags(a.antenas))
     srv = crear_servidor(estado, a.host, a.puerto)
 
     def vigilante():
@@ -460,6 +555,7 @@ def main():
     print(f"Puente UbicaJC escuchando en el puerto {a.puerto}  ({len(estado.tags)} tags conocidos)")
     print(f"  Monitor:    http://localhost:{a.puerto}/monitor")
     print(f"  Prototipo:  http://localhost:{a.puerto}/prototipo/demo.html")
+    print(f"  Gateway UHF -> POST /api/lecturas  ({len(estado.antenas)} cortinas con mapa de antenas)")
     for ip in ips_locales():
         print(f"  ESP32 ->    http://{ip}:{a.puerto}/api/eventos")
     print("Ctrl+C para detener.")
