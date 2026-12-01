@@ -98,7 +98,7 @@ A cada evento aceptado el puente le añade:
 | `master` | `"MST-26-000123"` o `null` | Solo en `paso`, sale de `portal/puente/tags.json` |
 | `tag_conocido` | `true` | Solo en `paso`. `false` = tarima sin alta, se manda igual (posible alerta) |
 | `dir_inferida` | `true` | Solo en `paso`, cuando el puente dedujo la dirección |
-| `perdidos` (en `placas` de `/api/estado`) | `2` | Eventos de ese arranque que nunca llegaron, por huecos en `seq` (cola llena en la placa o red). Si un evento atrasado llega después, deja de contarse |
+| `perdidos` (en `placas` de `/api/estado`) | `2` | Eventos que nunca llegaron: huecos en `seq` (cola llena en la placa o red) más, si la placa se reinició, los que reportó en `cola` en su último latido (vivían en RAM). Si un evento atrasado llega después, deja de contarse |
 | `n` | `118` | Número consecutivo de evento aceptado; continúa tras reiniciar el puente. Es el `id` del SSE |
 | `revision` | `"figuraba dentro de C1; su salida de C1 no se leyó"` | Solo en `paso`, cuando el paso no cuadra con lo registrado: la tarima aparece en otra cámara, sale sin haber entrado o entra dos veces. **Pide verificación física; el puente no corrige el inventario por su cuenta** |
 
