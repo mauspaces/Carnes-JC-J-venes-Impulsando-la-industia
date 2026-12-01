@@ -31,7 +31,7 @@ El equipo asistió a tres visitas descritas: Mauro participó como representante
 
 - **Recepción.** Llegan unos 120 canales al día. Se observó captura en Odoo y en una hoja física; también había una ventana de Excel abierta, pero no se confirmó su uso. No hay escáner, y la etiqueta del canal parece no traer código de barras [DATO].
 - **Corte, vacío y embalaje.** Las cajas se etiquetan, se arma la tarima y se emplaya. La tarima lleva una etiqueta master con código de barras. El montacarguista ya usa una pistola para leerla.
-- **Cámaras.** Según el plano de la planta, son seis: C1 (congelado nacional), C3A, C3B y C4 (conservación de congelado), C2 (fresco nacional) y C5 (conservación de fresco). Las de congelado trabajan alrededor de -18 °C. Tienen 16 o 32 racks de cinco niveles y, según nos explicaron, caben tres tarimas por nivel [DATO]. Hay dos montacargas por turno.
+- **Cámaras.** Según el plano de la planta, son seis: C1 (congelado nacional), C3A, C3B y C4 (conservación de congelado), C2 (fresco nacional) y C5 (conservación de fresco). Las de congelado trabajan alrededor de -18 °C. Tienen 16 o 32 racks de cinco niveles y, según nos explicaron, caben tres tarimas por nivel; capacidad efectiva y dimensiones pendientes de confirmar. Hay dos montacargas por turno.
 - **El sistema de ubicaciones.** Durante la primera visita el personal usaba un software al que llaman Zorro: antiguo, sin conexión con Odoo y dependiente de internet. Nos contaron que cuando se cae la conexión, se quedan sin sistema.
 
 ![Fig. 1. La planta en el gemelo digital 3D, trazada a partir del plano: canaleras (02), corte y vacío, embalaje, valor agregado, andén (07) y las seis cámaras. La distribución de racks se interpreta del plano compartido por el equipo (144 racks, 720 niveles); pendiente confirmación de Carnes JC. El prototipo representa niveles, no las tres posiciones individuales por nivel.](figuras3d/layout-3d.png)
@@ -113,7 +113,7 @@ Construimos un modelo de eventos discretos (SimPy) de todo el flujo, desde la ll
 Qué nos dice el modelo y qué no:
 - El escáner en recepción acorta el tiempo de un canal porque se apoya en la estimación del personal (capacidad +33%); hay que cronometrarlo.
 - El efecto en las cámaras depende de cuántas ubicaciones fantasma haya. Con 5% de fantasmas se pierden 13 min de búsqueda por día; con 15%, unos 40, y con 30%, 78. **No sabemos cuál es el valor real**, y es lo primero que mediría el piloto.
-- El doble escaneo agrega segundos a cada movimiento; el portal RFID puede compensarlos parcialmente. Con 5% de fantasmas, la carga empeora de 21.5 a 25.7 min con UbicaJC y a 24.6 con RFID. En los puntos simulados, el cruce hacia una carga más rápida se ubica entre 12% y 15% sin portal y entre 8% y 10% con portal. No son umbrales industriales ni financieros medidos. Cuando el cumplimiento humano del escaneo baja, el RFID gana más: con 50% de cumplimiento, la búsqueda diaria es de 26 min con doble escaneo y de 7 con RFID (modelo de una cámara).
+- Separando los efectos, el costo principal del ciclo en el modelo no es el escaneo, sino el surtido por caducidad (FEFO) en lugar de por cercanía. Con 5% de fantasmas, la carga pasa de 21.5 a 19.8 min sin FEFO (18.9 con RFID), pero a 25.7 min con FEFO (24.6 con RFID). Con 15%, la variante RFID sin FEFO tarda 18.9 min, contra 24.8 con FEFO y 28.2 de referencia. Manteniendo FEFO, el cruce hacia una carga más rápida se ubica entre 12% y 15% sin portal y entre 8% y 10% con portal. No son umbrales industriales ni financieros medidos. Calidad debe validar el procedimiento actual; no se propone incumplir FEFO por ahorrar tiempo. Cuando el cumplimiento humano del escaneo baja, el RFID gana más: con 50% de cumplimiento, la búsqueda diaria es de 26 min con doble escaneo y de 7 con RFID (modelo de una cámara).
 - Los montacargas no se saturan con unas 26 tarimas por día (12% de ocupación). En el modelo, lo más cargado son el corte y el vacío, pero esos tiempos son supuestos y no lo presentamos como hallazgo.
 
 Con los eventos del modelo construimos un **gemelo digital en 3D** de la planta: un archivo HTML que funciona sin internet y muestra, en pantalla dividida, el mismo día de operación "hoy" y con UbicaJC más portal RFID. Cada canal, tarima, montacargas, búsqueda y lectura RFID que se ve es un evento de la simulación, no una ilustración (Fig. 3). Entregamos también un video de 80 segundos con el recorrido.
@@ -177,7 +177,7 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 
 | Tipo | Impacto esperado |
 |---|---|
-| Económico | Permitirá reducir las horas de búsqueda y de montacargas y la merma por producto que caduca sin encontrarse. En la simulación de planta completa, la búsqueda pasaría de 39.9 a 4.7 min por día con UbicaJC, bajo los supuestos del modelo; el ahorro en pesos se calculará con los datos del piloto. |
+| Económico | La simulación de planta completa estima 39.9 → 4.7 → 1.5 min/día de búsqueda (referencia, UbicaJC, RFID). En la sensibilidad al 15% de fantasmas, los dos montacargas ocupan 227 min/día en la referencia, 181 con RFID sin FEFO y 234 con RFID y FEFO. FEFO agrega aproximadamente 50 min/día respecto a la variante sin FEFO; no se puede prometer un ahorro de horas de montacargas. La merma y el beneficio económico neto se medirán en el piloto. |
 | Organizacional | Contribuirá a eliminar la triple captura de los canales y la dependencia de internet, y a que logística, sistemas y calidad trabajen con el mismo dato de ubicación. |
 | Calidad e inocuidad | Permitirá saber qué lote está en qué posición y sacar primero lo que caduca antes, apoyando la trazabilidad que piden las normas y los clientes de exportación. |
 | Social y seguridad | Reducirá el tiempo que el personal pasa buscando dentro de las cámaras a bajas temperaturas. No pretende vigilar a las personas: los datos son de tarimas, no de trabajadores. |
@@ -188,7 +188,7 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 ## Conclusiones y recomendaciones
 
 **Conclusiones.**
-1. El problema central, las ubicaciones fantasma por movimientos sin registrar, es real y se puede atacar con un procedimiento de doble confirmación y con registro automático en la cortina.
+1. El problema central, las ubicaciones fantasma por movimientos sin registrar, fue reportado cualitativamente y se propone atacar con un procedimiento de doble confirmación y con registro automático en la cortina.
 2. Presentamos un diseño completo y un modelo de simulación que permite comparar escenarios. **No presentamos resultados medidos**, porque no tuvimos acceso a datos de la operación.
 3. El beneficio depende de dos cifras que hoy no existen: qué porcentaje de las salidas tiene ubicación errónea y cuánto cuesta cada búsqueda. Si son bajas, el sistema aporta menos; si son altas, aporta mucho.
 4. El RFID en carne congelada tiene un riesgo técnico real (la lectura baja con agua y hielo). Por eso se plantea con etiqueta exterior, respaldo de código de barras y un piloto que mida la tasa de lectura.
