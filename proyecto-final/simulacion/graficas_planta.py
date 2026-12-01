@@ -53,6 +53,33 @@ md += ["", "![Escenarios](figuras/fig3_planta_escenarios.png)", "",
 for r in d["sens_fantasma"]:
     md.append(f"| {r['p']*100:.0f} | {r['S0']['busqueda_min_dia'][0]:.1f} | {r['S2']['busqueda_min_dia'][0]:.1f} | {r['S3']['busqueda_min_dia'][0]:.1f} | "
               f"{r['S0']['carga_camion_min'][0]:.1f} | {r['S2']['carga_camion_min'][0]:.1f} | {r['S3']['carga_camion_min'][0]:.1f} |")
+
+
+def cruce(xs, a, b):
+    """Primer x donde la curva a deja de ser menor que b (interpolación lineal); None si no se cruzan."""
+    for i in range(1, len(xs)):
+        d0, d1 = a[i - 1] - b[i - 1], a[i] - b[i]
+        if d0 < 0 <= d1:
+            return xs[i - 1] + (xs[i] - xs[i - 1]) * (-d0) / (d1 - d0)
+    return None
+
+
+assert abs(cruce([0, 10], [0, 10], [5, 5]) - 5) < 1e-9 and cruce([0, 1], [0, 0], [1, 1]) is None
+SF = d["sens_fantasma"]
+pf = [r["p"] * 100 for r in SF]
+serie = lambda e, k: [r[e][k][0] for r in SF]
+eq2 = cruce(pf, serie("S0", "carga_camion_min"), serie("S2", "carga_camion_min"))
+eq3 = cruce(pf, serie("S0", "carga_camion_min"), serie("S3", "carga_camion_min"))
+fmt = lambda x: f"{x:.0f} %" if x is not None else "fuera del rango estudiado"
+md += ["", "## Cuándo NO conviene (condiciones desfavorables)", "",
+       f"- **Con pocas ubicaciones que no coinciden, UbicaJC hace más lenta la carga de camiones.** Con 5 % de fantasmas, cargar un camión toma "
+       f"{SF[0]['S0']['carga_camion_min'][0]:.1f} min hoy contra {SF[0]['S2']['carga_camion_min'][0]:.1f} con UbicaJC y {SF[0]['S3']['carga_camion_min'][0]:.1f} con portal RFID: "
+       "el doble escaneo agrega segundos a cada movimiento y no hay búsquedas que ahorrar.",
+       f"- **Punto de equilibrio (interpolado):** UbicaJC empieza a acortar la carga cuando más de ~{fmt(eq2)} de las salidas tienen ubicación que no coincide; "
+       f"con portal RFID, desde ~{fmt(eq3)} (interpolación entre 3 puntos de sensibilidad: 5, 15 y 30 %). Por eso lo primero que mide el piloto es ese porcentaje: "
+       "si sale por debajo, el doble escaneo no se paga en tiempo de carga y conviene quedarse con la captura única en recepción y los conteos dirigidos.",
+       f"- **Montacargas:** con 5 % de fantasmas, su ocupación sube de {SF[0]['S0']['uso_montacargas_pct'][0]:.0f} % a {SF[0]['S2']['uso_montacargas_pct'][0]:.0f} % con UbicaJC. Sigue lejos de saturar.",
+       "- La búsqueda diaria siempre baja, pero con pocos fantasmas el ahorro absoluto es chico (minutos al día) y puede no pagar el tiempo de escaneo."]
 md += ["", "## Sensibilidad: peso de la tarima (cambia cuántas tarimas hay por día)", "", "| kg por tarima | Tarimas por día | Carga de camión: Hoy (min) | +RFID (min) | Peor 5% de espera: Hoy | +RFID |", "|---|---|---|---|---|---|"]
 for r in d["sens_kg"]:
     md.append(f"| {r['kg']} | {r['S0']['tarimas_dia'][0]:.1f} | {r['S0']['carga_camion_min'][0]:.1f} | {r['S3']['carga_camion_min'][0]:.1f} | {r['S0']['fuera_p95_min'][0]:.1f} | {r['S3']['fuera_p95_min'][0]:.1f} |")
