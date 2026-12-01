@@ -21,6 +21,8 @@ del programa Jóvenes Impulsando la Industria 2026.
 
 ## Cómo usarlo
 
+Acceso local de demostración: usuario `ADMIN`, contraseña `ITH`. Estas credenciales son públicas y la comprobación se realiza en el navegador, no en un servidor. No utilizar con datos reales; el cierre de sesión no borra el inventario de prueba.
+
 Abre `index.html` en un navegador actualizado. La operación simulada funciona sin dependencias ni instalación. Para el centro ejecutivo y el laboratorio conserva el paquete completo con sus carpetas. En una sesión nueva se abre Inicio; cada usuario puede seleccionar su tarea. Para practicar con escaneos sintéticos: Herramientas → Activar práctica guiada. No usar para operaciones reales sin validar etiquetas, usuarios, seguridad y ERP.
 
 Para publicarlo con GitHub Pages: en el repositorio ve a **Settings → Pages**, elige **Deploy from a branch**,

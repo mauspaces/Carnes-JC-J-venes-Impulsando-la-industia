@@ -14,8 +14,10 @@ async function open(path, width=1440, height=900) {
   const page = await context.newPage(), errors=[];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(base+'/prototipo/'+path);
+  if(path==='demo.html') await login(page);
   return {context,page,errors};
 }
+async function login(page){await page.fill('#login-user','ADMIN');await page.fill('#login-pass','ITH');await page.locator('#login-form button[type=submit]').click();await page.locator('#protected-app').waitFor({state:'visible'});}
 const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('ubicajc-demo')));
 test('inventario: mapa, 720 niveles, navegación y ausencia de errores', async () => {
   const {context,page,errors}=await open('demo.html');
@@ -89,6 +91,7 @@ test('centro ejecutivo: offline, casos RFID, sensibilidad, tema y recorrido', as
     const {pathToFileURL}=await import('node:url');
     const {resolve}=await import('node:path');
     await page.goto(pathToFileURL(resolve('entrega/inicio.html')).href);
+    await login(page);
     await page.locator('#ghost').selectOption('5');
     assert.match(await page.locator('#decision').innerText(),/aumentar el tiempo de carga/);
     await page.locator('#ghost').selectOption('30');
@@ -250,6 +253,23 @@ test('rendimiento local: búsqueda exacta y tiempos de consulta con inventario s
   console.log('BENCHMARK sintético consulta exacta 20 muestras (ms): mediana='+((times[9]+times[10])/2).toFixed(2)+' p90='+times[17].toFixed(2));
   assert.ok(times[17]<1000,'regresión grave de interfaz en CI; no es SLA industrial');
   await page.screenshot({path:'capturas-qa/operador-inicio-integral.png',fullPage:true});
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('acceso demo: credenciales, error, sesión por pestaña, recarga y cierre',async()=>{
+ const context=await browser.newContext({viewport:{width:1440,height:900}});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(base+'/prototipo/demo.html');
+  assert.ok(await page.locator('#demo-login').isVisible());assert.equal(await page.locator('#protected-app').isVisible(),false);
+  await page.screenshot({path:'capturas-qa/login-escritorio.png',fullPage:true});
+  await page.fill('#login-user','ADMIN');await page.fill('#login-pass','incorrecta');await page.locator('#login-form button[type=submit]').click();
+  assert.ok(await page.locator('#login-error').isVisible());assert.equal(await page.locator('#protected-app').isVisible(),false);
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:'capturas-qa/login-movil.png',fullPage:true});
+  await login(page);assert.ok(await page.locator('#tab-home').isVisible());
+  await page.reload();assert.ok(await page.locator('#tab-home').isVisible());
+  await page.locator('#login-logout').click();await page.locator('#demo-login').waitFor({state:'visible'});assert.equal(await page.locator('#protected-app').isVisible(),false);
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });

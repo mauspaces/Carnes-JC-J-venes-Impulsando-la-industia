@@ -556,9 +556,16 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
 
 .shift-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.shift-stat{min-height:74px;padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:9px;display:flex;align-items:center;gap:12px;text-align:left;color:var(--ink)}.shift-stat:hover{border-color:var(--accent)}.shift-stat strong{font-size:1.85rem;letter-spacing:-.045em;color:var(--accent);font-variant-numeric:tabular-nums}.shift-stat span{font-size:.84rem;font-weight:600}.operation-card:focus-visible,.shift-stat:focus-visible{outline:3px solid var(--accent);outline-offset:3px}#storage-warning[hidden]{display:none!important}.operation-card .operation-go{border-top:1px solid var(--line);padding-top:10px}
 @media(max-width:620px){.shift-overview{gap:6px}.shift-stat{flex-direction:column;align-items:flex-start;gap:2px;padding:9px}.shift-stat strong{font-size:1.4rem}.shift-stat span{font-size:.72rem}}
+
+/* Acceso local de demostración, sin dependencias externas. */
+#demo-login[hidden],#protected-app[hidden]{display:none!important}.login-shell{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);font:15px/1.55 system-ui,"Segoe UI",sans-serif;background:#f7f4ef;color:#292724}.login-story{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(28px,5vw,78px);background:#741725;color:#fff;min-height:100vh;position:relative;overflow:hidden}.login-brand{display:flex;gap:13px;align-items:center}.login-brand strong{display:block;font-size:26px;letter-spacing:-.06em;line-height:1.1}.login-brand span{display:block;font-size:12px;color:#efced2}.login-story-body{max-width:520px;margin:40px 0}.login-kicker{font-size:11px;font-weight:750;letter-spacing:.12em;margin:0 0 12px;color:#a51a2d}.login-story .login-kicker{color:#e9b7bc}.login-story h2{font-size:clamp(36px,5vw,70px);line-height:1.05;letter-spacing:-.055em;color:#fff;margin:0 0 16px}.login-story-body>p:not(.login-kicker){color:#f3dfe1;max-width:37ch;font-size:16px}.login-art{width:100%;max-width:490px;display:block;margin-top:25px}.login-footer{font-size:11px;color:#e6bec3}.login-main{display:grid;place-items:center;padding:36px 26px}.login-form-box{width:100%;max-width:410px}.login-form-box h1{font-size:39px;letter-spacing:-.045em;margin:0 0 6px;color:#292724}.login-description{color:#6e655e;margin:0 0 30px}.login-form-box form{display:grid;gap:10px}.login-form-box label{font-weight:650;color:#292724;margin-top:5px}.login-form-box input{width:100%;min-width:0;height:52px;background:#fff;color:#292724;border:1px solid #cec4bc;border-radius:7px;padding:12px;font:inherit}.login-pass-row{display:flex;gap:6px}.login-pass-row button{padding:0 12px;background:#fff;color:#741725;border:1px solid #cec4bc;border-radius:7px;font:inherit;cursor:pointer}.login-submit{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:12px 17px;background:#a51a2d;color:#fff;border:0;border-radius:7px;font:inherit;font-weight:700;margin-top:12px;cursor:pointer}.login-shell :is(button,input):focus-visible{outline:3px solid #a51a2d;outline-offset:3px}.login-submit:hover{background:#841326}.login-error{font-size:13px;color:#9c172a;margin:0}.login-error[hidden]{display:none}.login-note{margin-top:28px;border-top:1px solid #d9d1c8;padding-top:18px;font-size:12px;color:#6e655e}.login-note p{color:#6e655e;margin:5px 0}.login-note strong{color:#292724}@media(max-width:760px){.login-shell{grid-template-columns:1fr}.login-story{min-height:0;padding:23px 24px}.login-story-body{margin:22px 0 4px}.login-story h2{font-size:34px}.login-story h2 br{display:none}.login-art,.login-footer{display:none}.login-main{padding:32px 24px}.login-form-box h1{font-size:32px}}
 </style>
 
-<div class="app">
+<section id="demo-login" class="login-shell" aria-labelledby="login-title">
+  <div class="login-story"><div class="login-brand"><svg viewBox="0 0 44 44" width="46" height="46" aria-hidden="true"><rect width="44" height="44" rx="9" fill="#a51a2d"/><path d="M10 8v28M22 8v28M34 8v28M10 18h24M10 31h24" stroke="#fff" stroke-width="1.7"/><path d="M12 11h8v5h-8zM24 24h8v5h-8zM12 24h8v5h-8z" fill="#fff"/></svg><div><strong>UbicaJC</strong><span>Inteligencia logística</span></div></div><div class="login-story-body"><p class="login-kicker">CARNES JC / PROYECTO DE INGENIERÍA</p><h2>Cada tarima<br>en su lugar.</h2><p>Una plataforma para operar, verificar y decidir con mayor confianza.</p><svg viewBox="0 0 490 210" role="img" aria-label="Ilustración conceptual de racks y tarimas" class="login-art"><defs><linearGradient id="lgfloor" x2="0" y2="1"><stop stop-color="#e5c9c8"/><stop offset="1" stop-color="#bc8f92"/></linearGradient></defs><path d="M20 152 191 66 471 66 300 152 300 182 20 182Z" fill="url(#lgfloor)" opacity=".24"/><g stroke="#f3e5e3" stroke-width="3" fill="none"><path d="M55 145V40L166 12v104M55 40h205v105M166 12h205v104M260 40 371 12M55 80h205l111-28M55 119h205l111-28M120 40v105M190 40v105M260 145l111-29M371 12v104"/></g><g fill="#e1b99e" stroke="#9c6b61"><path d="M65 54h44v22H65zM132 93h45v22h-45zM200 54h47v22h-47zM65 133h44v9H65zM200 93h47v22h-47z"/><path d="M280 59l48-12v21l-48 12zM280 99l48-12v21l-48 12z"/></g><path d="M310 165h60l45-23" stroke="#fff" stroke-width="2" stroke-dasharray="5 5" fill="none"/><circle cx="417" cy="141" r="7" fill="#fff"/><text x="319" y="191" fill="#f3e5e3" font-size="11">Trazabilidad física</text></svg></div><p class="login-footer">Instituto Tecnológico de Hermosillo · JII 2026</p></div>
+  <div class="login-main"><div class="login-form-box"><p class="login-kicker">ACCESO AL DEMOSTRADOR</p><h1 id="login-title">Iniciar sesión</h1><p class="login-description">Ingresa tus datos para acceder a UbicaJC.</p><form id="login-form" autocomplete="off"><label for="login-user">Usuario</label><input id="login-user" name="usuario" type="text" autocomplete="username" autocapitalize="characters" spellcheck="false" required placeholder="Usuario"><label for="login-pass">Contraseña</label><div class="login-pass-row"><input id="login-pass" name="password" type="password" autocomplete="current-password" required placeholder="Contraseña"><button id="login-toggle" type="button" aria-controls="login-pass" aria-pressed="false">Mostrar</button></div><p id="login-error" class="login-error" role="alert" hidden>Usuario o contraseña incorrectos. Intenta de nuevo.</p><button class="login-submit" type="submit">Entrar a UbicaJC <span aria-hidden="true">→</span></button></form><div class="login-note"><strong>Entorno de demostración</strong><p>Inventario sintético. El acceso es local y demostrativo; no protege datos reales ni sustituye la autenticación industrial.</p></div></div></div>
+</section>
+<div class="app" id="protected-app" hidden>
   <header class="shell mast">
     <div class="shell-in">
       <div class="brand">
@@ -585,10 +592,10 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
             <option>Supervisor</option>
           </select>
         </label>
-        <button type="button" class="sbtn" id="theme-btn" data-act="theme">Tema: sistema</button>
+        <button type="button" class="sbtn" id="theme-btn" data-act="theme">Tema: sistema</button><button type="button" class="sbtn" id="login-logout">Cerrar sesión</button>
         <details class="operator-settings"><summary>Herramientas</summary><div class="operator-settings-menu"><a class="sbtn" href="../inicio.html">Centro ejecutivo</a><a class="sbtn" href="../../prototipo/decisiones.html">Laboratorio de decisiones</a><button class="sbtn" type="button" id="training-btn" data-act="training" aria-pressed="false">Activar práctica guiada</button><div class="training-only settings-training"><label class="switch" for="net-toggle"><input type="checkbox" id="net-toggle" role="switch"><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span><span class="lg-only">Simular caída de internet</span><span class="sm-only">Simular caída</span></label>
         <button type="button" class="sbtn" id="guide-btn" data-act="guide" aria-expanded="false" aria-controls="guide">Guion<span class="lg-only">&nbsp;de demo</span></button>
-        <button type="button" class="sbtn" id="reset-btn" data-act="reset-ask">Reiniciar<span class="lg-only">&nbsp;demo</span></button></div><p class="settings-note">Usuarios de demostración; no hay autenticación ni conexión ERP real.</p></div></details>
+        <button type="button" class="sbtn" id="reset-btn" data-act="reset-ask">Reiniciar<span class="lg-only">&nbsp;demo</span></button></div><p class="settings-note">Acceso de demostración local; no hay autenticación industrial ni conexión ERP real.</p></div></details>
       </div>
     </div>
   </header>
@@ -2720,6 +2727,7 @@ document.addEventListener('toggle', e => {
   if (d.dataset && d.dataset.tv) { if (d.open) TV_OPEN.add(d.dataset.tv); else TV_OPEN.delete(d.dataset.tv); }
 }, true);
 document.addEventListener('keydown', e => {
+  if (!loginAllowed) return;
   if (e.key === 'Escape') {
     if (!$('#guide').hidden) { toggleGuide(false); return; }
     if (S.ui.sel && S.ui.tab === 'map') { closeFicha(); return; }
@@ -2868,13 +2876,25 @@ function portalConnect() {
 /* =========================================================
    Arranque
    ========================================================= */
+// Demo gate only. Credentials are intentionally public and are not a security boundary.
+const LOGIN_KEY='ubicajc-demo-session';
+let loginAllowed=false;
+function demoSession(){try{return sessionStorage.getItem(LOGIN_KEY)==='ADMIN'}catch{return false}}
+function initDemoLogin(onEnter,onLeave){
+ const get=id=>document.getElementById(id),form=get('login-form'),pass=get('login-pass'),toggle=get('login-toggle'),error=get('login-error');
+ function enter(){loginAllowed=true;get('demo-login').hidden=true;get('protected-app').hidden=false;pass.value='';error.hidden=true;onEnter();}
+ function leave(){onLeave();try{sessionStorage.removeItem(LOGIN_KEY)}catch{}loginAllowed=false;location.reload();}
+ form.addEventListener('submit',e=>{e.preventDefault();if(get('login-user').value.trim().toUpperCase()==='ADMIN'&&pass.value==='ITH'){try{sessionStorage.setItem(LOGIN_KEY,'ADMIN')}catch{}enter();}else{error.hidden=false;pass.value='';pass.focus();}});
+ toggle.onclick=()=>{const show=pass.type==='password';pass.type=show?'text':'password';toggle.textContent=show?'Ocultar':'Mostrar';toggle.setAttribute('aria-pressed',String(show));};
+ get('login-logout').addEventListener('click',leave);
+ if(demoSession())enter();else get('login-user').focus();
+}
+
 S = load() || seed();
 if (!TAB_IDS.includes(S.ui.tab)) S.ui.tab = 'home';
 S.ui.hl = S.ui.hl && S.pos[S.ui.hl] ? S.ui.hl : null;
 applyTheme();
-render();
-if (S.online && queueLen()) scheduleSync();
-portalConnect();
+initDemoLogin(()=>{S.ui.tab='home';render();if(S.online&&queueLen())scheduleSync();portalConnect();$('#tab-home').focus({preventScroll:true});},()=>{persistNow();stopSync();});
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawGraphics).catch(() => {});
 })();
 </script>
