@@ -37,7 +37,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libreoffice-writer fonts-liberation fonts-dejavu-core poppler-utils
           npm install --prefix "$RUNNER_TEMP/ubicajc-node" docx@9.5.1
-          python -m pip install python-docx==1.1.2 Pillow matplotlib pymupdf
+          python -m pip install python-docx==1.1.2 Pillow==11.3.0 matplotlib==3.10.5 pymupdf==1.26.5
       - name: Generar documento canónico y edición integral
         env:
           NODE_PATH: ${{ runner.temp }}/ubicajc-node/node_modules
