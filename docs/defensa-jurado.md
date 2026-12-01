@@ -12,9 +12,9 @@ La empresa avanzó durante el concurso: en la segunda visita encontramos una pla
 
 **Adaptación.** Nuestra propuesta inicial era digitalizar ubicaciones. Durante el concurso, Carnes JC incorporó su propia plataforma, incluso con vistas 3D. En vez de duplicarla, estudiamos cómo agregar valor a lo que ya existe: detectar discrepancias, priorizar verificaciones y anticipar riesgos. No necesitamos reemplazar Odoo ni el sistema actual.
 
-**Solución.** La etiqueta master existente vincula las cajas con la tarima. La posición se confirma por escaneo. Un portal RFID industrial, sujeto a validación, detectaría cruces no registrados; ante una discrepancia, el supervisor recibe una tarea de conteo. El modelo experimental prioriza posiciones anómalas y lotes en riesgo. Mostramos una salida irregular y su alerta mediante el simulador del portal; el inventario de la demo es sintético.
+**Solución.** La etiqueta master existente vincula las cajas con la tarima. La posición se confirma por escaneo. Un portal RFID industrial, sujeto a validación, detectaría cruces no registrados; ante una discrepancia, el supervisor recibe una tarea de conteo. Una regla explicable prioriza conteos; la IA experimental se conserva como segunda opinión y para anticipar lotes en riesgo. Mostramos una salida irregular y su alerta mediante el simulador del portal; el inventario de la demo es sintético.
 
-**Evidencia.** En la simulación de planta completa, la búsqueda diaria pasa de 39.9 a 4.7 minutos con UbicaJC y a 1.5 con portal RFID, bajo los supuestos declarados. En otro experimento, Isolation Forest con una regla RFID reduce las ubicaciones fantasma simuladas de 43.3 a 21.2 por día. No son resultados medidos. Si los errores son poco frecuentes, el escaneo adicional puede aumentar el ciclo operativo. Eso también lo queremos comprobar.
+**Evidencia.** En la simulación de planta completa, la búsqueda diaria pasa de 39.9 a 4.7 minutos con UbicaJC y a 1.5 con portal RFID, bajo los supuestos declarados. En 30 corridas sintéticas, la regla de supervisor con RFID pasó de 47.1 a 18.5 ubicaciones fantasma por día frente al azar; el modelo con RFID dejó 20.5. Empezaremos con la regla y validaremos si la IA añade valor. Si solo 5% de ubicaciones no coincide, la carga simulada sube de 21.5 a 25.7 minutos sin portal y a 24.6 con portal. No son resultados medidos; por eso la primera decisión del piloto depende de la incidencia real.
 
 **Petición.** Solicitamos un piloto de cuatro semanas en una cámara, en paralelo con el registro oficial. Mediremos exactitud, búsquedas, tiempo adicional de escaneo, lectura RFID, adopción y ahorro neto. El equipo básico se estima entre 6,600 y 15,700 pesos, sin incluir implantación UHF ni todos los costos de integración. El comité podrá escalar, ajustar o detener la solución según resultados. No pedimos que crean en una proyección: pedimos que nos permitan comprobarla.
 
@@ -25,7 +25,9 @@ La empresa avanzó durante el concurso: en la segunda visita encontramos una pla
 | Dirección | ¿Por qué no comprar otro software? | Evaluar también proveedores y la plataforma interna; nuestro piloto prueba el valor incremental antes de comprometer una inversión. |
 | Sistemas | ¿Por qué otra interfaz si ya tenemos una? | La interfaz es un demostrador. Proponemos intercambiar eventos y resultados analíticos con su plataforma, sin duplicar la fuente oficial. |
 | Sistemas | ¿Ya se conecta con Odoo? | No. Existe un diseño de integración; falta confirmar versión, permisos y base de pruebas. |
-| Logística | ¿RFID sabe el rack exacto? | No: detecta cruces. El rack y la posición se verifican mediante escaneo y conteos. |
+| Logística | ¿RFID sabe el rack exacto? | No: detecta cruces. Dos zonas de lectura permiten inferir el sentido por su orden; las lecturas ambiguas se verifican. El rack se confirma mediante escaneo y conteo. |
+| Sistemas | ¿Para qué IA si la regla funciona mejor? | El experimento sintético favorece la regla + portal y es circular. Usaremos la alternativa simple de inicio, y la IA como segunda opinión hasta demostrar valor incremental en datos reales. |
+| Finanzas | ¿En qué escenario no conviene? | En la simulación, con 5% de ubicaciones erróneas, la carga empeora aun con RFID. Mediremos la incidencia y el ciclo completo antes de decidir. |
 | Logística | ¿Qué son los conteos cíclicos? | Revisiones físicas parciales y periódicas; priorizamos posiciones con señales de riesgo sin aumentar necesariamente el número de conteos. |
 | Finanzas | ¿Cuál es el ROI? | No hay ROI medido. Se calcula con inversión total, costo recurrente y pérdida económica realmente evitada. |
 | RH | ¿Cómo medir desempeño sin perjudicar al personal? | Medir procesos, turnos, carga y condiciones; evitar rankings individuales sin contexto ni sanciones automáticas. |
@@ -34,12 +36,12 @@ La empresa avanzó durante el concurso: en la segunda visita encontramos una pla
 
 ## Demostración y respaldo
 
-Preparar puente, simulador y asociación UID/master el día de la presentación. Mostrar un caso completo de salida no registrada y tarea de verificación. Si falla el equipo físico, identificar explícitamente el simulador. Si falla la conexión local, abrir demo estática y capturas. No presentar el RC522 como portal industrial.
+Preparar el puente, simulador y asociación UID/master el día de la presentación. Usar una copia nueva del inventario sintético v7 con las cuatro etiquetas de prueba C3A. Desde la raíz: `python portal/puente/puente.py`; en otra terminal `python portal/simulador/simulador.py --caso salida-irregular`. Abrir `http://localhost:8080/prototipo/demo.html`. Verificar previamente el caso con dos antenas simuladas y mostrar que `--caso una-antena` solo genera revisión. Mostrar un caso completo de salida no registrada y tarea de verificación. Si falla el equipo físico, identificar explícitamente el simulador. Si falla la conexión local, abrir demo estática y capturas. No presentar el RC522 como portal industrial.
 
 ## Evidencia y supuestos
 
 - Observación: captura manual en Odoo y hoja física en recepción; se observó Excel abierto, pero no se confirmó su uso.
 - Reportado por personal: alrededor de 120 canales/día, dos montacarguistas por turno, racks de 16 o 32 con cinco niveles y tres tarimas por nivel.
 - Hipótesis: acumulación de cajas como posible espera; falta cronometrar.
-- Configuración física: confirmar cantidades por cámara antes de unificar modelos.
+- Configuración física: 144 racks y 720 niveles según interpretación del plano; confirmar con la empresa antes del piloto. El prototipo aún representa un nivel, no cada una de las tres plazas físicas.
 - Resultados: simulaciones sintéticas, no mediciones; nunca presentar antigüedad de desarrollo ni visitas no realizadas como hechos.
