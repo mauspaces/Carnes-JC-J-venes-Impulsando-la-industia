@@ -1,0 +1,44 @@
+name: QA navegador UbicaJC
+on:
+  push:
+    branches: ['mejoras/estabilidad-y-validacion']
+    paths: ['prototipo/**', 'portal/**', '.github/workflows/qa-frontend.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ubicajc-qa" playwright@1.51.1
+          "$RUNNER_TEMP/ubicajc-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Probar interfaz y eventos con puente local
+        env:
+          NODE_PATH: ${{ runner.temp }}/ubicajc-qa/node_modules
+        run: |
+          python portal/puente/puente.py --host 127.0.0.1 --sin-bitacora > puente-qa.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/api/estado > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/api/estado >/dev/null
+          node --test prototipo/pruebas/navegador.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UbicaJC-QA-capturas
+          path: |
+            capturas-qa/
+            puente-qa.log
