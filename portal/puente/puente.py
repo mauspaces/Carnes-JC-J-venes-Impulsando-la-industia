@@ -70,6 +70,8 @@ def validar(ev):
             e.append("'tag' debe ser hexadecimal en MAYÚSCULAS, 8 a 20 caracteres, sin separadores")
         if "dir" in ev and ev["dir"] not in DIRS:
             e.append(f"'dir' debe ser uno de {list(DIRS)}")
+        if "antenas" in ev and ev["antenas"] not in (1, 2):
+            e.append("'antenas' debe ser 1 o 2")
     elif tipo == "puerta":
         estado = ev.get("estado")
         if estado not in ("abierta", "cerrada"):
@@ -198,7 +200,9 @@ class Estado:
         if placa is None or not placa["en_linea"]:
             self._placas[disp] = placa = {"dispositivo": disp, "camara": cam, "en_linea": True}
             self._difundir({"evento": "placa", "datos": dict(placa)})
-        placa.update(camara=cam, ultimo=ev["recibido"], _t=self.reloj())
+        vistos = self._vistos[(disp, ev["arranque"])]
+        # seq es consecutivo desde 0 en cada arranque: los huecos son eventos que la placa descartó o no llegaron
+        placa.update(camara=cam, ultimo=ev["recibido"], _t=self.reloj(), perdidos=max(vistos) + 1 - len(vistos))
         if tipo == "latido":
             placa.update(rssi=ev.get("rssi"), cola=ev.get("cola"))
         elif tipo == "temp":
@@ -218,7 +222,9 @@ class Estado:
             else:
                 ev["dir_inferida"] = False
             # Lo que no cuadra no se corrige en silencio: se marca para verificación física.
-            if antes and antes != cam:
+            if ev["dir_inferida"] and ev.get("antenas") == 2:
+                ev["revision"] = "solo leyó una de las dos antenas; dirección sin confirmar"
+            elif antes and antes != cam:
                 ev["revision"] = f"figuraba dentro de {antes}; su salida de {antes} no se leyó"
             elif d == "salida" and antes != cam:
                 ev["revision"] = f"salida de {cam} sin entrada registrada"

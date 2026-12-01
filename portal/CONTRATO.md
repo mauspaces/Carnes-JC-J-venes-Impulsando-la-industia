@@ -50,6 +50,7 @@ no se confunde con un duplicado.
 
 - `tag` (obligatorio): UID del tag RFID en hexadecimal, **mayúsculas, sin espacios ni `:`**
   (4 a 10 bytes, o sea 8 a 20 caracteres).
+- `antenas` (opcional): `1` o `2`, cuántos lectores tiene el portal. Con `2`, un paso `"desconocida"` significa que solo leyó una antena: el puente lo manda a revisión.
 - `dir` (opcional): `"entrada"`, `"salida"` o `"desconocida"`. Con un solo lector no se sabe
   la dirección, así que se manda `"desconocida"` (o se omite). El puente la deduce:
   si el último paso de ese tag fue *entrada* a esa cámara, ahora es *salida*, y si no, *entrada*.
@@ -97,6 +98,7 @@ A cada evento aceptado el puente le añade:
 | `master` | `"MST-26-000123"` o `null` | Solo en `paso`, sale de `portal/puente/tags.json` |
 | `tag_conocido` | `true` | Solo en `paso`. `false` = tarima sin alta, se manda igual (posible alerta) |
 | `dir_inferida` | `true` | Solo en `paso`, cuando el puente dedujo la dirección |
+| `perdidos` (en `placas` de `/api/estado`) | `2` | Eventos de ese arranque que nunca llegaron, por huecos en `seq` (cola llena en la placa o red). Si un evento atrasado llega después, deja de contarse |
 | `n` | `118` | Número consecutivo de evento aceptado; continúa tras reiniciar el puente. Es el `id` del SSE |
 | `revision` | `"figuraba dentro de C1; su salida de C1 no se leyó"` | Solo en `paso`, cuando el paso no cuadra con lo registrado: la tarima aparece en otra cámara, sale sin haber entrado o entra dos veces. **Pide verificación física; el puente no corrige el inventario por su cuenta** |
 

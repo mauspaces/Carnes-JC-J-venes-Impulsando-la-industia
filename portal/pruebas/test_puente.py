@@ -70,6 +70,21 @@ class EstadoPuente(unittest.TestCase):
         self.e.recibir(ev("paso", seq=2, tag="04A1B2C3"))
         self.assertTrue(all("revision" not in p for p in self.e.foto()["recientes"]))
 
+    def test_dos_antenas_sin_direccion_va_a_revision(self):
+        self.e.recibir(ev("paso", seq=1, tag="04A1B2C3", dir="desconocida", antenas=2))
+        paso = self.e.foto()["recientes"][-1]
+        self.assertIn("una de las dos antenas", paso["revision"])
+        self.assertTrue(paso["dir_inferida"])
+
+    def test_antenas_debe_ser_1_o_2(self):
+        self.assertNotEqual(puente.validar(ev("paso", tag="04A1B2C3", antenas=3)), [])
+
+    def test_huecos_de_seq_cuentan_eventos_perdidos(self):
+        self.e.recibir([ev(seq=0), ev(seq=1), ev(seq=4)])     # 2 y 3 nunca llegaron (cola llena en la placa)
+        self.assertEqual(self.e.foto()["placas"][0]["perdidos"], 2)
+        self.e.recibir(ev(seq=2))                             # llegó tarde: ya no cuenta como perdido
+        self.assertEqual(self.e.foto()["placas"][0]["perdidos"], 1)
+
     def test_eventos_numerados_para_recuperar_lo_perdido(self):
         for s in range(1, 4):
             self.e.recibir(ev(seq=s))

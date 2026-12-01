@@ -1,0 +1,35 @@
+name: Firmware ESP32 UbicaJC
+
+# Compila el sketch del portal para ESP32 Dev Module en sus dos variantes (uno o dos lectores).
+# Es evidencia de compilación, no de funcionamiento físico: eso solo lo da un ensayo con la placa.
+on:
+  pull_request:
+    paths: ['portal/esp32/**', '.github/workflows/firmware.yml']
+  push:
+    branches: ['mejoras/**', 'ccr-bc79c691-0nmbnx']
+    paths: ['portal/esp32/**', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  esp32:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dos_antenas: ['false', 'true']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Instalar núcleo ESP32 y bibliotecas
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install MFRC522 OneWire DallasTemperature
+      - name: Compilar (DOS_ANTENAS=${{ matrix.dos_antenas }})
+        run: |
+          mkdir -p "$RUNNER_TEMP/portal_referencia"
+          sed "s/const bool DOS_ANTENAS = [a-z]*;/const bool DOS_ANTENAS = ${{ matrix.dos_antenas }};/" \
+            portal/esp32/portal_referencia/portal_referencia.ino > "$RUNNER_TEMP/portal_referencia/portal_referencia.ino"
+          arduino-cli compile --fqbn esp32:esp32:esp32 --warnings all "$RUNNER_TEMP/portal_referencia"
