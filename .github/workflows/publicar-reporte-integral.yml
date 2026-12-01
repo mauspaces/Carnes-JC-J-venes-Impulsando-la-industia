@@ -67,6 +67,12 @@ jobs:
       - name: Publicar PDF, Word y figuras en rama de desarrollo
         if: github.ref == 'refs/heads/mejoras/estabilidad-y-validacion'
         run: |
+          # Preserve simultaneous changes to unrelated application files.
+          cp -a entrega/reporte-final "$RUNNER_TEMP/reporte-publicar"
+          git fetch origin mejoras/estabilidad-y-validacion
+          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- herramientas/armar-editorial.py herramientas/armar-reporte.py herramientas/md-a-ieee.js proyecto-final/reporte-final.md proyecto-final/anexos.md proyecto-final/ia proyecto-final/simulacion proyecto-final/odoo proyecto-final/portadas proyecto-final/figuras3d
+          git reset --hard FETCH_HEAD
+          cp -a "$RUNNER_TEMP/reporte-publicar/." entrega/reporte-final/
           git config user.name "UbicaJC CI"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add entrega/reporte-final/

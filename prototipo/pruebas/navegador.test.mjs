@@ -192,3 +192,26 @@ test('operador: escaneo real por teclado, bloqueo de ubicación ocupada y acomod
     assert.deepEqual(errors,[]);
   }finally{await context.close()}
 });
+
+test('aprendizaje interactivo: retroalimentación y ayuda contextual sin alterar inventario',async()=>{
+ const {context,page,errors}=await open('demo.html');
+ try{
+  await page.waitForFunction(()=>!!localStorage.getItem('ubicajc-demo'));
+  const initial=await state(page);
+  await page.locator('#lesson summary').click();
+  await page.locator('[data-act=lesson-answer][data-i="1"]').click();
+  assert.match(await page.locator('.lesson-feedback').innerText(),/Revisa/);
+  await page.locator('[data-act=lesson-next]').click();
+  for(const i of [1,0,1]){
+   await page.locator('[data-act=lesson-answer][data-i="'+i+'"]').click();
+   assert.match(await page.locator('.lesson-feedback').innerText(),/Correcto/);
+   await page.locator('[data-act=lesson-next]').click();
+  }
+  assert.match(await page.locator('#lesson-body').innerText(),/3 de 4/);
+  const end=await state(page);assert.deepEqual(end.pos,initial.pos);assert.deepEqual(end.pallets,initial.pallets);assert.deepEqual(end.moves,initial.moves);
+  await page.locator('#tb-put').click();await page.locator('#task-help summary').click();
+  assert.match(await page.locator('#task-help-body').innerText(),/etiqueta master/);
+  await page.screenshot({path:'capturas-qa/operador-ayuda.png',fullPage:true});
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

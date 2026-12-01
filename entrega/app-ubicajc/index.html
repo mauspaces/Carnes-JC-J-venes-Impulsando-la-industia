@@ -551,6 +551,8 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
 .operator-intro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 0 6px}.operator-intro h2{font-size:clamp(26px,3.5vw,39px);letter-spacing:-.04em;margin:6px 0}.operator-user{display:inline-flex;gap:8px;align-items:center;font-size:.85rem;color:var(--ink-2)}.quick-search{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}.quick-search .scan{margin-top:7px}.operator-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.operation-card{text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;min-height:196px;display:flex;flex-direction:column;align-items:flex-start;gap:14px;box-shadow:0 2px 8px #00000005;transition:border-color .15s,box-shadow .15s}.operation-card:hover{border-color:var(--accent);box-shadow:var(--shadow)}.operation-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:9px;background:var(--accent-soft);color:var(--accent)}.operation-icon svg.ic{width:24px;height:24px}.operation-body{display:grid;gap:5px}.operation-body strong{font-size:1.18rem;letter-spacing:-.02em}.operation-body>span{font-size:.88rem;color:var(--ink-2)}.operation-badge{font-size:.76rem;font-weight:650;color:var(--accent)}.operation-go{margin-top:auto;width:100%;display:flex;justify-content:space-between;color:var(--accent);font-size:.84rem;font-weight:650}.operator-help{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.86rem;color:var(--ink-2);padding:12px 0}.operator-help svg.ic{vertical-align:middle;margin-right:4px}.operator-settings{position:relative}.operator-settings summary{display:flex;align-items:center;min-height:44px;cursor:pointer;border:1px solid var(--shell-ink-2);border-radius:7px;padding:0 12px;font-size:.85rem;font-weight:650}.operator-settings-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;background:var(--shell);border:1px solid var(--shell-ink-2);border-radius:9px;padding:12px;min-width:250px;display:grid;gap:8px;box-shadow:var(--shadow)}.operator-settings-menu .sbtn{text-decoration:none;justify-content:center}.settings-note{font-size:.75rem;color:var(--shell-ink-2);max-width:240px}.settings-training{display:grid;gap:8px}.training-only,.btn-sim{display:none!important}.training .training-only{display:grid!important}.training .btn-sim{display:inline-flex!important}.training #tab-home .operator-intro:after{content:'Práctica guiada activa';color:var(--accent);font-size:.8rem;font-weight:700}.tab-btn kbd{display:none}.training .tab-btn kbd{display:inline}.tab-btn{min-height:52px;font-size:.92rem}.tab-home{font-weight:750}.tab-secondary{opacity:.85}.step-n{width:36px;height:36px}.scan-in{min-height:56px}.scan .btn{min-height:50px}.btn-row .btn{min-height:46px}#tab-put .why{font-size:.82rem}.operator-settings[open]{z-index:60}.mast{position:relative;z-index:21}
 @media(max-width:900px){.operator-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.mast-ctrls{display:flex;flex-wrap:wrap}.mast-ctrls .ctl{flex:1;min-width:130px}.mast-ctrls .sbtn{font-size:.78rem}.operator-grid{gap:9px}.operation-card{padding:13px;min-height:185px;gap:9px}.operation-body strong{font-size:1rem}.operation-body>span{font-size:.78rem}.operation-icon{width:36px;height:36px}.operation-go{font-size:.72rem}.operator-settings-menu{right:0;max-width:calc(100vw - 32px)}.quick-search{padding:12px}.scan-in{font-size:.98rem}.operator-intro h2{font-size:27px}}
 #tab-put .cols > .flow{grid-row:1}@media(min-width:900px){#tab-put .cols > .flow{grid-row:auto}}
+
+.task-help{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:0 16px;color:var(--ink)}.task-help summary{cursor:pointer;font-weight:700;min-height:48px;display:list-item;padding:13px 0;color:var(--accent)}.task-help[open]{padding-bottom:16px}.task-help ol{padding-left:24px;display:grid;gap:7px;margin:4px 0 12px}.task-help li{padding-left:3px}.lesson #lesson-body{display:grid;gap:12px;margin-top:12px}.lesson-options{display:grid;gap:8px}.lesson-option{justify-content:flex-start;text-align:left;white-space:normal;min-height:48px}.lesson-feedback{padding:12px;border-left:3px solid var(--accent);background:var(--sunken);border-radius:4px}.lesson-progress{height:5px;background:var(--sunken);border-radius:4px;overflow:hidden}.lesson-progress i{display:block;height:100%;background:var(--accent)}.lesson-success{font-weight:700;color:var(--ok)}
 </style>
 
 <div class="app">
@@ -597,6 +599,7 @@ details.tview summary{cursor:pointer;min-height:44px;display:inline-flex;align-i
     <section id="guide" class="guide" hidden aria-label="Guion de demostración"></section>
     <div id="offline" class="offline" hidden></div>
     <div id="portal" class="portal" role="status" aria-live="polite" hidden></div>
+    <details id="task-help" class="task-help"><summary id="task-help-title">Cómo realizar esta tarea</summary><div id="task-help-body"></div></details>
     <section id="tab-home" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-home"></section>
     <section id="tab-map" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-map"></section>
     <section id="tab-put" class="tab" role="tabpanel" tabindex="-1" aria-labelledby="tb-put" hidden></section>
@@ -1245,6 +1248,35 @@ function restoreFocus(f, fallback) {
 }
 function keepFocus(fn) { const f = focusSig(); fn(); restoreFocus(f); }
 const setHTML = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
+const TASK_HELP = {
+ home: ['Primeros pasos',['Elige la tarea que necesitas o escanea una etiqueta master desde el buscador.','Sigue los pasos en pantalla. Si hay un aviso, lee la acción indicada.','Si no coincide la información con lo que ves, reporta la diferencia.']],
+ find: ['Cómo encontrar una tarima',['Escanea la etiqueta master o escribe el producto, lote o ubicación.','Pulsa Buscar y consulta la cámara, rack y nivel.','Comprueba la tarima físicamente. Si no está, pulsa No encontrado.']],
+ put: ['Cómo acomodar una tarima',['Escanea la etiqueta master de la tarima.','Ve a la cámara, rack y nivel sugeridos.','Escanea la etiqueta de la ubicación física. Espera la confirmación antes de continuar.']],
+ out: ['Cómo surtir un pedido',['Selecciona el producto, cantidad y cortina.','Ve a la ubicación indicada; escanea primero la posición y después la etiqueta master.','Si la tarima no coincide, no la retires. Lee el aviso y solicita verificación.']],
+ move: ['Cómo cambiar una ubicación',['Escanea la ubicación de origen o el master.','Confirma la etiqueta master de la tarima.','Escanea la nueva ubicación y comprueba el mensaje de registro.']],
+ count: ['Cómo verificar inventario',['Abre una tarea y comprueba físicamente el master indicado.','Si está en su posición, confirma; si está en otro lugar, escanea la posición real.','Si no aparece, conserva la incidencia para revisión del supervisor.']],
+ map: ['Cómo leer el mapa',['Selecciona una cámara.','Toca una posición para ver la tarima registrada; consulta la leyenda de estados.','El mapa es una referencia: confirma físicamente antes de mover producto.']],
+ log: ['Cómo revisar movimientos',['Busca por lote, master o tipo de movimiento.','Consulta origen, destino y usuario de demostración.']],
+ kpi: ['Cómo interpretar los indicadores',['Consulta los indicadores de la sesión de prueba.','No son mediciones reales de Carnes JC. Para escenarios y viabilidad, abre el centro ejecutivo.']]
+};
+const LESSONS = [
+ ['Identificar la tarima','Vas a guardar una tarima que llegó de embalaje. ¿Qué escaneas primero?',['La etiqueta master de la tarima','Cualquier rack libre'],0,'El master identifica el producto. Después el sistema sugiere dónde guardarlo.'],
+ ['Confirmar el lugar','Ya dejaste la tarima en un rack. ¿Cómo registras su posición?',['Escribo una ubicación aproximada','Escaneo la etiqueta del lugar donde quedó'],1,'El registro debe corresponder al lugar físico, no a una suposición.'],
+ ['Resolver una diferencia','La ubicación indica una tarima, pero el espacio está vacío. ¿Qué haces?',['Reporto No encontrado y solicito verificación','Doy de baja la tarima sin verificar'],0,'La incidencia debe verificarse. No se elimina inventario sin autorización.'],
+ ['Surtir sin confundir lotes','El sistema indica una tarima que vence antes. ¿Qué debes comprobar?',['Solo que sea del mismo producto','La ubicación y la etiqueta master indicada'],1,'El doble escaneo evita retirar un lote equivocado.']
+];
+let lessonStep=0, lessonAnswer=null, lessonCorrect=0;
+function renderLesson(){
+ const host=$('#lesson-body'); if(!host)return;
+ if(lessonStep>=LESSONS.length){host.innerHTML='<p class="lesson-success">'+icon('check')+' Recorrido completado. Puedes repetirlo cuando lo necesites.</p><p class="small muted">Aciertos al primer intento: '+lessonCorrect+' de '+LESSONS.length+'. Esto no acredita capacitación industrial.</p><button class="btn" type="button" data-act="lesson-reset">Repetir práctica</button>';return;}
+ const [title,question,options,correct,explanation]=LESSONS[lessonStep];
+ host.innerHTML='<p class="small muted">Ejercicio '+(lessonStep+1)+' de '+LESSONS.length+' · '+title+'</p><div class="lesson-progress" aria-hidden="true"><i style="width:'+((lessonStep+1)/LESSONS.length*100)+'%"></i></div><h3>'+question+'</h3><div class="lesson-options">'+options.map((v,i)=>'<button class="btn lesson-option" type="button" data-act="lesson-answer" data-i="'+i+'" '+(lessonAnswer!==null?'disabled':'')+'>'+esc(v)+'</button>').join('')+'</div>'+(lessonAnswer!==null?'<div class="lesson-feedback" role="status"><b>'+(lessonAnswer===correct?'Correcto.':'Revisa esta indicación.')+'</b> '+explanation+'</div><button class="btn btn-pri" type="button" data-act="lesson-next">'+(lessonStep===LESSONS.length-1?'Finalizar':'Siguiente')+'</button>':'');
+}
+function renderTaskHelp(){
+ const info=TASK_HELP[S.ui.tab]||TASK_HELP.home;
+ const d=$('#task-help');d.hidden=S.ui.tab==='home';
+ if(!d.hidden){$('#task-help-title').textContent=info[0];setHTML($('#task-help-body'),'<ol>'+info[1].map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><p class="small muted">Ayuda de la sesión de prueba. Sigue las instrucciones de seguridad y Calidad de la planta.</p>');}
+}
 function renderHome() {
   const el = $('#tab-home');
   const open = openTasks().length, pend = S.pending.length;
@@ -1260,7 +1292,9 @@ function renderHome() {
   el.innerHTML = '<div class="operator-intro"><div><p class="eyebrow">Operación de almacén</p><h2>¿Qué necesitas hacer?</h2><p class="muted">Elige una tarea. El sistema te indicará el siguiente paso.</p></div><span class="operator-user">'+icon('user')+' '+esc(S.user)+' · demo</span></div>' +
     '<section class="quick-search"><form data-form="home-find" autocomplete="off" role="search"><label for="home-q" class="fld-lab">Buscar o escanear una tarima</label><div class="scan">'+icon('scan')+'<input id="home-q" class="scan-in" type="search" spellcheck="false" placeholder="Etiqueta master, producto o ubicación"><button class="btn btn-pri" type="submit">Buscar</button></div></form></section>'+
     '<div class="operator-grid">'+cards.map(([id,ic,title,desc,action,badge])=>'<button type="button" class="operation-card" data-act="tab" data-tab="'+id+'"><span class="operation-icon">'+icon(ic)+'</span><span class="operation-body"><strong>'+title+'</strong><span>'+desc+'</span>'+(badge?'<small class="operation-badge">'+badge+'</small>':'')+'</span><span class="operation-go">'+action+' <span aria-hidden="true">→</span></span></button>').join('')+'</div>'+
+    '<details class="task-help lesson" id="lesson"><summary>Aprende a usar UbicaJC · práctica interactiva</summary><p class="small muted">Cuatro situaciones de ejemplo. No modifica el inventario ni genera movimientos.</p><div id="lesson-body"></div></details>'+
     '<div class="operator-help"><span>'+icon('info')+' Si una tarima no aparece, selecciona <b>No encontrado</b>. No registres una ubicación sin comprobarla físicamente.</span><button class="btn" type="button" data-act="tab" data-tab="log">Ver historial</button></div>';
+  renderLesson();
 }
 function render() {
   const f = focusSig();
@@ -1269,6 +1303,7 @@ function render() {
   TAB_IDS.forEach(id => { $('#tab-' + id).hidden = id !== S.ui.tab; });
   document.body.classList.toggle('has-sheet', S.ui.tab === 'map' && !!S.ui.sel);
   RENDER[S.ui.tab]();
+  renderTaskHelp();
   document.body.classList.toggle('has-sheet', S.ui.tab === 'map' && !!S.ui.sel);
   restoreFocus(f);
   save();
@@ -1312,6 +1347,7 @@ function reveal(sel, block) {
 }
 function setTab(t) {
   if (!TAB_IDS.includes(t)) return;
+  if(S.ui.tab!==t) $('#task-help').open=false;
   S.ui.tab = t;
   hideTip();
   render();
@@ -2392,6 +2428,9 @@ const pickRand = a => a[Math.floor(Math.random() * a.length)];
 let training = false;
 function setTraining(on) { training = !!on; document.body.classList.toggle('training', training); const b = $('#training-btn'); b.setAttribute('aria-pressed', String(training)); b.textContent = training ? 'Terminar práctica guiada' : 'Activar práctica guiada'; if (!training && !$('#guide').hidden) toggleGuide(false); if (!training && !S.online) setOnline(true); }
 const ACT = {
+  'lesson-answer': d => {if(lessonAnswer!==null||lessonStep>=LESSONS.length)return;lessonAnswer=+d.i;if(lessonAnswer===LESSONS[lessonStep][3])lessonCorrect++;renderLesson();$('#lesson-body [data-act=lesson-next]').focus();},
+  'lesson-next': () => {if(lessonAnswer===null)return;lessonStep++;lessonAnswer=null;renderLesson();const b=$('#lesson-body button');if(b)b.focus();},
+  'lesson-reset': () => {lessonStep=0;lessonAnswer=null;lessonCorrect=0;renderLesson();$('#lesson-body button').focus();},
   training: () => setTraining(!training),
   tab: d => setTab(d.tab),
   guide: () => toggleGuide(),
