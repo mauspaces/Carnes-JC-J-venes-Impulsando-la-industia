@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { COLORES } from './escena.js';
 import { crearMontacargas, geometriaCanal } from './actores.js';
-import { PASOS, DURACION, pasoEn, montacargasEn, cajaEn, camaraEn, CAJAS, TARIMA0, ZONA_A, ZONA_B, lecturasPortal } from './historia-guion.js';
+import { PASOS, DURACION, pasoEn, montacargasEn, cajaEn, camaraEn, CAJAS, TARIMA0, ZONA_A, ZONA_B, X_CAJA, lecturasPortal } from './historia-guion.js';
 
 const $ = (id) => document.getElementById(id);
 if (!document.createElement('canvas').getContext('webgl2')) {
@@ -83,12 +83,37 @@ function persona({ ropa = 0xf4f2ee, casco = 0xf4f2ee, piel = 0xc99a74, guante = 
   escena.add(g);
   return { g, izq: brazos[0], der: brazos[1] };
 }
-const receptor = persona(); receptor.g.position.set(-29.5, 0, 1.4); receptor.g.rotation.y = Math.PI;
+// Computadora (escritorio, monitor con pantalla de UbicaJC y escáner)
+function computadora(x, z, rot, rotulo) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; escena.add(g);
+  caja(1.1, 0.05, 0.6, 0, 0.76, 0, mat(0x9a8f84), g); caja(0.06, 0.74, 0.55, -0.5, 0.37, 0, metal(COLORES.antracita), g); caja(0.06, 0.74, 0.55, 0.5, 0.37, 0, metal(COLORES.antracita), g);
+  caja(0.06, 0.3, 0.06, 0, 0.93, -0.15, metal(COLORES.antracita), g);
+  const pant = lienzo(320, 200, (c) => { c.fillStyle = '#f3f0eb'; c.fillRect(0, 0, 320, 200); c.fillStyle = '#ab1a2d'; c.fillRect(0, 0, 320, 40); c.fillStyle = '#fff'; c.font = fuente(800, 22); c.fillText('UbicaJC', 12, 28);
+    c.fillStyle = '#1f1b1a'; c.font = fuente(700, 20); c.fillText(rotulo, 12, 74); c.fillStyle = '#cfc6be'; for (let k = 0; k < 5; k++) c.fillRect(12, 92 + k * 20, 200 - k * 25, 10); });
+  caja(0.62, 0.4, 0.03, 0, 1.25, -0.15, new THREE.MeshBasicMaterial({ map: pant }), g, false);
+  caja(0.66, 0.44, 0.02, 0, 1.25, -0.17, mat(0x2b2e33), g);
+  return g;
+}
+computadora(-28.2, 1.9, Math.PI, 'Recepción');
+computadora(-9.6, -2.4, 0, 'Embalaje');
+computadora(-3.7, -2.4, 0, 'Montacargas');
+const receptor = persona(); receptor.g.position.set(-28.8, 0, 1.15); receptor.g.rotation.y = Math.PI;
 const escaner = caja(0.08, 0.16, 0.22, 0, -0.66, 0.08, mat(COLORES.antracita), receptor.der);
-const cortadores = [persona(), persona()];
+const AZUL = 0x2f5d9a, ROJO = 0xb3242f;
+const cortadores = [persona({ ropa: AZUL }), persona({ ropa: AZUL })];
 cortadores[0].g.position.set(-19.6, 0, -1.05); cortadores[1].g.position.set(-18.4, 0, 1.05); cortadores[1].g.rotation.y = Math.PI;
 for (const c of cortadores) caja(0.03, 0.03, 0.3, 0, -0.62, 0.15, metal(COLORES.inox), c.der, false); // cuchillo
-const empacador = persona(); empacador.g.position.set(-7.6, 0, 1.25); empacador.g.rotation.y = Math.PI;
+const empacador = persona({ ropa: ROJO }); empacador.g.position.set(-7.6, 0, 1.25); empacador.g.rotation.y = Math.PI;
+// Dos etiquetadores en la línea de embalaje, uno de cada lado, y la máquina de vacío sobre la banda
+const etiquetadores = [persona({ ropa: ROJO }), persona({ ropa: ROJO })];
+etiquetadores[0].g.position.set(X_CAJA, 0, -0.95); etiquetadores[1].g.position.set(X_CAJA + 0.6, 0, 0.95); etiquetadores[1].g.rotation.y = Math.PI;
+for (const e of etiquetadores) caja(0.16, 0.12, 0.12, 0, -0.62, 0.1, mat(0xf1f1ed), e.der, false); // etiquetadora de mano
+caja(1.5, 0.12, 1.0, -14.2, 1.62, 0, metal(COLORES.inox)); caja(1.5, 0.8, 0.08, -14.2, 1.2, -0.47, metal(COLORES.inox)); caja(1.5, 0.8, 0.08, -14.2, 1.2, 0.47, metal(COLORES.inox));
+caja(0.3, 0.4, 0.06, -13.8, 1.25, 0.53, mat(COLORES.antracita));
+const letreroVacio = lienzo(256, 64, (g) => { g.fillStyle = '#1f1b1a'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#fff'; g.font = fuente(800, 34); g.fillText('VACÍO', 66, 44); });
+caja(0.9, 0.22, 0.02, -14.2, 1.82, 0.52, new THREE.MeshBasicMaterial({ map: letreroVacio }), escena, false);
+// Bolsas con producto: viajan por la banda hasta embalaje, donde entran a su caja
+const bolsas = CAJAS.map(() => { const g = new THREE.Group(); caja(0.36, 0.1, 0.26, 0, 0, 0, mat(0xb4504c, { roughness: 0.5 }), g); caja(0.42, 0.13, 0.32, 0, 0, 0, new THREE.MeshStandardMaterial({ color: 0xeef3f6, transparent: true, opacity: 0.35, roughness: 0.1 }), g, false); escena.add(g); return g; });
 
 // Tarima, 20 cajas, emplaye y etiqueta master
 const tarima = new THREE.Group(); escena.add(tarima);
@@ -156,7 +181,7 @@ const etiquetaRack = caja(0.6, 0.18, 0.01, 13, 3.62, -2.25, new THREE.MeshBasicM
 
 // Montacargas con su operador
 const mc = crearMontacargas(THREE, mergeGeometries, true);
-const operador = persona({ ropa: 0x3a3d44, casco: 0xc59b39 });
+const operador = persona({ ropa: 0x26303d, casco: 0xc59b39 }); // chamarra para el frío
 escena.remove(operador.g); operador.g.scale.setScalar(0.8); operador.g.position.set(0, 0.45, -0.55); mc.grupo.add(operador.g);
 escena.add(mc.grupo);
 
@@ -191,8 +216,9 @@ function render(t) {
   // Brazos: recepción escanea, los cortadores cortan mientras haya canal, el empacador apila.
   receptor.der.rotation.x = t > 2.2 && t < 4 ? -1.2 : -0.2;
   cortadores.forEach((c, k) => { const activo = t > 8.5 && t < 20.5; c.der.rotation.x = activo ? -0.9 + 0.55 * Math.sin(t * 9 + k * 1.7) : -0.15; c.izq.rotation.x = activo ? -0.7 : -0.1; });
-  const apilando = t > 11.5 && t < 25;
+  const apilando = t > 13.5 && t < 26.5;
   empacador.der.rotation.x = empacador.izq.rotation.x = apilando ? -1.0 + 0.5 * Math.sin(t * 6) : -0.1;
+  etiquetadores.forEach((e, k) => { e.der.rotation.x = t > 12 && t < 25 ? -1.1 + 0.4 * Math.sin(t * 5 + k * 2) : -0.15; });
 
   // Tarima: quieta hasta que el montacargas la levanta; luego viaja en las horquillas; al final queda en el rack.
   const m = montacargasEn(t);
@@ -204,14 +230,17 @@ function render(t) {
   tarima.updateMatrixWorld(true);
   cajas.forEach((b, i) => {
     const e = cajaEn(i, t);
-    if (!e) { b.visible = false; return; }
+    const bolsa = e && e.banda && e.mundo[0] < X_CAJA;
+    bolsas[i].visible = !!bolsa;
+    if (bolsa) bolsas[i].position.set(e.mundo[0], 0.9, 0);
+    if (!e || bolsa) { b.visible = false; return; }
     b.visible = true;
     if (e.local) b.position.set(...e.local);
     else b.position.copy(tarima.worldToLocal(v.set(...e.mundo)));
   });
-  const ue = Math.min(1, Math.max(0, (t - 24.5) / 1.4));
+  const ue = Math.min(1, Math.max(0, (t - 26) / 1.4));
   emplaye.visible = ue > 0; emplaye.scale.set(1, Math.max(0.01, ue), 1); emplaye.position.y = 0.14 + 0.72 * ue;
-  etiqueta.visible = t > 26.2;
+  etiqueta.visible = t > 27.6;
 
   // Portal: cada zona brilla al leer la etiqueta
   for (const z of ['A', 'B']) {
@@ -250,6 +279,7 @@ function hud(t, paso) {
   ver('tarjeta', paso.n); ver('final', paso.final);
   if (paso.n) { $('num').textContent = paso.n; $('ttl').textContent = paso.titulo; $('txt').textContent = paso.texto; }
   // Terminal de mano: lo que ve el operador en cada escaneo
+  $('quien').textContent = t < 12 ? 'Computadora de recepción' : 'Terminal del montacargas';
   const tel = t > 3.2 && t < 7.5 ? 'canal' : t > 31.2 && t < 36 ? 'tarima' : t > 55.7 && t < 60.5 ? 'rack' : null;
   ver('telefono', tel);
   document.querySelectorAll('#telefono [data-v]').forEach((d) => { d.hidden = d.dataset.v !== tel; });

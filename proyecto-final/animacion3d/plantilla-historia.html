@@ -16,7 +16,7 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
 .capa::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 16vh; background: linear-gradient(var(--papel) 30%, rgba(243,240,235,0)); }
 .on { opacity: 1 !important; transform: none !important; }
 .marca { position: absolute; left: 2.2vw; top: 2.4vh; font-size: clamp(22px, 2vw, 40px); font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; color: var(--rojo); }
-.sello { position: absolute; right: 2.2vw; top: 2.4vh; background: var(--rojo); color: #fff; padding: .5em .9em; border-radius: 6px; font-size: clamp(11px, .75vw, 15px); font-weight: 700; }
+.sello { position: absolute; right: 2.2vw; bottom: 6vh; background: var(--rojo); color: #fff; padding: .5em .9em; border-radius: 6px; font-size: clamp(11px, .75vw, 15px); font-weight: 700; }
 #pasos { position: absolute; left: 50%; transform: translateX(-50%); top: 2.6vh; display: flex; gap: 6px; list-style: none; padding: 0; }
 #pasos li { display: flex; align-items: center; gap: .45em; font-size: clamp(11px, .78vw, 15px); font-weight: 600; color: var(--tinta-2); background: rgba(255,255,255,.7);
   border: 1px solid var(--linea); padding: .35em .7em .35em .4em; border-radius: 99px; transition: all .4s var(--ease); }
@@ -69,8 +69,8 @@ canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
   <div class="sello">Ilustración del proceso propuesto · no es una grabación de la planta</div>
   <div id="tarjeta" class="card"><div id="num">1</div><div><h3 id="ttl"></h3><p id="txt"></p></div></div>
   <div id="telefono">
-    <div class="barra">UbicaJC <span>Terminal de mano</span></div>
-    <div class="cuerpo" data-v="canal"><p class="k">Recepción</p><p><b>Canal C-0457</b><br>Res · lote L2610-072</p><div class="ok"><i></i>Registrado: 1 captura con escáner</div><p class="nota">Datos de ejemplo</p></div>
+    <div class="barra">UbicaJC <span id="quien">Terminal de mano</span></div>
+    <div class="cuerpo" data-v="canal"><p class="k">Canaleras · recepción</p><p><b>Canal C-0457</b><br>Res · lote L2610-072</p><div class="ok"><i></i>Registrado: 1 captura con escáner</div><p class="nota">Datos de ejemplo</p></div>
     <div class="cuerpo" data-v="tarima" hidden><p class="k">Tarima escaneada</p><p><b>MST-26-000123</b><br>Arrachera congelada · 20 cajas<br>Caduca en 312 días</p><div class="grande"><small>Llévala a</small><b>C3A-R07-N3</b><small>Cámara C3A · rack 7 · nivel 3</small></div><p class="nota">Datos de ejemplo · sugerido por espacio, cámara y caducidad</p></div>
     <div class="cuerpo" data-v="rack" hidden><p class="k">Doble confirmación</p><div class="ok"><i></i>Tarima MST-26-000123</div><div class="ok"><i></i>Posición C3A-R07-N3</div><p><b>Movimiento registrado.</b> El inventario se actualiza.</p><p class="nota">Datos de ejemplo</p></div>
   </div>
