@@ -9,7 +9,7 @@
 
 > Proyecto de diseño y validación experimental. Las cifras de simulación no son mediciones industriales; las metas y costos son propuestas sujetas a validación de Carnes JC.
 
-**Resumen.** Este trabajo presenta UbicaJC, una propuesta de ubicación y trazabilidad de tarimas para las seis cámaras de Carnes JC, en respuesta al reto de gestión y administración de inventarios del programa Jóvenes Impulsando la Industria 2026. Con base en visitas a la planta se identificó que las tarimas llegan identificadas, pero su ubicación depende de un registro manual, con riesgos de ubicaciones erróneas, búsquedas, recaptura y dependencia de internet reportados u observados cualitativamente; su incidencia aún debe medirse. Se propone asignar un código a cada posición de rack, confirmar cada movimiento con doble lectura, sugerir el acomodo según la fecha de caducidad y registrar entradas y salidas con un portal RFID en la cortina de cada cámara. Se desarrollaron un prototipo web, un puente de eventos RFID con persistencia SQLite y simulador, un laboratorio de decisiones y un modelo de simulación de eventos discretos de la planta con 120 canales por día. Los resultados son simulados y dependen de supuestos declarados: la búsqueda de tarimas pasaría de unos 40 a menos de 5 minutos por día, y el beneficio crece con la frecuencia de las ubicaciones erróneas. Se propone un piloto de cuatro semanas para medir esas variables.
+**Resumen.** Este trabajo presenta UbicaJC, una propuesta de ubicación y trazabilidad de tarimas para las seis cámaras de Carnes JC, en respuesta al reto de gestión y administración de inventarios del programa Jóvenes Impulsando la Industria 2026. Con base en visitas a la planta se identificó que las tarimas llegan identificadas, pero su ubicación depende de un registro manual, con riesgos de ubicaciones erróneas, búsquedas, recaptura y dependencia de internet reportados u observados cualitativamente; su incidencia aún debe medirse. Se propone codificar posiciones, confirmar movimientos con doble lectura, asistir al surtido por caducidad y complementar el registro mediante evidencia RFID. La innovación no consiste en reemplazar el ERP, sino en vincular la verificación física, el conteo dirigido y la evaluación de alternativas. Se desarrollaron un prototipo web, un puente de eventos RFID con persistencia SQLite y simulador, un laboratorio de decisiones y un modelo de simulación de eventos discretos de la planta con 120 canales por día. Los resultados son simulados y dependen de supuestos declarados: la búsqueda de tarimas pasaría de unos 40 a menos de 5 minutos por día, y el beneficio crece con la frecuencia de las ubicaciones erróneas. En 30 corridas sintéticas, la regla de supervisor con RFID dejó 18.5 discrepancias diarias frente a 47.1 con conteo aleatorio; el modelo de IA con RFID dejó 20.5. Se propone un piloto de cuatro semanas que determine el valor incremental, incluyendo el costo operativo del FEFO y la confiabilidad real del portal.
 
 **Palabras clave.** trazabilidad, RFID, cadena de frío, simulación de eventos discretos, inventario, FEFO.
 
@@ -85,7 +85,7 @@ Seguimos las etapas del taller del programa (planeación, programación, ejecuci
 
 El anteproyecto estimó 315 horas disponibles para tres integrantes durante siete semanas, 268 horas programadas y 47 de reserva. Son horas planeadas, no registradas. La falta de acceso a un ambiente de operación y la nueva plataforma motivaron una adaptación: se mantuvieron el objetivo de trazabilidad y las metas originales como criterios de piloto, sustituyendo la implantación por una validación experimental. La bitácora, control de cambios y programación de referencia están en los anexos D–F; no se asigna un PPC histórico sin evidencia.
 
-**Tabla V.** Correspondencia de objetivos con entregables y estado de verificación.
+**Tabla I.** Correspondencia de objetivos con entregables y estado de verificación.
 
 | Objetivo | Evidencia de la revisión | Estado |
 |---|---|---|
@@ -100,21 +100,21 @@ El anteproyecto estimó 315 horas disponibles para tres integrantes durante siet
 
 UbicaJC no sustituye a Odoo ni a la plataforma nueva de sistemas; es una capa de ubicación y trazabilidad por tarima, pensada para cubrir lo que, hasta donde pudimos ver, aún no existe en las cámaras de frío. Tiene seis partes.
 
-1. **Código por posición.** Cada lugar de rack tiene un código único (por ejemplo, C3A-R07-N3-P02: cámara, rack, nivel y posición de tarima; el prototipo actual identifica hasta rack y nivel). Con 16 racks de 5 niveles y 3 tarimas por nivel, una cámara chica tiene 240 posiciones y una de 32 racks tiene 480.
+1. **Código por posición.** Cada lugar de rack tiene un código único (por ejemplo, C3A-R07-N3-P02: cámara, rack, nivel y posición de tarima; el prototipo actual identifica hasta rack y nivel). Con 16 racks de 5 niveles y 3 tarimas por nivel, una cámara chica tendría 240 plazas y una de 32 racks, 480. La configuración interpretada del plano suma 144 racks, 720 niveles y 2,160 plazas teóricas; la capacidad efectiva debe confirmarse. El demostrador de inventario representa una tarima por nivel, mientras que la simulación representa las tres plazas.
 2. **Doble confirmación.** Toda entrada, salida o cambio de lugar se confirma leyendo la etiqueta de la posición y la etiqueta master de la tarima. Sin las dos lecturas, el movimiento no se da por registrado. Esto ataca la causa de las ubicaciones fantasma.
 3. **Acomodo y salida por caducidad (FEFO).** El sistema sugiere dónde acomodar según el tipo de cámara, el espacio libre y la fecha de caducidad, y al sacar indica qué tarima debe salir primero. Odoo ya maneja lotes con caducidad y la estrategia de salida FEFO [3], pero su documentación de reglas de acomodo describe criterios por producto, categoría y tipo de paquete, no por caducidad [4].
 4. **Portal RFID en la cortina de cada cámara.** Un portal industrial, sujeto a validación de cobertura y dirección de paso, registraría los cruces de tarimas, de modo que el registro no dependa de que alguien se acuerde de escanear. Es la parte que el personal de sistemas nos comentó que aún no tiene en las cámaras de frío. Se propone que el portal lea la etiqueta pegada **por fuera del emplaye**, porque el agua y el hielo del producto reducen la lectura: en un estudio a 915 MHz en un contenedor marítimo refrigerado se leyó 97.6% de las etiquetas con vegetales enlatados, 61.9% con carne fresca y 57.1% con pan congelado [5]. Por eso lo proponemos con un piloto que mida la tasa de lectura real, y con el código de barras como respaldo. Para el prototipo definimos un contrato de eventos entre el portal (ESP32) y un puente local con SQLite, simulador y pruebas automáticas (Anexo A). El RC522 de corto alcance es demostrativo, no una solución UHF industrial. En un Monte Carlo de dirección con probabilidad de lectura de 90% por antena, la alternancia de una antena generó 24.9% de cruces invertidos sin aviso; dos antenas dieron 0% invertidos y 18% a revisión bajo los supuestos del modelo. Recomendamos dos zonas de lectura y verificación física de toda dirección ambigua; no se ha validado en planta.
 5. **Conteo cíclico dirigido.** Cuando alguien reporta que una tarima "no está", la posición queda en verificación y se programa un conteo. Los conteos se priorizan por riesgo (posiciones con más movimientos y más tiempo sin revisar). El personal de logística mencionó los conteos cíclicos, así que esto coincide con su práctica.
-6. **Funcionamiento sin internet y conexión con Odoo.** Se propone que el sistema corra en un servidor dentro de la planta y sincronice con Odoo cuando hay red. El puente actual registra eventos localmente; el inventario del navegador y la sincronización ERP son simulados. Se propone conservar Odoo como fuente de producto, lote y caducidad. Sistemas deberá designar una única autoridad para la ubicación y la escritura de movimientos: la plataforma actual o UbicaJC, no ambas. La integración propuesta representa posiciones como ubicaciones, tarimas como paquetes y movimientos confirmados como transferencias internas, con una clave de idempotencia verificable. No tuvimos acceso, así que se presenta como diseño, con una implantación por fases que empieza en solo lectura sobre una copia de prueba (Anexo J).
+6. **Funcionamiento sin internet y conexión con Odoo.** Se propone que el sistema corra en un servidor dentro de la planta y sincronice con Odoo cuando hay red. La arquitectura separa adquisición de eventos, registro persistente, revisión de discrepancias y conciliación ERP. Un cruce RFID ambiguo nunca autoriza por sí solo un movimiento; la recuperación tras pérdida de alimentación del firmware y la autenticación de la red local son requisitos de implantación. El puente actual registra eventos localmente; el inventario del navegador y la sincronización ERP son simulados. Se propone conservar Odoo como fuente de producto, lote y caducidad. Sistemas deberá designar una única autoridad para la ubicación y la escritura de movimientos: la plataforma actual o UbicaJC, no ambas. La integración propuesta representa posiciones como ubicaciones, tarimas como paquetes y movimientos confirmados como transferencias internas, con una clave de idempotencia verificable. No tuvimos acceso, así que se presenta como diseño, con una implantación por fases que empieza en solo lectura sobre una copia de prueba (Anexo J).
 
 **Modelo de análisis (IA).** Comparamos estrategias para priorizar qué posiciones contar cada día, incluyendo una regla de supervisor y un modelo experimental. Usa Isolation Forest [6], un método de aprendizaje automático que detecta registros fuera de lo común sin necesitar ejemplos etiquetados; eso importa porque en la planta no se sabe de antemano qué registros están mal. Revisa siete variables que el sistema ya registra: el tiempo que la tarima lleva sin moverse comparado con su producto, si ya salieron tarimas más nuevas del mismo producto (FEFO saltado), si el último movimiento se tecleó en vez de escanearse, si se acomodó de noche, cuánto esperó para acomodarse y los reportes de "no encontrado" en su posición y en su rack. Con el portal RFID se suma una regla, que no es IA: si el portal vio salir una tarima sin orden de surtido, esa posición se cuenta primero. Un segundo modelo pronostica las salidas de cada producto y avisa qué tarimas no alcanzarán a salir antes de caducar.
 
 Como no tuvimos datos de la operación, comparamos 30 semillas con 90 días **sintéticos** por corrida (30 de entrenamiento y 60 de prueba), 10 conteos diarios y errores inyectados (Anexo I). Azar: 47.1 ubicaciones fantasma/día y 2,320 búsquedas fallidas en 60 días; regla de supervisor: 28.1 y 579; regla + portal: 18.5 y 271; Isolation Forest: 30.2 y 743; modelo + portal: 20.5 y 415. La regla + portal detectó errores en 18.8% de conteos frente a 8.6% al azar. El modelo + portal dejó 2.0 fantasmas/día más que la regla + portal (IC 95%: +1.0 a +2.9). Recomendamos iniciar el piloto con la regla explicable y probar IA como segunda opinión; el experimento es circular porque inyecta errores usando las señales evaluadas. La alerta de caducidad anticipó cerca de 70% de la merma bajo las estrategias dirigidas, pero solo 10–12% de sus alertas terminó en merma; no prueba ahorro ni merma evitada. La utilidad de ambas herramientas debe medirse con datos reales.
 
 ### Simulación de la planta
-Construimos un modelo de eventos discretos (SimPy) de todo el flujo, desde la llegada de los 2 camiones con 120 canales hasta el andén, con 6 cámaras y 2 montacargas. De los 120 canales sale la carga logística: con los supuestos del modelo (250 kg por canal, 70% de rendimiento y 800 kg por tarima) son unas 26 tarimas por día. Todos los tiempos de proceso y las proporciones son supuestos nuestros, declarados en el Anexo B; **los resultados son simulados, no medidos**.
+Construimos un modelo de eventos discretos (SimPy) de todo el flujo, desde la llegada de los 2 camiones con 120 canales hasta el andén, con 6 cámaras y 2 montacargas. De los 120 canales sale la carga logística: con los supuestos del modelo (250 kg por canal, 70% de rendimiento y 800 kg por tarima) son unas 26 tarimas por día. Los tiempos de proceso y proporciones se parametrizaron según supuestos declarados en el Anexo B; **los resultados son simulados, no medidos**. Se modelan jornadas de 16 h durante 8 días, con 2 días de calentamiento y 60 réplicas por escenario. Los intervalos de confianza describen variabilidad del modelo, no incertidumbre sobre los parámetros reales de la planta.
 
-**Tabla I.** Escenarios acumulativos (promedio de 60 réplicas, supuestos del Anexo B).
+**Tabla II.** Escenarios acumulativos (promedio de 60 réplicas, supuestos del Anexo B).
 
 | Indicador | Hoy | + Escáner en recepción | + UbicaJC | + Portal RFID |
 |---|---|---|---|---|
@@ -142,7 +142,7 @@ Proponemos un piloto de cuatro semanas en una cámara de congelado, elegida con 
 - **Semanas 2 y 3: operación en paralelo con el sistema actual**, con etiquetas de posición, doble escaneo y portal RFID de prueba. El sistema actual sigue siendo el registro oficial.
 - **Semana 4: medición y decisión.**
 
-**Tabla II.** Indicadores del piloto.
+**Tabla III.** Indicadores del piloto.
 
 | Indicador | Fórmula | Meta propuesta |
 |---|---|---|
@@ -165,7 +165,7 @@ Las metas M1–M9 provienen del anteproyecto y se conservan como objetivos propu
 ### Costos
 El presupuesto preliminar del anteproyecto, con precios de referencia de octubre de 2026, se conserva para la alternativa básica de escaneo. No es una cotización vigente ni incluye el portal UHF, mano de obra, licencias, integración o el costo de ampliar el etiquetado a las posiciones individuales de tarima.
 
-**Tabla VI.** Presupuesto básico histórico (MXN; referencia del anteproyecto).
+**Tabla IV.** Presupuesto básico histórico (MXN; referencia del anteproyecto).
 
 | Concepto | Estimación inferior | Estimación superior |
 |---|---:|---:|
@@ -187,7 +187,7 @@ Para decidir, se calcula beneficio neto mensual = ahorro monetizable por tiempo 
 
 Además de lo que diseñamos y modelamos, proponemos una línea de crecimiento en tres horizontes. **Son propuestas: no están construidas ni medidas**, y se indica su madurez para que el comité vea qué es diseño, qué es siguiente paso y qué es visión.
 
-**Tabla III.** Líneas de innovación propuestas.
+**Tabla V.** Líneas de innovación propuestas.
 
 | Idea | Qué problema ataca | Madurez |
 |---|---|---|
@@ -208,7 +208,7 @@ Además de lo que diseñamos y modelamos, proponemos una línea de crecimiento e
 
 Los impactos se redactan en futuro y dependen de que el piloto confirme los supuestos.
 
-**Tabla IV.** Impactos esperados por tipo.
+**Tabla VI.** Impactos esperados por tipo.
 
 | Tipo | Impacto esperado |
 |---|---|
@@ -234,6 +234,8 @@ Los impactos se redactan en futuro y dependen de que el piloto confirme los supu
 3. Integrarse con la plataforma de sistemas en lugar de duplicarla: el contrato de eventos del portal es abierto y puede alimentar cualquier sistema.
 4. Cronometrar la captura en recepción antes de comprar escáneres, y revisar si el proveedor puede imprimir código de barras en la etiqueta del canal.
 5. Acordar con el TecNM y con Carnes JC la titularidad de lo desarrollado.
+
+**Limitaciones y madurez.** UbicaJC es un demostrador académico validado por pruebas de software y experimentos sintéticos. No constituye un WMS productivo ni un gemelo digital conectado en tiempo real. El puente local no cuenta aún con autenticación y cifrado para uso industrial; el inventario del demostrador es local al navegador, no multiusuario. La verificación RFID UHF, integración ERP, calibración del modelo, seguridad de la red y aceptación de usuarios son requisitos pendientes. El escalamiento requiere permisos, soporte, responsable del proceso y aprobación de Calidad y Sistemas.
 
 **Lecciones aprendidas.** (1) Validar pronto con la empresa qué sistemas están por implementarse. (2) Pedir las visitas y los datos al inicio, y dejar registro escrito. (3) Cuando no hay datos, modelar con supuestos declarados es mejor que inventar cifras. (4) La participación de varias áreas desde el principio mejora el diseño.
 
