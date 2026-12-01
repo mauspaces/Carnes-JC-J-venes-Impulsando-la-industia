@@ -5,26 +5,28 @@
 
 export const VENTANA_S = 2;        // VENTANA_MS = 2000 en el firmware
 export const MISMO_TAG_S = 3;      // MISMO_TAG_MS = 3000: la misma etiqueta en la misma zona no se repite antes
-export const DURACION_CASO = 8;    // segundos de animación por caso
+export const DURACION_CASO = 13;   // segundos de animación por caso (montacargas a unos 6 km/h)
 // Zonas de lectura a lo largo del recorrido (m; x < 0 afuera, x > 0 dentro de la cámara). Ilustrativas.
 export const ZONAS = { A: [-1.8, -0.35], B: [0.35, 1.8] };
 
 // ruta: [segundo, x de la tarima]; falla: zona que no lee (etiqueta tapada, orientación, agua del producto).
 // deja: segundo en que el montacargas deja la tarima y se retira. adelante: hacia dónde miran las horquillas.
 export const CASOS = [
-  { id: 'entrada', titulo: 'Entrada A → B', ruta: [[0.3, -8], [6, 7]], adelante: 1,
+  { id: 'entrada', titulo: 'Entrada A → B', ruta: [[0.5, -8], [10.5, 7]], adelante: 1,
     texto: 'Lee primero la zona exterior y después la interior, dentro de 2 s: el puente registra un paso de entrada.' },
-  { id: 'salida', titulo: 'Salida B → A', ruta: [[0.3, 7], [6, -8]], adelante: -1,
+  { id: 'salida', titulo: 'Salida B → A', ruta: [[0.5, 7], [10.5, -8]], adelante: -1,
     texto: 'Lee primero la zona interior y después la exterior: paso de salida. Si no hay orden de surtido, se marca para revisar.' },
-  { id: 'parcial', titulo: 'Solo lee una zona', ruta: [[0.3, -8], [6, 7]], adelante: 1, falla: 'B',
+  { id: 'parcial', titulo: 'Solo lee una zona', ruta: [[0.5, -8], [10.5, 7]], adelante: 1, falla: 'B',
     texto: 'La zona interior no alcanza a leer (etiqueta tapada, orientación o agua del producto). No se adivina: dirección desconocida y revisión física.' },
-  { id: 'retroceso', titulo: 'Entra y se regresa', ruta: [[0.3, -8], [2.8, -0.9], [3.8, -0.9], [6.6, -8]], adelante: 1,
+  { id: 'retroceso', titulo: 'Entra y se regresa', ruta: [[0.5, -8], [5.5, -0.9], [7, -0.9], [11.5, -8]], adelante: 1,
     texto: 'La tarima llega a la cortina y retrocede: solo lee la zona exterior. Dirección desconocida y revisión física.' },
-  { id: 'espera', titulo: 'Tarima esperando junto a la cortina', ruta: [[0.3, -8], [2.6, -1.1]], adelante: 1, deja: 3,
+  { id: 'espera', titulo: 'Tarima esperando junto a la cortina', ruta: [[0.5, -8], [5, -1.1]], adelante: 1, deja: 5.8,
     texto: 'Una tarima que espera junto a la puerta es leída sin cruzar. Lectura parásita: dirección desconocida y revisión, nunca un movimiento.' },
 ];
 
-const suave = (u) => u * u * (3 - 2 * u);
+// Arranca y frena en el primer y último 20 % del tramo; en medio, velocidad constante (pico = 1.25 × promedio).
+const A = 0.2, VMAX = 1 / (1 - A);
+const suave = (u) => (u < A ? VMAX * u * u / (2 * A) : u < 1 - A ? VMAX * (u - A / 2) : 1 - VMAX * (1 - u) ** 2 / (2 * A));
 // x de la tarima en el segundo t del caso (interpolación suave entre puntos de la ruta).
 export function posicion(caso, t) {
   const r = caso.ruta;

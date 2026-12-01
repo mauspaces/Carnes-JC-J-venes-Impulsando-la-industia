@@ -117,7 +117,7 @@ test('portal RFID: decide como el firmware, sin red ni errores, y sus botones fu
   await p.goto(url + '?quieto');
   await p.waitForFunction(() => window.__portal);
   const en = (s) => p.evaluate((x) => { window.__portal.setTime(x); window.__portal.renderOnce(); return window.__portal.estado(); }, s);
-  assert.deepEqual([(await en(7)).decision, (await en(15)).decision, (await en(23)).decision, (await en(31)).decision, (await en(39)).decision, (await en(47)).decision],
+  assert.deepEqual([(await en(12)).decision, (await en(25)).decision, (await en(38)).decision, (await en(51)).decision, (await en(64)).decision, (await en(77)).decision],
     ['entrada', 'salida', 'desconocida', 'desconocida', 'desconocida', 'sin-lectura']);
   assert.match(await p.textContent('#decision'), /Sin lectura/);
   assert.ok(await p.evaluate(() => window.__portal.drawCalls()) < 150);

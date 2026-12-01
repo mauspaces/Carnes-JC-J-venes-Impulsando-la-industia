@@ -41,10 +41,17 @@ test('con el demostrador HF (centímetros) la tarima que cruza no se lee', () =>
 
 test('el recorrido cruza la cortina solo en entrada, salida y parcial', () => {
   for (const c of CASOS) {
-    const xs = Array.from({ length: 81 }, (_, i) => posicion(c, i / 10));
+    const xs = Array.from({ length: 81 }, (_, i) => posicion(c, i / 80 * DURACION_CASO));
     const cruza = Math.min(...xs) < 0 && Math.max(...xs) > 0;
     assert.equal(cruza, ['entrada', 'salida', 'parcial'].includes(c.id), c.id);
   }
+});
+
+test('el montacargas cruza la cortina a velocidad de cámara de frío (menos de 7 km/h)', () => {
+  const c = caso('entrada');
+  let max = 0;
+  for (let t = 0; t < DURACION_CASO; t += 0.05) max = Math.max(max, Math.abs(posicion(c, t + 0.05) - posicion(c, t)) / 0.05);
+  assert.ok(max * 3.6 < 7, `${(max * 3.6).toFixed(1)} km/h`);
 });
 
 test('la secuencia del video recorre los cinco casos UHF y termina con HF', () => {
