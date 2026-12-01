@@ -262,7 +262,7 @@ export function crearActores(THREE, mergeGeometries, { planta, datos, esc, rfid 
 }
 
 // Zona de lectura del portal: recuadro con su letra (A afuera, B adentro); el color lo da cada instancia.
-function texturaZona(THREE, letra) {
+export function texturaZona(THREE, letra) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 104;
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, 256, 104);
@@ -274,7 +274,7 @@ function texturaZona(THREE, letra) {
 
 // Montacargas contrabalanceado: chasís vino, contrapeso y mástil antracita, guarda superior, horquillas y
 // baliza. El carro con las horquillas sube con la tarima (alzar). Pocas mallas: geometría combinada por material.
-function crearMontacargas(THREE, mergeGeometries, rfid) {
+export function crearMontacargas(THREE, mergeGeometries, rfid) {
   const g = new THREE.Group();
   const caja = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
   const malla = (geos, color, extra = {}) => {

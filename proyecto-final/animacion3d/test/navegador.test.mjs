@@ -107,3 +107,25 @@ test('los controles funcionan: velocidad, línea de tiempo, Explorar, escenario 
   assert.match(await p.textContent('#ficha'), /C3A .*32 racks .*160 niveles .*480 plazas/s);
   assert.deepEqual(errores, []);
 });
+
+test('portal RFID: decide como el firmware, sin red ni errores, y sus botones funcionan', async () => {
+  const url = 'file://' + fileURLToPath(new URL('../portal-rfid.html', import.meta.url));
+  const p = await navegador.newPage({ viewport: { width: 1366, height: 768 } });
+  const red = [], errores = [];
+  p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) red.push(r.url()); });
+  p.on('pageerror', (e) => errores.push(e.message));
+  await p.goto(url + '?quieto');
+  await p.waitForFunction(() => window.__portal);
+  const en = (s) => p.evaluate((x) => { window.__portal.setTime(x); window.__portal.renderOnce(); return window.__portal.estado(); }, s);
+  assert.deepEqual([(await en(7)).decision, (await en(15)).decision, (await en(23)).decision, (await en(31)).decision, (await en(39)).decision, (await en(47)).decision],
+    ['entrada', 'salida', 'desconocida', 'desconocida', 'desconocida', 'sin-lectura']);
+  assert.match(await p.textContent('#decision'), /Sin lectura/);
+  assert.ok(await p.evaluate(() => window.__portal.drawCalls()) < 150);
+  await p.click('.caso[data-i="2"]');
+  assert.equal((await p.evaluate(() => window.__portal.estado())).caso, 'parcial');
+  await p.click('[data-modo="HF"]');
+  assert.equal((await p.evaluate(() => window.__portal.estado())).modo, 'HF');
+  assert.match(await p.textContent('.regla'), /Un cruce no confirma un rack/);
+  assert.deepEqual(red, []);
+  assert.deepEqual(errores, []);
+});
